@@ -19,15 +19,74 @@ It is written for developers who already know git and JavaScript/TypeScript well
 | `main` | The course itself, untouched. Course updates land here. Start here if you want to take the course from scratch. |
 | `results` | Your work. Default branch. Every task PR targets it, and the bot commits `PROGRESS.md` here. |
 
-To start over, or to let someone else take the course: create a fresh `results` branch from `main`.
-
 ## Getting started
 
-1. In **Settings → Actions → General**, make sure Actions are allowed, and under **Workflow permissions** keep the default **Read repository contents** permission. Workflows that need more ask for it themselves; you will see why in module 03.
-2. Install the [GitHub CLI](https://cli.github.com/) and log in with `gh auth login`.
-3. Clone the repository and switch to `results`.
-4. Optional but recommended: install [actionlint](https://github.com/rhysd/actionlint) and use Node.js 26 (see [`.nvmrc`](.nvmrc)).
-5. Open [module 01](modules/01-workflow-basics/README.md).
+You need only GitHub, git, the [GitHub CLI](https://cli.github.com/) (`gh auth login`) and Node.js 26 (see [`.nvmrc`](.nvmrc)). No other tools or services.
+
+### 1. Make your own copy
+
+Take the course in a repository of your own, created from this one. Make it **public**: rulesets, which module 03 uses, need a paid plan in private repositories.
+
+```bash
+git clone https://github.com/casufi/github-actions-ci-course.git ci-course
+cd ci-course
+git remote rename origin upstream          # the course, for updates later
+gh repo create github-actions-ci-course --public --source . --remote origin --push
+```
+
+### 2. Create `results` and make it the default branch
+
+```bash
+git push origin main:results
+gh repo edit --default-branch results
+git switch results
+```
+
+### 3. Read-only workflow token by default
+
+Workflows that need more ask for it themselves; you will see why in module 03.
+
+```bash
+gh api -X PUT "repos/{owner}/{repo}/actions/permissions/workflow" \
+  -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
+```
+
+(Or in **Settings → Actions → General → Workflow permissions**: *Read repository contents and packages permissions*.)
+
+### 4. Protect `main`
+
+`main` stays the untouched course. This ruleset blocks pushes, force-pushes and deletion for everyone except repository admins (you, when you sync a course update):
+
+```bash
+gh api -X POST "repos/{owner}/{repo}/rulesets" --input - <<'EOF'
+{
+  "name": "main is the course",
+  "target": "branch",
+  "enforcement": "active",
+  "conditions": { "ref_name": { "include": ["refs/heads/main"], "exclude": [] } },
+  "rules": [{ "type": "deletion" }, { "type": "non_fast_forward" }, { "type": "update" }],
+  "bypass_actors": [{ "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" }]
+}
+EOF
+```
+
+### 5. Start
+
+Install dependencies with `npm ci`, optionally install [actionlint](https://github.com/rhysd/actionlint), and open [module 01](modules/01-workflow-basics/README.md). Your first PR goes into `results`.
+
+### Course updates
+
+When the course changes, bring it into your copy and merge it into your work with a `[course]` PR:
+
+```bash
+git fetch upstream
+git push origin upstream/main:main
+gh pr create --base results --head main --title "[course] Sync course updates" --body "Course update."
+```
+
+### Starting over
+
+To start from scratch (or let someone else take the course in your copy), replace `results` with a fresh copy of `main`: `git push --force origin main:results`. This deletes your work on `results`, so keep a backup branch if you want it. If your module 03 ruleset on `results` blocks the force-push, set that ruleset to *Disabled* for the moment, and enable it again afterwards.
 
 ## Modules
 
