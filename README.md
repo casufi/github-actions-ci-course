@@ -89,9 +89,13 @@ When the course changes, bring it into your `main` with a pull request, merge it
 git fetch upstream
 git push origin upstream/main:refs/heads/course-update
 gh pr create --base main --head course-update --title "[course] Course update" --body "Course update."
-# merge it, then:
-gh pr create --base results --head main --title "[course] Sync course updates" --body "Course update."
+# merge it, then sync results from a temporary branch:
+git fetch origin
+git push origin origin/main:refs/heads/course-sync
+gh pr create --base results --head course-sync --title "[course] Sync course updates" --body "Course update."
 ```
+
+Never open a pull request with `main` itself as the head branch. If your repository has *Automatically delete head branches* turned on (Settings → General), GitHub deletes the head branch after the merge, and that would be your `main`.
 
 ### Starting over
 
