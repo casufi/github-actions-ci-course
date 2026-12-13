@@ -23,6 +23,8 @@ export const includes = (list, value) => (Array.isArray(list) ? list : [list]).i
 export const runtime = { skip: !process.env.GITHUB_TOKEN || !process.env.HEAD_SHA ? 'no GITHUB_TOKEN/HEAD_SHA (local run)' : false };
 
 export async function assertWorkflowSucceeded(workflowPath, hint) {
+  // No point waiting for runs of a workflow that is not in this PR.
+  assert.ok(existsSync(workflowPath), `${workflowPath} not found, so it cannot have run.`);
   const run = await githubClient().waitForWorkflowRun(workflowPath, process.env.HEAD_SHA);
   assert.ok(run, `No finished run of ${workflowPath} for this commit. ${hint}`);
   assert.equal(run.conclusion, 'success', `${workflowPath} finished with "${run.conclusion}": ${run.html_url}`);
@@ -45,6 +47,7 @@ export const writeScopes = (perm) =>
 
 // All runs of a workflow for this PR's branch, once none of them is still running.
 export async function prWorkflowRuns(workflowPath, { timeoutMs = 8 * 60_000, intervalMs = 15_000 } = {}) {
+  assert.ok(existsSync(workflowPath), `${workflowPath} not found, so it cannot have run.`);
   const gh = githubClient();
   const { head } = await pr.get();
   const deadline = Date.now() + timeoutMs;
