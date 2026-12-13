@@ -14,6 +14,9 @@ test('task PRs may not touch the course', () => {
     'PROGRESS.md',
     'progress/selftests.json',
     'modules/01-workflow-basics/README.md',
+    'AGENTS.md',
+    'REVIEW.md',
+    'docs/ai-mentor.md',
   ];
   assert.equal(checkIntegrity({ kind: 'task' }, files).length, files.length);
 });
