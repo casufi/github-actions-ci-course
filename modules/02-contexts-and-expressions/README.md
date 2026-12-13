@@ -1,0 +1,302 @@
+# Module 02: Contexts, expressions and data flow
+
+**Goal:** make workflows decide things: run a step only sometimes, compute a value once and use it elsewhere, test across versions and operating systems.
+
+**You will learn:** contexts (`github`, `env`, `vars`, `secrets`, `steps`, `needs`, `matrix`...), expressions and status functions, `if` on jobs and steps, step and job outputs, `$GITHUB_ENV`, env scopes, secrets and variables, matrix builds.
+
+**Tasks:** 02.1 ⭐ (10), 02.2 ⭐⭐ (20), 02.3 ⭐⭐ (20), then the self-test (up to 8 points).
+
+---
+
+## 1. Expressions and contexts
+
+`${{ ... }}` is an **expression**. GitHub evaluates it before the step runs and replaces it with the result. Expressions read **contexts**: objects that describe the run.
+
+| Context | What is in it | Example |
+| --- | --- | --- |
+| `github` | The event and the run: event name, ref, SHA, repository, actor, the full webhook payload in `github.event` | `github.event.pull_request.number` |
+| `env` | Variables you set with `env:` at workflow, job or step level | `env.NODE_ENV` |
+| `vars` | Configuration variables from repository settings (plain text) | `vars.GREETING` |
+| `secrets` | Encrypted secrets from repository settings | `secrets.NPM_TOKEN` |
+| `inputs` | Inputs of `workflow_dispatch` or a reusable workflow | `inputs.environment` |
+| `steps` | Outputs and results of earlier steps **in the same job** that have an `id` | `steps.meta.outputs.version` |
+| `needs` | Outputs and results of jobs this job `needs` | `needs.build.outputs.version` |
+| `matrix` | The current matrix combination | `matrix.node` |
+| `runner` | The machine: OS, temp dir | `runner.os` |
+
+Not every context is available everywhere. For example `secrets` is not allowed in `if:`, and `steps` is not allowed in a job's `runs-on`. The docs have a table of where each context works.
+
+A handy trick while learning: dump a context to the log.
+
+```yaml
+- env:
+    EVENT: ${{ toJSON(github.event) }}
+  run: echo "$EVENT"
+```
+
+📖 [Contexts reference](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#available-contexts), [Context availability](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability), [`github` context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context)
+
+### Operators and functions
+
+Expressions support `==`, `!=`, `<`, `&&`, `||`, `!` and parentheses. Strings use **single** quotes. Comparisons of strings ignore case.
+
+`a || b` returns `a` if it is truthy, else `b`. It is the standard way to write a fallback: `${{ vars.GREETING || 'Hello' }}`. Empty string, `0`, `null` and `false` are falsy.
+
+Useful functions: `contains(list_or_string, x)`, `startsWith`, `endsWith`, `format('{0}-{1}', a, b)`, `join`, `toJSON`, `fromJSON` (turn a JSON string from an output into an object, or a string into a number/boolean), `hashFiles('**/package-lock.json')` (used for cache keys), and `case(cond1, val1, ..., default)` for picking one of several values.
+
+📖 [Literals](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#literals), [Operators](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#operators), [Functions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#functions)
+
+## 2. `if`: running jobs and steps conditionally
+
+```yaml
+jobs:
+  deploy:
+    if: github.ref == 'refs/heads/main'       # job-level
+    steps:
+      - if: github.event_name == 'push'        # step-level
+        run: ./deploy.sh
+```
+
+`if:` is always an expression, so you may leave out `${{ }}`. Keep it out unless the condition starts with `!`: YAML treats a leading `!` as a tag, so write `if: ${{ !cancelled() }}`, or put something before it.
+
+### Status check functions
+
+By default a step runs only if every step before it succeeded. That default is `success()`. The others change it:
+
+| Function | Runs when |
+| --- | --- |
+| `success()` | Everything before succeeded (default) |
+| `failure()` | Something before failed. Use it for "notify on failure" or "upload logs". |
+| `always()` | Always, even if cancelled. Use it sparingly: it also runs when you press Cancel. |
+| `cancelled()` | The run was cancelled |
+
+`!cancelled()` is often a better "always": it runs after failures but respects a Cancel.
+
+A job that was **skipped** by its `if` counts as success for required checks. That is how you skip draft PRs without blocking them forever.
+
+📖 [`jobs.<job_id>.if`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idif), [`jobs.<job_id>.steps[*].if`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsif), [Status check functions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions), [Using conditions to control job execution](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions)
+
+## 3. Passing data around
+
+Remember the model: steps of a job share a disk but not a shell; jobs share nothing. GitHub gives you **environment files** to move data.
+
+### Between steps: `$GITHUB_OUTPUT` and `$GITHUB_ENV`
+
+```yaml
+- id: meta                                   # an id makes outputs addressable
+  run: |
+    echo "version=1.2.3" >> "$GITHUB_OUTPUT"  # -> steps.meta.outputs.version
+    echo "BUILD_KIND=ci" >> "$GITHUB_ENV"     # -> $BUILD_KIND in every later step
+- run: echo "${{ steps.meta.outputs.version }} $BUILD_KIND"
+```
+
+`$GITHUB_OUTPUT` creates named, explicit outputs; prefer it. `$GITHUB_ENV` is convenient but invisible: a later reader cannot see where a variable came from. Multiline values need the `name<<DELIMITER` syntax described in the docs.
+
+📖 [Setting an output parameter](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-output-parameter), [Setting an environment variable](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-environment-variable), [Multiline strings](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#multiline-strings)
+
+### Between jobs: job outputs and `needs`
+
+```yaml
+jobs:
+  prepare:
+    outputs:
+      version: ${{ steps.meta.outputs.version }}   # publish a step output as a job output
+    steps:
+      - id: meta
+        run: echo "version=1.2.3" >> "$GITHUB_OUTPUT"
+  use:
+    needs: prepare
+    steps:
+      - env:
+          VERSION: ${{ needs.prepare.outputs.version }}
+        run: echo "$VERSION"
+```
+
+Outputs are strings, capped at 1 MB per job. For files, use artifacts (module 04). Outputs that contain a secret are dropped, not passed.
+
+📖 [Passing information between jobs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/pass-job-outputs), [`jobs.<job_id>.outputs`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idoutputs), [`needs` context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#needs-context)
+
+## 4. `env`, variables and secrets
+
+`env:` can be set on the workflow, a job or a step. The narrowest scope wins, and **narrower is better**: a step should see only what it needs.
+
+**Variables** (`vars`) and **secrets** (`secrets`) are both set in **Settings → Secrets and variables → Actions**.
+
+| | Variables | Secrets |
+| --- | --- | --- |
+| For | Non-sensitive config: a URL, a feature flag | Tokens, passwords, keys |
+| Visible after saving | Yes | Never; can only be replaced |
+| In logs | Printed as is | Replaced with `***` |
+| In `if:` | Allowed | **Not allowed**: map to `env`, then test `env.X != ''` |
+| In fork PRs (`pull_request`) | Available | **Empty** (except `GITHUB_TOKEN`) |
+
+A secret that is not set evaluates to an empty string, so workflows can make optional integrations safe:
+
+```yaml
+env:
+  SLACK_WEBHOOK: ${{ secrets.SLACK_WEBHOOK }}
+steps:
+  - if: env.SLACK_WEBHOOK != ''
+    run: ./notify.sh
+```
+
+Masking is a safety net, not a guarantee: a secret that is transformed (base64, split, JSON-encoded) is not recognised. If you generate a sensitive value at runtime, mask it yourself with `echo "::add-mask::$VALUE"`.
+
+📖 [Using secrets](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets#using-secrets-in-a-workflow), [About secrets](https://docs.github.com/en/actions/concepts/security/secrets#automatically-redacted-secrets), [Using variables](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-variables), [`vars` context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#vars-context), [Masking a value](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#masking-a-value-in-a-log), [`env`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#env)
+
+## 5. Matrix builds
+
+A matrix runs one job definition many times with different values: the standard way to test a library on several Node.js versions or operating systems.
+
+```yaml
+jobs:
+  test:
+    name: Node ${{ matrix.node }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false            # default true: one failure cancels the rest
+      matrix:
+        os: [ubuntu-latest]
+        node: [22, 24]
+        include:                  # add an extra combination
+          - os: macos-latest
+            node: 24
+```
+
+- The matrix is the cross product of its lists. `include` adds or extends combinations, `exclude` removes them.
+- `fail-fast: true` (the default) saves minutes but hides information: you see only the first failure. For test matrices, `false` is usually what you want.
+- `max-parallel` limits how many cells run at once.
+- Test the versions you promise to support (for example, every Node.js LTS line still in maintenance), not every version that exists.
+
+📖 [Running variations of jobs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations), [`strategy.matrix`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstrategymatrix), [`matrix.include`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstrategymatrixinclude), [`strategy.fail-fast`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstrategyfail-fast), [Node.js release schedule](https://nodejs.org/en/about/previous-releases)
+
+## 6. CI hygiene
+
+No new rules in this module. The module 01 rules still apply to every workflow.
+
+---
+
+## Tasks
+
+Submit each task as a PR into `results` titled `[02.N] ...`, as in module 01.
+
+### 02.1 ⭐ Conditions with if (10 points)
+
+Create `.github/workflows/m02-conditions.yml`, on `pull_request` and `push` for `results`, with one job `report` (timeout 10 minutes or less) that:
+
+- **skips draft pull requests** with a job-level `if` (it must still run on pushes);
+- has a step that runs only on `pull_request` and one that runs only on `push`;
+- has a step with `if: failure()` and a step with `if: always()`;
+- maps an optional secret `DEMO_TOKEN` into `env` and runs one step **only when it is set** (`secrets` cannot appear in `if`);
+- reads a repository variable `GREETING` with a fallback, so the workflow works whether or not the variable exists.
+
+Then try it: add a `DEMO_TOKEN` secret and a `GREETING` variable in repository settings, re-run, and see what changes. Print the secret and watch it become `***`.
+
+<details>
+<summary>Hint 1: skip drafts, but not pushes</summary>
+
+On a `push` event, `github.event.pull_request` does not exist, so `.draft` is `null`, which is falsy. Think about what `!github.event.pull_request.draft` evaluates to on a push. You may still want to make the intent explicit with `github.event_name`.
+</details>
+
+<details>
+<summary>Hint 2: optional secret</summary>
+
+```yaml
+env:
+  DEMO_TOKEN: ${{ secrets.DEMO_TOKEN }}
+```
+
+Then compare `env.DEMO_TOKEN` with an empty string in `if`.
+</details>
+
+### 02.2 ⭐⭐ Outputs between steps and jobs (20 points)
+
+Create `.github/workflows/m02-outputs.yml`, on `pull_request` and `push` for `results`, with two jobs:
+
+- **`prepare`** checks out the code, then in a step with an `id`:
+  - reads `version` from [`playground/package.json`](playground/package.json) and writes it to `$GITHUB_OUTPUT`;
+  - writes a 7-character `short_sha` of the commit to `$GITHUB_OUTPUT`;
+  - writes one variable to `$GITHUB_ENV` and uses it in a later step;
+  - publishes both values as job outputs `version` and `short_sha`.
+- **`use`** needs `prepare`, maps both outputs into `env`, and writes them to the job summary, for example `v1.4.2 (abc1234)`.
+
+Both jobs: timeout 10 minutes or less.
+
+<details>
+<summary>Hint 1: reading JSON in a shell step</summary>
+
+Node.js is preinstalled, so `node -p "require('./path/to/package.json').version"` prints a field. In an ESM-only world you could also use `node -e` with `JSON.parse(fs.readFileSync(...))`.
+</details>
+
+<details>
+<summary>Hint 2: a short SHA</summary>
+
+The commit is in the `GITHUB_SHA` environment variable. Bash can take a substring with `${VAR::7}`.
+
+📖 [Default environment variables](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#default-environment-variables)
+</details>
+
+<details>
+<summary>Hint 3: the output is empty in the next job</summary>
+
+Three links must line up: the step `id`, the step output name in `$GITHUB_OUTPUT`, and the `outputs:` map on the job. A typo anywhere gives an empty string, not an error. Print `toJSON(needs)` in `use` to see what arrived.
+</details>
+
+### 02.3 ⭐⭐ Matrix builds (20 points)
+
+The [`playground/`](playground/) has a small module with tests. Create `.github/workflows/m02-matrix.yml`:
+
+- triggers: `pull_request` and `push` for `results`, only when `modules/02-contexts-and-expressions/playground/**` or the workflow file change;
+- job `test` with a matrix: `node` = 22, 24, 26 on `os` = `ubuntu-latest`, **plus** one extra combination added with `include`: `windows-latest` with Node.js 26;
+- `fail-fast: false`;
+- `runs-on` and the job `name` use the matrix values;
+- `actions/setup-node@v7` installs `matrix.node`; then run the playground tests with `node --test`;
+- `timeout-minutes` of 15 or less.
+
+You should see four checks on the PR, one per cell.
+
+<details>
+<summary>Hint 1: include</summary>
+
+An `include` entry whose keys do not match any existing combination is added as a new combination.
+
+📖 [Expanding or adding matrix configurations](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/run-job-variations#expanding-or-adding-matrix-configurations)
+</details>
+
+<details>
+<summary>Hint 2: Windows</summary>
+
+On Windows the default shell is PowerShell, not bash. A simple `node --test "path/*.test.mjs"` works in both, because Node.js expands the glob itself.
+</details>
+
+---
+
+## Self-test
+
+1. Where is `${{ }}` evaluated, and what does bash receive?
+   <details><summary>Answer</summary>On GitHub's side, before the step starts. Bash receives the script with the result pasted in as text, which is why untrusted values must go through `env`.</details>
+
+2. A step must run after a failed test step to upload logs, but not when you press Cancel. What `if` do you write?
+   <details><summary>Answer</summary>`if: failure()` (only after a failure), or `if: ${{ !cancelled() }}` (after success or failure). `always()` would also run on cancel.</details>
+
+3. Why can you not write `if: secrets.TOKEN != ''`, and what do you do instead?
+   <details><summary>Answer</summary>The `secrets` context is not available in `if`. Map the secret to `env` at job or step level and test `env.TOKEN != ''`.</details>
+
+4. Job `use` reads `needs.prepare.outputs.version` and gets an empty string, with no error. Name two likely causes.
+   <details><summary>Answer</summary>The job does not declare `outputs.version` (or maps the wrong step id), the step has no `id` or writes a different name to `$GITHUB_OUTPUT`, or `use` does not list `prepare` in `needs`.</details>
+
+5. When should you prefer `$GITHUB_OUTPUT` over `$GITHUB_ENV`?
+   <details><summary>Answer</summary>Almost always: outputs are named and referenced explicitly (`steps.id.outputs.x`), so readers can trace where a value comes from. `$GITHUB_ENV` silently changes the environment of all later steps.</details>
+
+6. A PR from a fork runs your `pull_request` workflow. What is the value of `secrets.NPM_TOKEN`?
+   <details><summary>Answer</summary>An empty string. Secrets other than `GITHUB_TOKEN` are not passed to workflows triggered from forks.</details>
+
+7. A matrix of 3 Node versions × 2 OSes, plus one `include` entry with a new OS. How many jobs, and what does `fail-fast: true` do when one fails?
+   <details><summary>Answer</summary>7 jobs. With `fail-fast: true`, the first failure cancels the other in-progress and queued cells.</details>
+
+8. What does `${{ vars.REGION || 'eu-west-1' }}` evaluate to when the variable is not defined?
+   <details><summary>Answer</summary>`'eu-west-1'`. An undefined variable is an empty string, which is falsy, so `||` returns the right side.</details>
+
+### Record your score
+
+Set `"02"` in [`progress/selftests.json`](../../progress/selftests.json) and open a PR titled `[02.quiz] Self-test`.

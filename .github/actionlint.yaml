@@ -1,0 +1,17 @@
+# actionlint configuration.
+# actionlint ships a snapshot of popular actions' inputs. When an action adds an input
+# after that snapshot, actionlint reports a false positive. Ignore those narrowly, with
+# a comment that says why, instead of turning checks off.
+paths:
+  .github/workflows/**/*.{yml,yaml}:
+    ignore:
+      # actions/create-github-app-token@v3 replaced app-id with client-id after
+      # actionlint 1.7.12's snapshot was taken.
+      - 'missing input "app-id" which is required by action "actions/create-github-app-token@v3"'
+      - 'input "client-id" is not defined in action "actions/create-github-app-token@v3"'
+      # `concurrency.queue` (queue: max) is newer than actionlint 1.7.12.
+      - 'unexpected key "queue" for "concurrency" section'
+      # The `$/` self-repository reference (same repository, running commit) is newer
+      # than actionlint 1.7.12. It is the documented, recommended form, so allow it.
+      - 'specifying action "\$/[^"]*" in invalid format because ref is missing'
+      - 'reusable workflow call "\$/[^"]*" at "uses" is not following the format'

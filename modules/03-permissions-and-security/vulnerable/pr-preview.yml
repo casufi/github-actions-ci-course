@@ -1,0 +1,41 @@
+# VULNERABLE ON PURPOSE. Do not copy as is. See task 03.3.
+# This file lives outside .github/workflows, so GitHub never runs it.
+#
+# Goal of the original author: run the tests of every PR, including PRs from forks,
+# and post the result as a comment. Commenting needs a write token, which fork PRs
+# do not get on `pull_request`, so they switched to `pull_request_target`...
+name: PR preview
+
+on:
+  pull_request_target:
+    branches: [results]
+
+permissions: write-all
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          allow-unsafe-pr-checkout: true
+
+      - name: Run the tests
+        id: tests
+        env:
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          if node --test "modules/03-permissions-and-security/playground/*.test.mjs"; then
+            echo "result=passed" >> "$GITHUB_OUTPUT"
+          else
+            echo "result=failed" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Comment
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RESULT: ${{ steps.tests.outputs.result }}
+          PR: ${{ github.event.pull_request.number }}
+        run: gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body "Tests $RESULT"

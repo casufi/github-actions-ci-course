@@ -1,0 +1,17 @@
+{
+  "name": "github-actions-ci-course",
+  "private": true,
+  "description": "A hands-on GitHub Actions CI course with automatic grading.",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "test": "node --test \"course/tests/**/*.test.mjs\"",
+    "progress": "node course/scripts/render-progress.mjs"
+  },
+  "dependencies": {
+    "yaml": "2.9.1"
+  }
+}
