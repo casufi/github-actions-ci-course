@@ -1,0 +1,50 @@
+Personal Learning License
+
+Copyright (c) 2026 casufi. All rights reserved.
+
+This repository (the "Course") contains course text, exercises, tests, scripts and
+other materials. The copyright holder keeps all rights not expressly granted below.
+
+1. Permitted use
+
+   You may, free of charge:
+   a) read the Course and run its code;
+   b) create a personal copy of the Course (a clone, a fork on GitHub, or a repository
+      created from it) for the sole purpose of taking the Course yourself;
+   c) modify your personal copy only as needed to complete the exercises.
+
+2. Not permitted without prior written permission from the copyright holder
+
+   a) publishing, redistributing, sublicensing or selling the Course or any part of it,
+      in original or modified form, except a personal copy as described in 1(b);
+   b) using the Course or any part of it in training, workshops, classes, paid or
+      free courses, books or other educational products offered to others;
+   c) any commercial use of the Course or any part of it;
+   d) using the Course to train or evaluate machine learning models.
+
+   Forking on GitHub is allowed to the extent required by the GitHub Terms of Service.
+
+3. Your own work
+
+   Code and text you write while completing the exercises belong to you. This license
+   does not give the copyright holder any rights in them, and does not give you any
+   rights in the Course beyond those in section 1.
+
+4. Contributions
+
+   The copyright holder does not accept outside contributions to the Course unless
+   agreed in writing. Any contribution that is accepted is licensed to the copyright
+   holder on terms that allow relicensing, including commercially.
+
+5. No warranty
+
+   THE COURSE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED.
+   IN NO EVENT SHALL THE COPYRIGHT HOLDER BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+   LIABILITY ARISING FROM, OUT OF OR IN CONNECTION WITH THE COURSE OR ITS USE.
+
+6. Termination
+
+   Any use outside these terms ends your rights under this license automatically.
+
+Third-party software referenced or downloaded by the Course (for example GitHub
+Actions, npm packages or actionlint) is covered by its own license.
