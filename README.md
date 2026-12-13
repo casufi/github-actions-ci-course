@@ -112,6 +112,10 @@ To start from scratch (or let someone else take the course in your copy), replac
 
 Each self-test is worth up to 8 points: 625 points for tasks plus 64 for self-tests.
 
+## Optional: an AI mentor
+
+course-check grades your work. If you also want mentor-style feedback on your PRs from an AI agent (Claude Code, GitHub Copilot, Codex, Gemini CLI, Cursor or any other), see [docs/ai-mentor.md](docs/ai-mentor.md). The review rules live in [`REVIEW.md`](REVIEW.md) and [`AGENTS.md`](AGENTS.md), and they tell every agent to teach, not to solve the tasks for you.
+
 ## Points and levels
 
 Tasks are worth ⭐ Easy 10, ⭐⭐ Medium 20 or ⭐⭐⭐ Hard 35 points. A self-test gives 1 point per correct answer.
