@@ -55,7 +55,7 @@ gh api -X PUT "repos/{owner}/{repo}/actions/permissions/workflow" \
 
 ### 4. Protect `main`
 
-`main` stays the untouched course. This ruleset blocks pushes, force-pushes and deletion for everyone except repository admins (you, when you sync a course update):
+`main` stays the untouched course. This ruleset lets changes into `main` only through a pull request, and blocks force-pushes and deletion (repository admins can bypass it in an emergency):
 
 ```bash
 gh api -X POST "repos/{owner}/{repo}/rulesets" --input - <<'EOF'
@@ -64,7 +64,14 @@ gh api -X POST "repos/{owner}/{repo}/rulesets" --input - <<'EOF'
   "target": "branch",
   "enforcement": "active",
   "conditions": { "ref_name": { "include": ["refs/heads/main"], "exclude": [] } },
-  "rules": [{ "type": "deletion" }, { "type": "non_fast_forward" }, { "type": "update" }],
+  "rules": [
+    { "type": "deletion" },
+    { "type": "non_fast_forward" },
+    { "type": "pull_request", "parameters": {
+        "required_approving_review_count": 0, "dismiss_stale_reviews_on_push": false,
+        "require_code_owner_review": false, "require_last_push_approval": false,
+        "required_review_thread_resolution": false } }
+  ],
   "bypass_actors": [{ "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" }]
 }
 EOF
@@ -76,11 +83,13 @@ Install dependencies with `npm ci`, optionally install [actionlint](https://gith
 
 ### Course updates
 
-When the course changes, bring it into your copy and merge it into your work with a `[course]` PR:
+When the course changes, bring it into your `main` with a pull request, merge it, then merge `main` into your work with a `[course]` PR:
 
 ```bash
 git fetch upstream
-git push origin upstream/main:main
+git push origin upstream/main:refs/heads/course-update
+gh pr create --base main --head course-update --title "[course] Course update" --body "Course update."
+# merge it, then:
 gh pr create --base results --head main --title "[course] Sync course updates" --body "Course update."
 ```
 
