@@ -1,0 +1,288 @@
+# Module 04: Node.js in CI
+
+**Goal:** run Node.js in CI the way mature projects do (reproducible installs, fast caches), and write Node.js scripts that behave like good CI citizens: clear exit codes, annotations, outputs and tests.
+
+**You will learn:** `actions/setup-node`, `.nvmrc`, `npm ci` and lockfiles, dependency caching and its security, Node.js scripts for CI (ESM, `node:fs`, `process.env`, `process.argv`, exit codes), `node:test` with reporters and coverage thresholds, and artifacts.
+
+**Tasks:** 04.1 ⭐ (10), 04.2 ⭐⭐ (20), 04.3 ⭐⭐ (20), then the self-test (up to 8 points).
+
+You know Node.js. This module is only about what changes when the code runs on a CI runner instead of your laptop.
+
+---
+
+## 1. Choosing the Node.js version
+
+GitHub-hosted runners come with some Node.js preinstalled, but which one changes over time. Never rely on it. `actions/setup-node` installs exactly what you ask for:
+
+```yaml
+- uses: actions/setup-node@v7
+  with:
+    node-version-file: .nvmrc   # one source of truth for laptops and CI
+    # or: node-version: 26      # a major, a full version, or 'lts/*'
+```
+
+Keep the version in a file (`.nvmrc`, `.node-version`, or `package.json` `engines`/`volta`) so that `nvm use`, your editor and CI agree. A matrix (module 02) is the exception: there the version comes from `matrix.node`.
+
+📖 [setup-node usage](https://github.com/actions/setup-node#usage), [Node version file](https://github.com/actions/setup-node/blob/main/docs/advanced-usage.md#node-version-file), [Building and testing Node.js](https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs#specifying-the-nodejs-version)
+
+## 2. `npm ci`, not `npm install`
+
+| | `npm install` | `npm ci` |
+| --- | --- | --- |
+| Reads | `package.json`, may update the lockfile | `package-lock.json` only |
+| Lockfile out of sync | Rewrites it | **Fails** |
+| Existing `node_modules` | Reuses | Deletes and reinstalls |
+
+CI must test what you committed, so CI uses `npm ci`. A failing `npm ci` usually means someone changed `package.json` without committing the updated lockfile: a bug caught, not a CI problem.
+
+📖 [`npm ci`](https://docs.npmjs.com/cli/commands/npm-ci), [Installing dependencies](https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs#installing-dependencies)
+
+## 3. Caching dependencies
+
+Downloading packages on every run is slow. `setup-node` can cache npm's **download cache** (`~/.npm`, not `node_modules`), keyed by the hash of your lockfile:
+
+```yaml
+- uses: actions/setup-node@v7
+  with:
+    node-version-file: .nvmrc
+    cache: npm
+    cache-dependency-path: packages/app/package-lock.json   # when the lockfile is not in the root
+```
+
+How caches work, in short:
+
+- A cache has a **key**. Same key, cache hit; otherwise a miss, and the cache is saved at the end of the job. Keys usually include `hashFiles('**/package-lock.json')`, so a dependency change produces a new key.
+- **Scope:** a run can restore caches from its own branch and from the default branch; a PR run also from its base branch. Caches written by PR runs stay with that PR.
+- **Security:** anything restored from a cache is untrusted input. To prevent **cache poisoning**, runs triggered by low-trust events (`pull_request_target`, `issue_comment`, `workflow_run`...) can read but not write default-branch caches. For jobs that hold write tokens or secrets, consider not using a cache at all (`package-manager-cache: false`); the course's progress bot does exactly that.
+
+For anything that is not a package manager, use `actions/cache` directly.
+
+📖 [Caching packages data](https://github.com/actions/setup-node#caching-global-packages-data), [Dependency caching reference](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#cache-key-matching), [Restrictions for accessing a cache](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#restrictions-for-accessing-a-cache), [Cache access for low-trust triggers](https://docs.github.com/en/actions/reference/workflows-and-actions/dependency-caching#cache-access-for-low-trust-workflow-triggers), [actions/cache](https://github.com/actions/cache)
+
+## 4. Working directories
+
+In a monorepo, or in this course's playgrounds, the project is not in the repository root:
+
+```yaml
+jobs:
+  build:
+    defaults:
+      run:
+        working-directory: packages/app   # applies to every `run` step in this job
+    steps:
+      - uses: actions/checkout@v7          # `uses` steps ignore it; give paths from the root
+      - run: npm ci                        # runs in packages/app
+```
+
+📖 [`defaults.run`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#defaultsrun), [`jobs.<job_id>.defaults.run`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_iddefaultsrun)
+
+## 5. Node.js scripts for CI
+
+Shell is fine for three lines. Past that, a Node.js script is easier to read, test and run locally. Some conventions make a script a good CI citizen.
+
+**ESM and built-ins only.** Use `.mjs` (or `"type": "module"`), `node:`-prefixed imports, and no dependencies when you can: the script then runs right after checkout, before or without `npm ci`.
+
+```js
+import { readFile } from 'node:fs/promises';
+import path from 'node:path';
+import { parseArgs } from 'node:util';
+
+const { values, positionals } = parseArgs({ options: { strict: { type: 'boolean' } }, allowPositionals: true });
+const here = import.meta.dirname;               // the script's folder, Node.js 20.11+
+```
+
+**Input:** arguments via `process.argv` / `util.parseArgs`, configuration via `process.env`. In a workflow, pass values through `env:` (module 03).
+
+**Exit codes** are how CI knows what happened:
+
+| Code | Meaning (convention) |
+| --- | --- |
+| `0` | Success, even if there were warnings |
+| `1` | The check failed (the thing you are checking is wrong) |
+| `2` | Usage error (wrong arguments, missing input): the script was called wrongly |
+
+Prefer setting `process.exitCode = 1` and letting the script finish over `process.exit(1)`, which can cut off output that has not been flushed. An uncaught exception exits with `1` anyway.
+
+**Output:** results on stdout, diagnostics on stderr. To talk to the runner, write the same workflow commands you used from bash:
+
+```js
+console.log(`::warning file=${file},line=${line}::TODO without an issue`);   // annotation in the PR diff
+appendFileSync(process.env.GITHUB_OUTPUT, `count=${n}\n`);                     // step output
+appendFileSync(process.env.GITHUB_STEP_SUMMARY, '| a | b |\n| - | - |\n');     // job summary
+```
+
+The course engine in [`course/lib/actions.mjs`](../../course/lib/actions.mjs) wraps these in about 20 lines. The `@actions/core` package does the same with more features; for small scripts, the built-in version is enough.
+
+📖 [`process.argv`](https://nodejs.org/docs/latest/api/process.html#processargv), [`process.env`](https://nodejs.org/docs/latest/api/process.html#processenv), [`process.exitCode`](https://nodejs.org/docs/latest/api/process.html#processexitcode), [`util.parseArgs`](https://nodejs.org/docs/latest/api/util.html#utilparseargsconfig), [`import.meta.dirname`](https://nodejs.org/docs/latest/api/esm.html#importmetadirname), [fs Promises API](https://nodejs.org/docs/latest/api/fs.html#promises-api), [Workflow commands: setting a warning](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-a-warning-message)
+
+## 6. `node:test`
+
+Node.js has a complete test runner built in: no Jest, no Mocha, no install time.
+
+```js
+import assert from 'node:assert/strict';
+import { describe, test } from 'node:test';
+import { bump } from '../src/bump.mjs';
+
+describe('bump', () => {
+  test('minor resets the patch', () => {
+    assert.equal(bump('1.2.3', 'minor'), '1.3.0');
+  });
+  test('rejects unknown types', () => {
+    assert.throws(() => bump('1.2.3', 'huge'), RangeError);
+  });
+});
+```
+
+- `node --test` with no arguments finds `**/*.test.{js,mjs,cjs}` and friends; or pass files or quoted globs.
+- `mock.fn()`, `mock.method()` and `mock.timers` cover most mocking needs.
+- **Reporters:** `spec` (readable), `tap`, `dot`, `junit` (for tools and test-report UIs), `lcov` (coverage). Several can run at once, each with its own destination:
+
+```bash
+node --test \
+  --test-reporter=spec --test-reporter-destination=stdout \
+  --test-reporter=junit --test-reporter-destination=junit.xml
+```
+
+- **Coverage:** `--experimental-test-coverage` collects it; `--test-coverage-lines=90` (and `-branches`, `-functions`) make the run **fail** below a threshold. `--test-coverage-include`/`-exclude` choose the files. It is still marked experimental, but it is the same V8 coverage that other tools use.
+
+Coverage tells you which lines ran, not whether your assertions would notice a bug. Task 04.3 checks both: it also injects bugs into the code and expects your tests to fail.
+
+📖 [Test runner](https://nodejs.org/docs/latest/api/test.html#test-runner), [Running tests from the command line](https://nodejs.org/docs/latest/api/test.html#running-tests-from-the-command-line), [Mocking](https://nodejs.org/docs/latest/api/test.html#mocking), [Test reporters](https://nodejs.org/docs/latest/api/test.html#test-reporters), [Collecting code coverage](https://nodejs.org/docs/latest/api/test.html#collecting-code-coverage), [`--test-coverage-lines`](https://nodejs.org/docs/latest/api/cli.html#--test-coverage-linesthreshold)
+
+## 7. Artifacts
+
+An **artifact** is a file or folder a job uploads to the run: test reports, coverage, build output. It can be downloaded from the run page or by later jobs (and, as in 03.3, by other workflows). Upload reports even when tests fail, which is exactly when you need them:
+
+```yaml
+- if: ${{ !cancelled() }}
+  uses: actions/upload-artifact@v7
+  with:
+    name: junit
+    path: junit.xml
+    retention-days: 7
+```
+
+📖 [Workflow artifacts](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts#about-workflow-artifacts), [Storing and sharing data](https://docs.github.com/en/actions/tutorials/store-and-share-data#uploading-build-and-test-artifacts), [actions/upload-artifact](https://github.com/actions/upload-artifact)
+
+## 8. CI hygiene: new rules
+
+| Rule | What it requires |
+| --- | --- |
+| `npm-ci` | No `npm install` / `npm i` in scripts (global installs with `-g` are allowed). |
+| `setup-node-version` | Every `actions/setup-node` step sets `node-version` or `node-version-file`. |
+
+---
+
+## Tasks
+
+The [`playground/`](playground/) is a small npm project with one real dependency (`semver`), a version helper in `src/bump.mjs` and some files with TODO comments.
+
+### 04.1 ⭐ setup-node, .nvmrc and the npm cache (10 points)
+
+1. Create `playground/.nvmrc` with Node.js 24 or newer.
+2. Create `.github/workflows/m04-node.yml`:
+   - `pull_request` and `push` for `results`, only when the playground or the workflow change;
+   - job `build`: checkout; `actions/setup-node@v7` reading `playground/.nvmrc`, caching npm for **the playground's** lockfile; `npm ci`; `npm test`;
+   - npm commands run in the playground folder.
+
+Push twice and compare the setup-node step: the second run should report a cache hit.
+
+<details>
+<summary>Hint 1: paths in `with:`</summary>
+
+`working-directory` affects only `run` steps. Inputs of `uses` steps, such as `node-version-file`, are paths from the repository root.
+</details>
+
+### 04.2 ⭐⭐ A CI script: exit codes and annotations (20 points)
+
+Write `playground/scripts/check-todos.mjs`, a dependency-free ESM script:
+
+- usage: `node scripts/check-todos.mjs [dir]`, default `src`; it scans `.js`, `.mjs` and `.ts` files recursively, skipping `node_modules`;
+- a line with `TODO` that is not followed by an issue reference like `TODO(#12)` → a **warning** annotation: `::warning file=<path>,line=<n>::<message>`;
+- a line with `FIXME` → an **error** annotation in the same format;
+- `<path>` is relative to the current directory, with forward slashes, for example `src/deep/b.ts`;
+- writes `count=<number of findings>` to `$GITHUB_OUTPUT` and a Markdown table to `$GITHUB_STEP_SUMMARY`;
+- exit code `0` with only warnings, `1` with at least one FIXME, `2` if the directory does not exist (with a message on stderr).
+
+Then create `.github/workflows/m04-todos.yml` that runs it on the playground's `src` in a step with an `id`, and prints the count in a **later** step that reads the output through `env`.
+
+The grader runs your script against its own small test projects, so the format matters. Open the PR's **Files changed** tab afterwards: the warnings appear next to the lines in `src/`.
+
+<details>
+<summary>Hint 1: walking a directory</summary>
+
+`readdirSync(dir, { withFileTypes: true })` tells you which entries are directories. Recursion is a few lines. (`fs.readdirSync` also has a `recursive` option; then you filter out `node_modules` paths yourself.)
+</details>
+
+<details>
+<summary>Hint 2: "not followed by an issue reference"</summary>
+
+A regular expression negative lookahead: `/\bTODO\b(?!\(#\d+\))/`.
+</details>
+
+<details>
+<summary>Hint 3: Windows paths</summary>
+
+`path.join` uses `\` on Windows. Annotations want `/`. Convert with `p.split(path.sep).join('/')`, or build paths with `path.posix`.
+</details>
+
+<details>
+<summary>Hint 4: run it locally</summary>
+
+The workflow commands are just text, so run the script in a terminal and read the output. To test outputs, set the variables yourself: `GITHUB_OUTPUT=/tmp/out node scripts/check-todos.mjs; cat /tmp/out`.
+</details>
+
+### 04.3 ⭐⭐ node:test with a coverage gate (20 points)
+
+1. Write tests for [`playground/src/bump.mjs`](playground/src/bump.mjs) in `playground/test/*.test.mjs`, using only `node:test` and `node:assert/strict`. Do not change `src/bump.mjs`.
+2. Create `.github/workflows/m04-test.yml` with a job `test` that installs dependencies and runs the tests with:
+   - coverage collected and the run failing below **90% lines**;
+   - a `spec` reporter to the log and a `junit` reporter to a file;
+   - the JUnit file uploaded as an artifact even when tests fail.
+
+The grader runs your tests with 90% line and 80% branch coverage of `src/bump.mjs`, and then runs them **seven more times against versions of `bump.mjs` with a bug injected**. Each time, at least one of your tests must fail. Read the comments in `bump.mjs` carefully: they describe behaviour your tests should pin down.
+
+<details>
+<summary>Hint 1: what to test</summary>
+
+Every branch of `bump` (major, minor, patch with and without prerelease, unknown type), `parseVersion` with valid and invalid input, and `compare` in every direction, including prereleases and equal versions.
+</details>
+
+<details>
+<summary>Hint 2: testing errors</summary>
+
+`assert.throws(fn, RangeError)` checks the error type, and `assert.throws(fn, /message/)` the message.
+</details>
+
+---
+
+## Self-test
+
+1. Why should CI use `npm ci` rather than `npm install`?
+   <details><summary>Answer</summary>`npm ci` installs exactly what the lockfile says and fails if `package.json` and the lockfile disagree, so CI tests what was committed. `npm install` may resolve different versions and rewrite the lockfile.</details>
+
+2. What does `setup-node` with `cache: npm` cache: `node_modules` or something else? What is the cache key based on?
+   <details><summary>Answer</summary>npm's download cache (`~/.npm`), not `node_modules`. The key includes a hash of the lockfile (`cache-dependency-path`), so dependency changes create a new cache.</details>
+
+3. A PR run creates a cache. Can the next push to `main` restore it?
+   <details><summary>Answer</summary>No. PR caches are scoped to the PR's merge ref. `main` can only restore caches from `main` itself.</details>
+
+4. What is cache poisoning, and what does GitHub do about it for `pull_request_target` runs?
+   <details><summary>Answer</summary>An attacker gets malicious content into a cache that a privileged workflow later restores and executes. Low-trust triggers like `pull_request_target`, `issue_comment` and `workflow_run` can read but not write default-branch caches.</details>
+
+5. Your script found problems. Why prefer `process.exitCode = 1` over `process.exit(1)`?
+   <details><summary>Answer</summary>`process.exit()` stops immediately and can cut off pending output, such as buffered stdout or async writes. Setting `exitCode` lets the script finish normally and then exit with that code.</details>
+
+6. What is the conventional difference between exit codes 1 and 2 for a check script?
+   <details><summary>Answer</summary>1: the check ran and found a problem. 2: the script was used wrongly (bad arguments, missing input), so the result says nothing about the code.</details>
+
+7. How do you make a workflow fail when line coverage is below 90% with only Node.js?
+   <details><summary>Answer</summary>`node --test --experimental-test-coverage --test-coverage-lines=90`. Below the threshold, the process exits with code 1.</details>
+
+8. 100% line coverage, yet a bug slipped through. How is that possible?
+   <details><summary>Answer</summary>Coverage shows that lines ran, not that assertions checked their results. A test can execute every line and assert nothing useful. Mutation-style checks (as in 04.3) measure whether tests notice changes.</details>
+
+### Record your score
+
+Set `"04"` in [`progress/selftests.json`](../../progress/selftests.json) and open a PR titled `[04.quiz] Self-test`.

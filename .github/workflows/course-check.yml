@@ -1,0 +1,83 @@
+# Grades every task PR into `results`. You will take this file apart in module 6.
+name: Course check
+
+on:
+  pull_request:
+    branches: [results]
+    # `edited` re-runs the check when you fix the PR title.
+    types: [opened, synchronize, reopened, edited]
+
+# Read-only token: grading never needs to write anything.
+permissions:
+  contents: read
+  pull-requests: read
+  actions: read
+  checks: read
+
+# A new push to the same PR cancels the old, now outdated, check.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    # The job name is the check name. A ruleset can require it (module 3).
+    name: course-check
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+
+      - run: npm ci
+
+      - name: Identify the task
+        id: identify
+        env:
+          # Untrusted text goes through env, never straight into the script.
+          PR_TITLE: ${{ github.event.pull_request.title }}
+        run: node course/scripts/identify.mjs
+
+      - name: Integrity
+        if: steps.identify.outputs.kind != 'course'
+        env:
+          KIND: ${{ steps.identify.outputs.kind }}
+          MODULE: ${{ steps.identify.outputs.module }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node course/scripts/integrity.mjs
+
+      - name: actionlint
+        run: |
+          bash <(curl -sSfL "https://raw.githubusercontent.com/rhysd/actionlint/v${ACTIONLINT_VERSION}/scripts/download-actionlint.bash") "${ACTIONLINT_VERSION}"
+          ./actionlint -color
+        env:
+          ACTIONLINT_VERSION: 1.7.12
+
+      - name: CI hygiene
+        if: steps.identify.outputs.kind != 'course'
+        env:
+          MODULE: ${{ steps.identify.outputs.module }}
+        run: node course/scripts/hygiene.mjs
+
+      - name: Task checks
+        if: steps.identify.outputs.kind == 'task'
+        env:
+          TASK: ${{ steps.identify.outputs.task }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          GITHUB_TOKEN: ${{ github.token }}
+          # Booleans only: whether the course bot App is configured (task 03.4).
+          HAS_BOT_CLIENT_ID: ${{ vars.COURSE_BOT_CLIENT_ID != '' }}
+          HAS_BOT_PRIVATE_KEY: ${{ secrets.COURSE_BOT_PRIVATE_KEY != '' }}
+        run: |
+          file="course/checks/${TASK}.test.mjs"
+          if [ ! -f "$file" ]; then
+            echo "::error title=Task checks::No checks published for task ${TASK} yet."
+            exit 1
+          fi
+          node --test --test-reporter=spec "$file"

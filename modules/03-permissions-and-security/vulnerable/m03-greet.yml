@@ -1,0 +1,40 @@
+# VULNERABLE ON PURPOSE. Do not copy as is. See task 03.2.
+# This file lives outside .github/workflows, so GitHub never runs it.
+name: Greet PR
+
+on:
+  pull_request:
+    branches: [results]
+    types: [opened, edited, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check the title
+        run: |
+          echo "Checking PR: ${{ github.event.pull_request.title }}"
+          if [[ "${{ github.event.pull_request.title }}" == *WIP* ]]; then
+            echo "::warning::This PR is a work in progress"
+          fi
+
+      - name: Count body lines
+        run: |
+          body="${{ github.event.pull_request.body }}"
+          echo "Body has $(printf '%s\n' "$body" | wc -l) line(s)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Show the branch
+        run: |
+          echo "Branch: ${{ github.head_ref }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Title length
+        uses: actions/github-script@v9
+        with:
+          script: |
+            const title = "${{ github.event.pull_request.title }}";
+            await core.summary.addRaw(`Title length: ${title.length}\n`).write();

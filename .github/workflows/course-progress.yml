@@ -1,0 +1,77 @@
+# After a PR is merged into `results`, rebuild PROGRESS.md and commit it.
+# You will take this file apart in module 6.
+name: Course progress
+
+on:
+  pull_request:
+    branches: [results]
+    types: [closed]
+  # Lets you rebuild PROGRESS.md by hand from the Actions tab.
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# One update at a time. The script rebuilds everything from scratch, so a cancelled
+# pending run loses nothing: the next run includes its PR anyway.
+concurrency:
+  group: course-progress
+  cancel-in-progress: false
+
+jobs:
+  update:
+    name: update-progress
+    if: github.event_name == 'workflow_dispatch' || github.event.pull_request.merged == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+      pull-requests: read
+      checks: read
+    steps:
+      # Once a ruleset protects `results` (task 03.4), GITHUB_TOKEN may no longer push there.
+      # A GitHub App on the ruleset's bypass list can. Until you set one up, GITHUB_TOKEN is used.
+      - name: Bot token from the course GitHub App
+        id: app-token
+        if: vars.COURSE_BOT_CLIENT_ID != ''
+        uses: actions/create-github-app-token@v3
+        with:
+          client-id: ${{ vars.COURSE_BOT_CLIENT_ID }}
+          private-key: ${{ secrets.COURSE_BOT_PRIVATE_KEY }}
+
+      - uses: actions/checkout@v7
+        with:
+          ref: results
+          token: ${{ steps.app-token.outputs.token || github.token }}
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          # This job can push. Never restore a cache that a PR run could have written.
+          package-manager-cache: false
+
+      - run: npm ci
+
+      - name: Rebuild PROGRESS.md
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node course/scripts/update-progress.mjs
+
+      - name: Commit and push
+        run: |
+          if git diff --quiet -- PROGRESS.md; then
+            echo "PROGRESS.md is already up to date."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add PROGRESS.md
+          # [skip ci]: pushes made with an App token DO trigger workflows; this one should not.
+          git commit -m "chore(progress): update PROGRESS.md [skip ci]"
+          # Another push may land first. Rebase and retry a few times.
+          for attempt in 1 2 3; do
+            if git push origin HEAD:results; then exit 0; fi
+            echo "Push rejected (attempt ${attempt}), rebasing..."
+            git pull --rebase origin results
+          done
+          exit 1
