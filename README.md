@@ -109,19 +109,37 @@ Install dependencies with `npm ci`, optionally install [actionlint](https://gith
 
 ### Course updates
 
-When the course changes, bring it into your `main` with a pull request, merge it, then merge `main` into your work with a `[course]` PR:
+When this course template changes, the update travels into your copy in two pull requests, each through a temporary branch:
 
-```bash
-git fetch upstream
-git push origin upstream/main:refs/heads/course-update
-gh pr create --base main --head course-update --title "[course] Course update" --body "Course update."
-# merge it, then sync results from a temporary branch:
-git fetch origin
-git push origin origin/main:refs/heads/course-sync
-gh pr create --base results --head course-sync --title "[course] Sync course updates" --body "Course update."
+```text
+upstream/main ──► course-update ──[PR 1]──► your main ──► course-sync ──[PR 2]──► your results
 ```
 
-Never open a pull request with `main` itself as the head branch. If your repository has *Automatically delete head branches* turned on (Settings → General), GitHub deletes the head branch after the merge, and that would be your `main`.
+The temporary branches are created **directly on GitHub** by `git push`, from a commit you already have. You do not create or switch to them locally, and your working tree is not touched.
+
+**Step 1: bring the update into your `main`.**
+
+```bash
+git fetch upstream                                   # download the course template's latest main
+git push origin upstream/main:refs/heads/course-update   # create branch course-update in YOUR copy, pointing at it
+gh pr create --base main --head course-update \
+  --title "[course] Course update" --body "Course update."   # PR 1: course-update -> main
+```
+
+Merge PR 1 on GitHub.
+
+**Step 2: bring your updated `main` into `results`.**
+
+```bash
+git fetch origin                                     # download your copy's main, now with the update
+git push origin origin/main:refs/heads/course-sync   # create branch course-sync in your copy, pointing at it
+gh pr create --base results --head course-sync \
+  --title "[course] Sync course updates" --body "Course update."   # PR 2: course-sync -> results
+```
+
+Wait for course-check (a `[course]` PR skips the task checks) and merge PR 2. Then update your local branches: `git switch results && git pull`.
+
+Why the temporary branches? Never open a pull request with `main` itself as the head branch. If your repository has *Automatically delete head branches* turned on (Settings → General), GitHub deletes the head branch after the merge, and that would be your `main`. A temporary branch is deleted instead, which is exactly what you want.
 
 ### Starting over
 
