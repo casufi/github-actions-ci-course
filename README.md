@@ -7,17 +7,22 @@ It is written for developers who already know git and JavaScript/TypeScript well
 ## How the course works
 
 - **Eight modules** in [`modules/`](modules/). Each has theory with links to the exact section of the official docs, 2 to 4 practical tasks and a self-test.
-- **You submit every task as a pull request** into the `results` branch. A workflow called **course-check** grades it: it reads your workflow files, runs tests, and, where it matters, waits for your workflow to actually run and pass.
-- **No solutions in the repo.** Hints are hidden in `<details>` blocks. Try first, open a hint when stuck.
+- **You take the course in your own copy** of this repository (see [Getting started](#getting-started)). This repository is the course template: it stays clean and is never used for solving tasks.
+- **You submit every task as a pull request** into the `results` branch of your copy. A workflow called **course-check** grades it: it reads your workflow files, runs tests, and, where it matters, waits for your workflow to actually run and pass.
+- **No solutions in this repository.** Hints are hidden in `<details>` blocks. Try first, open a hint when stuck. Your own solutions live only in your copy.
 - **A bot tracks your progress.** After every merge it rebuilds [`PROGRESS.md`](PROGRESS.md): points, level and what you need for the next level. In module 06 you take that bot apart.
 - **CI hygiene grows with you.** Every PR is also checked for good habits (timeouts, least-privilege permissions, locked dependencies...). Each module switches on the rules it teaches, and your older workflows must keep up.
 
-## Branches
+## Repositories and branches
+
+This repository (`casufi/github-actions-ci-course`) is the **course template**. Its default branch is `main`, it has no solutions, and nobody takes the course in it, not even its author. Do not fork it: a fork of a public repository must stay public, and its PRs target this repository by default.
+
+Your **copy** has two branches:
 
 | Branch | What it is |
 | --- | --- |
-| `main` | The course itself, untouched. Course updates land here. Start here if you want to take the course from scratch. |
-| `results` | Your work. Default branch. Every task PR targets it, and the bot commits `PROGRESS.md` here. |
+| `main` | The course itself, untouched. Course updates land here. |
+| `results` | Your work. **Default branch of your copy**: `workflow_run`, `workflow_dispatch` and the progress bot only work from the default branch. Every task PR targets it, and the bot commits `PROGRESS.md` here. |
 
 ```text
 upstream/main ──► main (untouched course) ──[course-sync PR]──► results (default branch, your work)
@@ -33,14 +38,22 @@ You need only GitHub, git, the [GitHub CLI](https://cli.github.com/) (`gh auth l
 
 ### 1. Make your own copy
 
-Take the course in a repository of your own, created from this one. Make it **public**: rulesets, which module 03 uses, need a paid plan in private repositories.
+Take the course in a new repository of your own, made from a clone of this one. Choose its visibility:
+
+| | Public copy | Private copy |
+| --- | --- | --- |
+| Who sees your solutions | Anyone | Only you |
+| Rulesets (task 03.4) | Free | Need GitHub Pro (or Team/Enterprise) |
+| Actions minutes | Free on GitHub-hosted runners | Count against your plan's monthly minutes |
+
+Use `--private` instead of `--public` below for a private copy. The repository name is up to you; it must differ from this one if you are this repository's owner.
 
 ```bash
-git clone https://github.com/casufi/github-actions-ci-course.git ci-course
-cd ci-course
+git clone https://github.com/casufi/github-actions-ci-course.git my-ci-course
+cd my-ci-course
 git remote rename origin upstream          # the course, for updates later
-gh repo create github-actions-ci-course --public --source . --remote origin --push
-gh repo set-default <your-user>/github-actions-ci-course
+gh repo create my-ci-course --public --source . --remote origin --push
+gh repo set-default <your-user>/my-ci-course
 ```
 
 `gh repo set-default` matters: with two remotes and no default, `gh` picks the one named `upstream`, so later `gh` commands would act on the original course instead of your copy.
