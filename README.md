@@ -19,6 +19,14 @@ It is written for developers who already know git and JavaScript/TypeScript well
 | `main` | The course itself, untouched. Course updates land here. Start here if you want to take the course from scratch. |
 | `results` | Your work. Default branch. Every task PR targets it, and the bot commits `PROGRESS.md` here. |
 
+```text
+upstream/main ──► main (untouched course) ──[course-sync PR]──► results (default branch, your work)
+                                                                   ▲
+                                            task/01.1-hello ───────┘  PR titled "[01.1] ..."
+```
+
+Task PRs never go into `main`.
+
 ## Getting started
 
 You need only GitHub, git, the [GitHub CLI](https://cli.github.com/) (`gh auth login`) and Node.js 26 (see [`.nvmrc`](.nvmrc)). No other tools or services.
@@ -32,7 +40,10 @@ git clone https://github.com/casufi/github-actions-ci-course.git ci-course
 cd ci-course
 git remote rename origin upstream          # the course, for updates later
 gh repo create github-actions-ci-course --public --source . --remote origin --push
+gh repo set-default <your-user>/github-actions-ci-course
 ```
+
+`gh repo set-default` matters: with two remotes and no default, `gh` picks the one named `upstream`, so later `gh` commands would act on the original course instead of your copy.
 
 ### 2. Create `results` and make it the default branch
 
@@ -46,6 +57,8 @@ git switch results
 
 Workflows that need more ask for it themselves; you will see why in module 03.
 
+Type `{owner}` and `{repo}` literally: `gh api` fills them in from your default repository (step 1).
+
 ```bash
 gh api -X PUT "repos/{owner}/{repo}/actions/permissions/workflow" \
   -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
@@ -55,7 +68,7 @@ gh api -X PUT "repos/{owner}/{repo}/actions/permissions/workflow" \
 
 ### 4. Protect `main`
 
-`main` stays the untouched course. This ruleset lets changes into `main` only through a pull request, and blocks force-pushes and deletion (repository admins can bypass it in an emergency):
+`main` stays the untouched course. This ruleset lets changes into `main` only through a pull request, and blocks force-pushes and deletion. `"actor_id": 5` is GitHub's built-in *Repository admin* role; `"bypass_mode": "pull_request"` lets admins bypass the rules only when merging a pull request, never for a direct push or a deletion. Module 03 covers rulesets in depth.
 
 ```bash
 gh api -X POST "repos/{owner}/{repo}/rulesets" --input - <<'EOF'
@@ -72,7 +85,7 @@ gh api -X POST "repos/{owner}/{repo}/rulesets" --input - <<'EOF'
         "require_code_owner_review": false, "require_last_push_approval": false,
         "required_review_thread_resolution": false } }
   ],
-  "bypass_actors": [{ "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "always" }]
+  "bypass_actors": [{ "actor_id": 5, "actor_type": "RepositoryRole", "bypass_mode": "pull_request" }]
 }
 EOF
 ```

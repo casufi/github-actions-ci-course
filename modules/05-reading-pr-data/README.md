@@ -170,6 +170,15 @@ Write a library, a CLI and tests.
 
 The grader runs about 20 hidden cases against your library, the CLI, and your tests. Its last check is your own PR: **this PR's description must pass your validator**. From now on, every PR you open is checked by it, which is exactly how such a check lives in a real team.
 
+> **Note for every PR from now on:** after you merge 05.3, `m05-description.yml` checks **every** PR into `results`, `[05.quiz]` and modules 06–07 included, until module 08 replaces it with a PR template and a preview. Start each description with at least:
+>
+> ```markdown
+> ## Summary
+> What this PR does.
+> ## Changelog
+> - none
+> ```
+
 <details>
 <summary>Hint 1: state machine</summary>
 

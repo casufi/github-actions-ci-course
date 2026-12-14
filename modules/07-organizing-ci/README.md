@@ -102,6 +102,12 @@ jobs:
     steps: ...
 ```
 
+Outputs travel up four levels:
+
+```text
+step output ──► job output ──► workflow_call output ──► caller: needs.<job>.outputs.<name>
+```
+
 The caller uses it as a **job**:
 
 ```yaml
@@ -131,7 +137,29 @@ Things to know:
 - Reusable workflows can call other reusable workflows, up to ten levels.
 - From another repository: `owner/repo/.github/workflows/file.yml@<sha or tag>`. The lockfile does not cover those calls, so pin them by full SHA.
 
-📖 [Reuse workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows), [Using outputs from a reusable workflow](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows#using-outputs-from-a-reusable-workflow), [`on.workflow_call` syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onworkflow_call)
+### Monorepos and required status checks
+
+Module 03 warned that a required check whose workflow is skipped by `paths:` never reports, so the PR waits forever. Monorepos solve it like this: the workflow runs on **every** PR, a light first job `changes` works out which packages changed and publishes booleans, and the heavy jobs (or reusable workflow calls) run only where needed:
+
+```yaml
+jobs:
+  changes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      api: ${{ steps.diff.outputs.api }}
+    steps: ...                       # compare the PR's files, write api=true/false to $GITHUB_OUTPUT
+  api:
+    needs: changes
+    if: needs.changes.outputs.api == 'true'
+    uses: $/.github/workflows/test-package.yml
+    with:
+      working-directory: packages/api
+```
+
+A job skipped by `if:` reports **success**, so a ruleset that requires it is satisfied.
+
+📖 [Reuse workflows](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows), [Using outputs from a reusable workflow](https://docs.github.com/en/actions/how-tos/reuse-automations/reuse-workflows#using-outputs-from-a-reusable-workflow), [`on.workflow_call` syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onworkflow_call), [Using conditions to control job execution](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions)
 
 ## 5. Why pin actions at all
 
@@ -154,7 +182,8 @@ git add .github/workflows/
 ```
 
 - The tool also **narrows** references: `actions/checkout@v7` becomes `actions/checkout@v7.0.1`. Review the diff.
-- Run it again whenever you add a workflow or change a `uses:`. CI should fail if you forget: run `gh actions-lock --verify` (online: checks the commits upstream) on every PR. The `github/gh-actions-lock@verify/vX.Y.Z` action does that; pin a `verify/` tag.
+- Run it again whenever you add, change or **delete** a workflow. When you delete one (module 08 replaces `m05-description.yml`), make sure its entry leaves `actions.lock` (check the diff) and remove the file from the `--verify` file list in `m07-lock.yml`, or verify fails on a file that no longer exists.
+- Run it again whenever you change a `uses:`. CI should fail if you forget: run `gh actions-lock --verify` (online: checks the commits upstream) on every PR. The `github/gh-actions-lock@verify/vX.Y.Z` action does that; pin a `verify/` tag.
 - `--verify-local` is an offline coverage check: good for a pre-commit hook, weaker than `--verify`.
 - Onboarding is **per workflow**. In this repository, onboard only **your** workflows (`m*.yml`): the `course-*.yml` files belong to the course, a full-directory run would rewrite them, and a course update would then break your lockfile. A full-directory `--verify` would also fail on them, so pass your files explicitly.
 - `$/` actions are followed, and the actions inside them are locked as written in `action.yml` (action files are never rewritten). `./` actions that use other actions are an error.

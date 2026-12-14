@@ -68,6 +68,7 @@ test('m08-description.yml keeps one sticky comment and fails on a bad descriptio
   const fail = all.find((s) => new RegExp(`steps\\.${run.id}\\.outcome`).test(String(s.if ?? '')));
   assert.ok(fail, `a last step that fails the job when \`steps.${run.id}.outcome == 'failure'\``);
   assert.ok(!existsSync('.github/workflows/m05-description.yml'), 'm08-description.yml replaces m05-description.yml: delete the old one');
+  assert.ok(!existsSync('.github/workflows/m03-token.yml'), 'delete m03-token.yml, so its `--edit-last` cannot overwrite the changelog preview');
 });
 
 test('the check ran green, and the preview comment is on this PR', runtime, async () => {

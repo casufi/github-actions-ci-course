@@ -24,6 +24,8 @@
 | `matrix` | The current matrix combination | `matrix.node` |
 | `runner` | The machine: OS, temp dir | `runner.os` |
 
+**Which commit is `github.sha`?** On `push` it is the pushed commit. On `pull_request` it is a temporary **merge commit** of the PR into its base (`refs/pull/N/merge`), so it matches nothing in your local `git log`; the PR branch's latest commit is `github.event.pull_request.head.sha`. `$GITHUB_SHA` is the same value as `github.sha`.
+
 Not every context is available everywhere. For example `secrets` is not allowed in `if:`, and `steps` is not allowed in a job's `runs-on`. The docs have a table of where each context works.
 
 A handy trick while learning: dump a context to the log.
@@ -34,7 +36,7 @@ A handy trick while learning: dump a context to the log.
   run: echo "$EVENT"
 ```
 
-📖 [Contexts reference](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#available-contexts), [Context availability](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability), [`github` context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context)
+📖 [Contexts reference](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#available-contexts), [Default environment variables](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#default-environment-variables), [Context availability](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability), [`github` context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context)
 
 ### Operators and functions
 
@@ -87,7 +89,9 @@ Remember the model: steps of a job share a disk but not a shell; jobs share noth
   run: |
     echo "version=1.2.3" >> "$GITHUB_OUTPUT"  # -> steps.meta.outputs.version
     echo "BUILD_KIND=ci" >> "$GITHUB_ENV"     # -> $BUILD_KIND in every later step
-- run: echo "${{ steps.meta.outputs.version }} $BUILD_KIND"
+- env:
+    VERSION: ${{ steps.meta.outputs.version }}
+  run: echo "$VERSION $BUILD_KIND"
 ```
 
 `$GITHUB_OUTPUT` creates named, explicit outputs; prefer it. `$GITHUB_ENV` is convenient but invisible: a later reader cannot see where a variable came from. Multiline values need the `name<<DELIMITER` syntax described in the docs.
@@ -110,6 +114,10 @@ jobs:
       - env:
           VERSION: ${{ needs.prepare.outputs.version }}
         run: echo "$VERSION"
+```
+
+```text
+step (id: meta) >> $GITHUB_OUTPUT ──► job outputs: steps.meta.outputs.version ──► job with needs: prepare reads needs.prepare.outputs.version
 ```
 
 Outputs are strings, capped at 1 MB per job. For files, use artifacts (module 04). Outputs that contain a secret are dropped, not passed.

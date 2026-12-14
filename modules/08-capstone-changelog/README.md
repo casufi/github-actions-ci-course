@@ -65,6 +65,21 @@ A file `.github/pull_request_template.md` pre-fills the description of every new
 
 A check that only says "failed" makes people dig through logs. Better: a comment on the PR that shows the result, and is **updated** on every run instead of adding a new one. `gh pr comment --edit-last --create-if-none` edits the last comment written by the same identity, or creates one. A marker such as `<!-- changelog-preview -->` at the start lets humans and scripts find it.
 
+`--edit-last` finds the comment **by author**, not by marker. Every workflow that comments with `GITHUB_TOKEN` writes as the same author, `github-actions[bot]`. With two such workflows on one PR, whichever runs later edits the other's comment. Production bots therefore look the comment up **by its marker**:
+
+```bash
+marker='<!-- changelog-preview -->'
+id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
+  --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
+if [ -n "$id" ]; then
+  gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md"
+else
+  gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" -F body=@"$RUNNER_TEMP/comment.md"
+fi
+```
+
+PR comments are issue comments in the API, which is why the paths say `issues`. `PR_NUMBER` comes from `env` (`github.event.pull_request.number`). Both approaches pass task 08.1; the marker one is the one that survives a second bot.
+
 The pattern for "comment, then fail":
 
 ```yaml
@@ -80,7 +95,7 @@ The pattern for "comment, then fail":
 
 Fork PRs get a read-only token, so they cannot comment; the check itself still runs. (Module 03 shows the `workflow_run` pattern if you ever need comments on fork PRs.)
 
-📖 [`gh pr comment`](https://cli.github.com/manual/gh_pr_comment), [`steps` context: `outcome` and `conclusion`](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#steps-context), [`continue-on-error`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepscontinue-on-error)
+📖 [`gh pr comment`](https://cli.github.com/manual/gh_pr_comment), [`gh api`](https://cli.github.com/manual/gh_api), [REST: issue comments](https://docs.github.com/en/rest/issues/comments), [`steps` context: `outcome` and `conclusion`](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#steps-context), [`continue-on-error`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepscontinue-on-error)
 
 ## 5. The changelog library
 
@@ -103,9 +118,22 @@ A release here is four steps, in this order, by the App:
 
 `workflow_dispatch` takes the version as input. Inputs are set by people with write access, but treat them like any input: through `env`, and validated (your library rejects anything that is not `x.y.z` and greater than the last version).
 
-For production, add an **environment** (`environment: release`) with required reviewers: the job then waits for an approval, and the environment's secrets are only available after it.
+📖 [About releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases), [`gh release create`](https://cli.github.com/manual/gh_release_create), [Manually running a workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
 
-📖 [About releases](https://docs.github.com/en/repositories/releasing-projects-on-github/about-releases), [`gh release create`](https://cli.github.com/manual/gh_release_create), [Manually running a workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow), [Deployment environments](https://docs.github.com/en/actions/concepts/workflows-and-actions/deployment-environments)
+### Environments and OIDC (secretless publishing)
+
+For production, add an **environment** to the release job (`environment: release`). An environment can require reviewers, so the job waits for a person to approve it, and it holds its own secrets, which the job sees only after the approval. Other workflows never see them.
+
+The best secret is no secret. With `permissions: id-token: write`, a job can ask GitHub for a short-lived, signed **OIDC token** that says "this is workflow X of repository Y, on ref Z". A cloud provider or registry that trusts GitHub exchanges it for its own short-lived credentials. Nothing long-lived is stored in your secrets:
+
+```text
+job (id-token: write) ──OIDC token──► npm / AWS / GCP (trust policy: this repo, this workflow) ──► short-lived credential
+```
+
+- **npm trusted publishing:** configure your repository and workflow file as a trusted publisher on npmjs.com, give the job `id-token: write`, and `npm publish` needs no `NPM_TOKEN` (npm CLI 11.5.1 or later). For a public package from a public repository, npm adds **provenance** automatically: a signed record of which commit and workflow built it. (`npm publish --provenance` is the flag for the older, token-based way.)
+- **Clouds:** AWS, Azure and Google Cloud accept the same token through their official login actions.
+
+📖 [Deployment environments](https://docs.github.com/en/actions/concepts/workflows-and-actions/deployment-environments), [OpenID Connect](https://docs.github.com/en/actions/concepts/security/openid-connect), [npm trusted publishers](https://docs.npmjs.com/trusted-publishers#github-actions-configuration), [npm provenance](https://docs.npmjs.com/generating-provenance-statements)
 
 ## 7. What teams use instead
 
@@ -136,7 +164,7 @@ The [`playground/`](playground/) has `CHANGELOG.md` (replace `OWNER/REPO` in its
 
 1. Create `.github/pull_request_template.md` with `## Summary` and `## Changelog`, and HTML comments that explain the six types and `- none`. Unfilled, it must fail your validator; filled in, it must pass.
 2. Write `playground/scripts/changelog-preview.mjs <out-file>`, reading `PR_BODY` and `PR_NUMBER`: it writes a Markdown comment that starts with `<!-- changelog-preview -->` and shows either the entries as they will appear (type, text, `#<number>`), a note that there is no user-visible change, or the errors. Exit `0` if valid, `1` if not, `2` without a numeric `PR_NUMBER`.
-3. Create `.github/workflows/m08-description.yml` on `pull_request` (`opened`, `edited`, `synchronize`, `reopened`) to `results`: run the script (with an `id`, `continue-on-error: true`, body through `env`), create or update one sticky comment, then fail the job if the description was invalid. **Delete `m05-description.yml`**: this replaces it.
+3. Create `.github/workflows/m08-description.yml` on `pull_request` (`opened`, `edited`, `synchronize`, `reopened`) to `results`: run the script (with an `id`, `continue-on-error: true`, body through `env`), create or update one sticky comment, then fail the job if the description was invalid. **Delete `m05-description.yml`**: this replaces it. Delete `m03-token.yml` too: it was an exercise, and its `--edit-last` could overwrite your preview comment (section 4). Update `actions.lock` and the file list in `m07-lock.yml` to match.
 
 The grader checks that your PR has exactly one preview comment, posted by the workflow.
 
@@ -150,6 +178,12 @@ Your validator removes HTML comments before checking, so a template with only co
 <summary>Hint 2: where to write the comment file</summary>
 
 `$RUNNER_TEMP` is a per-job temporary folder that is not in your checkout. Pass `"$RUNNER_TEMP/comment.md"` to the script and to `gh pr comment --body-file`.
+</details>
+
+<details>
+<summary>Hint 3: the lockfile check fails</summary>
+
+You added one workflow and deleted two. Run `gh actions-lock .github/workflows/m*.yml` again, check in the diff that `m08-description.yml` is in `actions.lock` and the deleted files are not, and remove the deleted files from the `--verify` arguments in `m07-lock.yml`.
 </details>
 
 ### 08.2 ⭐⭐⭐ The changelog library (35 points)

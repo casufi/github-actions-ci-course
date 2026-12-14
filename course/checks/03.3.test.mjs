@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';
 import { jobs, listWorkflowFiles, readWorkflow, runScripts, steps, triggers } from '../lib/workflows.mjs';
-import { assertWorkflowSucceeded, includes, loadWorkflow, permissionBlocks, runtime, writeScopes } from './helpers.mjs';
+import { assertWorkflowSucceeded, includes, loadWorkflow, pathsCover, permissionBlocks, runtime, writeScopes } from './helpers.mjs';
 
 const TESTS = '.github/workflows/m03-pr-tests.yml';
 const COMMENT = '.github/workflows/m03-pr-comment.yml';
@@ -19,6 +19,11 @@ test('the vulnerable workflow was not installed', () => {
 test('m03-pr-tests.yml: unprivileged tests on pull_request', () => {
   const doc = loadWorkflow(TESTS);
   assert.deepEqual(Object.keys(triggers(doc)), ['pull_request'], 'trigger only on `pull_request`');
+  const paths = triggers(doc).pull_request?.paths;
+  assert.ok(Array.isArray(paths), 'add a `paths:` filter, so these tests and their comment run only for module 03');
+  assert.ok(pathsCover(paths, 'modules/03-permissions-and-security/playground/test/greet.test.mjs'), '`paths` must include `modules/03-permissions-and-security/playground/**`');
+  assert.ok(pathsCover(paths, TESTS) && pathsCover(paths, COMMENT), '`paths` must include `.github/workflows/m03-pr-*.yml`, or it will not run on this PR');
+  assert.ok(!pathsCover(paths, 'modules/08-capstone-changelog/playground/CHANGELOG.md'), '`paths` must not match other modules');
   for (const [where, perm] of permissionBlocks(doc, jobs(doc))) assert.deepEqual(writeScopes(perm), [], `${where}: read-only`);
   const all = jobs(doc).flatMap((j) => steps(j));
   assert.ok(all.some((s) => String(s.uses ?? '').startsWith('actions/upload-artifact@')), 'upload the result (and the PR number) as an artifact');

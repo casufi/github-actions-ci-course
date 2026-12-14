@@ -29,7 +29,7 @@ At the start of each job, GitHub creates a short-lived token for this repository
 
 ### `permissions`
 
-What the token can do is set by `permissions`, per scope (`contents`, `pull-requests`, `issues`, `actions`, `checks`, `statuses`, `packages`, `id-token`, ...), each `read`, `write` or `none`.
+What the token can do is set by `permissions`, per scope (`contents`, `pull-requests`, `issues`, `actions`, `checks`, `statuses`, `packages`, `id-token`, ...), each `read`, `write` or `none`. `id-token: write` is special: it lets a job request an OIDC token to sign in to other services without stored secrets (module 08, [Environments and OIDC](../08-capstone-changelog/README.md#environments-and-oidc-secretless-publishing)).
 
 ```yaml
 permissions: {}                 # top level: nothing at all by default
@@ -49,6 +49,18 @@ Rules worth memorising:
 - Job-level `permissions` **replace** the top-level ones for that job; they do not merge.
 - The repository setting **Workflow permissions** decides the default when a workflow sets nothing. Keep it on **read**, and declare what you need in YAML, where reviewers can see it.
 - For PRs from forks, the token is read-only no matter what you ask for.
+
+### Don't leave the token on disk: `persist-credentials`
+
+`actions/checkout` saves the token in the clone's `.git/config` by default, so that a later `git push` works (module 06 uses that). Every later step in the job can read it from there, including npm install scripts and other third-party code. If the job does not push, turn it off:
+
+```yaml
+- uses: actions/checkout@v7
+  with:
+    persist-credentials: false
+```
+
+📖 [actions/checkout: usage](https://github.com/actions/checkout#usage)
 
 ### What the token cannot do
 
@@ -88,6 +100,20 @@ actionlint already warns about the most common cases; the course's hygiene check
 
 📖 [Script injections](https://docs.github.com/en/actions/concepts/security/script-injections#understanding-the-risk-of-script-injections), [Good practices for mitigating script injection attacks](https://docs.github.com/en/actions/reference/security/secure-use#good-practices-for-mitigating-script-injection-attacks), [actions/github-script](https://github.com/actions/github-script)
 
+### Environment files are an injection point too
+
+`$GITHUB_ENV` and `$GITHUB_OUTPUT` are plain files of `NAME=value` lines. Writing untrusted text into them unchecked is injection one step later:
+
+- Never write untrusted text to `$GITHUB_ENV`. A newline in it lets an attacker add a second line, say `NODE_OPTIONS=--require ./evil.js`, which every later step then runs with.
+- For multiline untrusted text in `$GITHUB_OUTPUT`, use a **random** delimiter, so the text cannot end the value early and add its own outputs:
+
+```bash
+delimiter="EOF_$(openssl rand -hex 8)"
+{ echo "body<<$delimiter"; printf '%s\n' "$BODY"; echo "$delimiter"; } >> "$GITHUB_OUTPUT"
+```
+
+📖 [Multiline strings](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#multiline-strings), [Environment files](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#environment-files)
+
 ## 4. `pull_request_target` and pwn requests
 
 A common wish: "run the tests of every PR, including forks, and **comment** the result". Commenting needs a write token, fork PRs on `pull_request` do not get one, so people switch to `pull_request_target`, which has a write token and secrets. Then they check out the PR's code to test it:
@@ -114,6 +140,15 @@ Since v7, `actions/checkout` refuses to check out fork PR code in `pull_request_
 
 `workflow_run` only triggers from workflow files on the default branch, so you can only see B work after merging.
 
+Why pass the PR number through the artifact? The `workflow_run` event has no `github.event.pull_request`, and `github.event.workflow_run.pull_requests` is **empty for PRs from forks**. So A writes the number into its artifact, and B validates it like any other untrusted data.
+
+| `github.event.workflow_run.` | Use |
+| --- | --- |
+| `id` | `run-id` for `actions/download-artifact` |
+| `event` | `'pull_request'`: the run came from a PR |
+| `conclusion` | `'success'`, `'failure'`, ... |
+| `head_sha` | the commit A tested |
+
 When is `pull_request_target` fine? When the job never touches PR code: adding labels based on the PR's metadata, or a welcome comment.
 
 📖 [`pull_request_target`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target), [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run), [Mitigating the risks of untrusted code checkout](https://docs.github.com/en/actions/reference/security/secure-use#mitigating-the-risks-of-untrusted-code-checkout), [actions/checkout v7 notes](https://github.com/actions/checkout#checkout-v7), [actions/upload-artifact](https://github.com/actions/upload-artifact), [actions/download-artifact: downloading from other workflow runs](https://github.com/actions/download-artifact#download-artifacts-from-other-workflow-runs-or-repositories)
@@ -135,6 +170,8 @@ Two practical traps:
 
 - **Required checks and path filters:** a required check whose workflow is skipped by `paths` never reports, and the PR waits forever. Required checks should always run (filter inside the job instead), or be skipped by `if`, which reports success.
 - **Bots:** once direct pushes are forbidden, a bot that pushes with `GITHUB_TOKEN` is blocked too. The clean fix is a **GitHub App** on the bypass list: the bot authenticates as the App. The course's progress bot supports exactly that, and task 03.4 sets it up. Module 06 explains the App token in depth.
+
+A bypass actor has a **bypass mode**: `always` (any push, any deletion), `pull_request` (only when merging a PR), or `exempt` (rules are skipped silently). Give people `pull_request` where you can. With `always`, an admin's "Automatically delete head branches" setting can delete a protected branch that was the head of a merged PR. Bots that push directly, like the progress bot, need `always`.
 
 Rulesets can be exported as JSON and imported again, so you can review them like code.
 
@@ -158,7 +195,8 @@ Rulesets can be exported as JSON and imported again, so you can review them like
 2. Create `.github/workflows/m03-token.yml` on `pull_request` for `results`:
    - top-level `permissions: {}`;
    - one job `comment` with `pull-requests: write` and nothing else that writes, and no checkout (it does not need the code);
-   - it posts a "sticky" comment on the PR with `gh pr comment`: the first run creates it, later runs edit the same comment instead of adding new ones.
+   - it posts a "sticky" comment on the PR with `gh pr comment`: the first run creates it, later runs edit the same comment instead of adding new ones;
+   - a `paths:` filter so it runs only for module 03: `.github/workflows/m03-token.yml` itself (otherwise it would not run on this PR) and `modules/03-permissions-and-security/playground/**`. Without it, every later PR in the course gets this comment, and in module 08 it would overwrite another bot comment.
 
 The grader checks that the comment from `github-actions[bot]` exists.
 
@@ -211,7 +249,7 @@ The script receives a `context` object; `context.payload` is the event payload. 
 
 **`.github/workflows/m03-pr-tests.yml`** (give it a `name`, for example `PR tests`):
 
-- only `pull_request` for `results`, read-only permissions;
+- only `pull_request` for `results`, read-only permissions, with a `paths:` filter on `modules/03-permissions-and-security/playground/**` and `.github/workflows/m03-pr-*.yml` (so the tests, and the comment after them, run only for module 03);
 - runs `node --test` on [`playground/`](playground/);
 - writes the PR number and `passed`/`failed` to a file (JSON is fine) and uploads it with `actions/upload-artifact@v7`.
 
@@ -223,7 +261,7 @@ The script receives a `context` object; `context.payload` is the event payload. 
 - downloads the artifact with `actions/download-artifact@v8` (`run-id` and `github-token` are needed to reach another run's artifacts);
 - validates the PR number (digits only) and the result before using them, then comments.
 
-The grader checks both files and that the tests workflow passed. The comment workflow starts working after you merge (see section 4), so open any later PR to see it.
+The grader checks both files and that the tests workflow passed. The comment workflow starts working after you merge (see section 4): your 03.4 PR adds `playground/ruleset.json`, so you will see the comment there. PRs of later modules do not match the `paths`, so they get no comment from it.
 
 <details>
 <summary>Hint 1: reading the artifact</summary>
@@ -241,7 +279,7 @@ Workflow A ran attacker-controlled code, so the attacker could have written anyt
 
 Make `course-check` actually required, without breaking the progress bot.
 
-1. **Create a GitHub App** for the bot: Settings (your account) → Developer settings → GitHub Apps → New. No webhook. Repository permissions: **Contents: Read and write**. Install it on this repository only.
+1. **Create a GitHub App** for the bot: Settings (your account) → Developer settings → GitHub Apps → New. No webhook. Repository permissions: **Contents: Read and write**. Install it on this repository only (Hint 1 walks through the form).
 2. Store its **Client ID** as a repository **variable** `COURSE_BOT_CLIENT_ID`, and generate a **private key** and store the whole PEM as a repository **secret** `COURSE_BOT_PRIVATE_KEY`. The progress workflow picks them up automatically.
 3. **Create a branch ruleset** for `results`, enforcement **Active**, with: restrict deletions, block force pushes, require a pull request (0 approvals), require the status check `course-check`. Add your App to the **bypass list**.
 4. **Export** the ruleset (Settings → Rules → Rulesets → ⋯ → Export) and save it as [`playground/ruleset.json`](playground/) in your PR.
@@ -250,6 +288,11 @@ The grader checks the exported JSON, that the rules are live on `results`, and t
 
 <details>
 <summary>Hint 1: creating the App</summary>
+
+- **Homepage URL** is required: your repository's URL is fine.
+- Under **Webhook**, clear **Active**. The App needs no events.
+- **Where can this GitHub App be installed?** *Only on this account*.
+- After **Create GitHub App**, open **Install App** in the left menu and install it on this repository. An App that is created but not installed cannot get a token.
 
 📖 [Registering a GitHub App](https://docs.github.com/en/apps/creating-github-apps/registering-a-github-app/registering-a-github-app), [Installing your own GitHub App](https://docs.github.com/en/apps/using-github-apps/installing-your-own-github-app), [Managing private keys](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/managing-private-keys-for-github-apps)
 </details>
