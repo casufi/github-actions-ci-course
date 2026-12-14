@@ -143,7 +143,22 @@ Why the temporary branches? Never open a pull request with `main` itself as the 
 
 ### Starting over
 
-To start from scratch (or let someone else take the course in your copy), replace `results` with a fresh copy of `main`: `git push --force origin main:results`. This deletes your work on `results`, so keep a backup branch if you want it. If your module 03 ruleset on `results` blocks the force-push, set that ruleset to *Disabled* for the moment, and enable it again afterwards.
+To redo the tasks from scratch in the same copy, replace `results` with a fresh copy of `main`. This deletes your work on `results`, so keep a backup branch if you want it:
+
+```bash
+git fetch origin
+git push origin origin/results:refs/heads/results-backup   # optional: keep your old work
+git push --force origin origin/main:results                # results = a fresh copy of the course
+```
+
+If you already did task 03.4, the ruleset you created there protects `results` and blocks force pushes, so the last command is rejected. Switch that ruleset off for the moment, without deleting it:
+
+1. In your copy on GitHub: **Settings → Rules → Rulesets**, open the ruleset for `results`.
+2. Set **Enforcement status** to **Disabled** and click **Save changes**. The rules stop applying but stay saved.
+3. Run the force push.
+4. Open the ruleset again, set **Enforcement status** back to **Active**, and save. Otherwise `results` stays unprotected.
+
+This resets your **code**, not your **score**: the progress bot counts every PR ever merged into `results` on GitHub, and those PRs stay merged. For a clean score, or to let someone else take the course, make a new copy instead (step 1 of Getting started, with another repository name).
 
 ## Modules
 
