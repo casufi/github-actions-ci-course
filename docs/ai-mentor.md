@@ -21,7 +21,7 @@ Because of `AGENTS.md`, an agent you use while working on a task should help you
 
 ## Choose a tool
 
-Pick one. Each needs its own account or plan; check the vendor's page for what your plan includes. Your repository is public, so the code you share with the tool is public anyway, but your tool's own privacy settings still apply.
+Pick one. Each needs its own account or plan; check the vendor's page for what your plan includes. If your copy is public, the code you share with the tool is public anyway; if it is private, check what the tool's privacy settings allow before you connect it.
 
 ### Any agent with a terminal (works everywhere)
 
