@@ -106,7 +106,17 @@ concurrency:
 - Without it, the group holds one running and **one pending** run. A third run **replaces** the pending one, which is cancelled. For "rebuild everything from the current state" bots, like `course-progress.yml`, that is fine: the last run does all the work.
 - `queue: max` keeps every pending run in order, for bots where each event matters. It cannot be combined with `cancel-in-progress: true`.
 
+Three runs start one after another in the same group:
+
+| Settings | Run 1 | Run 2 | Run 3 | Good for |
+| --- | --- | --- | --- | --- |
+| `cancel-in-progress: true` | cancelled | cancelled | runs | PR CI: only the latest commit matters |
+| `cancel-in-progress: false` | runs | pending, then cancelled when Run 3 arrives | runs after Run 1 | bots that rebuild from the current state (`course-progress.yml`) |
+| `cancel-in-progress: false` + `queue: max` | runs | runs after Run 1 | runs after Run 2 | bots where every event matters |
+
 Rule of thumb: CI cancels, bots queue.
+
+> actionlint 1.7.12 does not know `concurrency.queue` yet and reports it as an unexpected key. The course's `.github/actionlint.yaml` ignores exactly that message. When a tool is older than a feature, silence the one false positive with a comment that says why, rather than turning the check off.
 
 📖 [Control the concurrency of workflows and jobs](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), [`concurrency` syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency)
 

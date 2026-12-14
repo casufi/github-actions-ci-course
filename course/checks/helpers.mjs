@@ -19,6 +19,37 @@ export function loadWorkflow(file) {
 
 export const includes = (list, value) => (Array.isArray(list) ? list : [list]).includes(value);
 
+// Does a workflow `paths:` filter (a list of glob patterns) match this file?
+// Supports `**`, `*`, `?` and `!` negation, enough for the course's checks.
+export function pathsCover(patterns, file) {
+  const toRegex = (glob) => {
+    let re = '';
+    for (let i = 0; i < glob.length; i++) {
+      const c = glob[i];
+      if (c === '*' && glob[i + 1] === '*') {
+        if (glob[i + 2] === '/') {
+          re += '(?:.*/)?';
+          i += 2;
+        } else {
+          re += '.*';
+          i += 1;
+        }
+      } else if (c === '*') re += '[^/]*';
+      else if (c === '?') re += '[^/]';
+      else re += c.replace(/[.+^${}()|[\]\\]/g, '\\$&');
+    }
+    return new RegExp(`^${re}$`);
+  };
+  let matched = false;
+  for (const p of Array.isArray(patterns) ? patterns : []) {
+    const s = String(p);
+    if (s.startsWith('!')) {
+      if (toRegex(s.slice(1)).test(file)) matched = false;
+    } else if (toRegex(s).test(file)) matched = true;
+  }
+  return matched;
+}
+
 // Runtime checks need the GitHub API, so they only run inside course-check.
 export const runtime = { skip: !process.env.GITHUB_TOKEN || !process.env.HEAD_SHA ? 'no GITHUB_TOKEN/HEAD_SHA (local run)' : false };
 

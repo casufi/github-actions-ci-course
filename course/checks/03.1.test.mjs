@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { checkHygiene } from '../lib/hygiene.mjs';
 import { jobs, listWorkflowFiles, runScripts, steps, triggers } from '../lib/workflows.mjs';
-import { assertWorkflowSucceeded, includes, loadWorkflow, pr, runtime, writeScopes } from './helpers.mjs';
+import { assertWorkflowSucceeded, includes, loadWorkflow, pathsCover, pr, runtime, writeScopes } from './helpers.mjs';
 
 const FILE = '.github/workflows/m03-token.yml';
 
@@ -16,6 +16,17 @@ test('m03-token.yml starts from zero permissions', () => {
   const doc = loadWorkflow(FILE);
   assert.ok(includes(triggers(doc).pull_request?.branches, 'results'), 'trigger on `pull_request` for `results`');
   assert.deepEqual(doc.permissions, {}, 'set `permissions: {}` at the top level: no scopes at all by default');
+});
+
+test('m03-token.yml runs only for module 03 changes', () => {
+  const paths = triggers(loadWorkflow(FILE)).pull_request?.paths;
+  assert.ok(Array.isArray(paths), 'add a `paths:` filter, so the comment is not posted on every later PR');
+  assert.ok(pathsCover(paths, FILE), '`paths` must include the workflow file itself, or it will not run on this PR');
+  assert.ok(
+    pathsCover(paths, 'modules/03-permissions-and-security/playground/ruleset.json'),
+    '`paths` must include `modules/03-permissions-and-security/playground/**`',
+  );
+  assert.ok(!pathsCover(paths, 'modules/08-capstone-changelog/playground/CHANGELOG.md'), '`paths` must not match other modules');
 });
 
 test('job "comment" asks for exactly one write scope', () => {

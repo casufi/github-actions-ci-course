@@ -55,7 +55,14 @@ A runner starts with **no copy of your code**. That is why almost every job star
 
 `uses: owner/repo@ref` runs an action published in another repository. `@v7` is a moving tag that points to the latest 7.x release. In module 07 you will learn why teams lock actions to exact commits.
 
-📖 Docs: [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), [`jobs.<job_id>.steps[*].uses`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsuses), [`jobs.<job_id>.steps[*].run`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsrun), [actions/checkout](https://github.com/actions/checkout)
+An optional top-level `run-name` gives each run its own title in the run list, and may use expressions: `run-name: Deploy to ${{ inputs.environment }}`. Without it, a run is named after the commit or PR.
+
+> **YAML traps in workflows**
+> - `true` / `false` are booleans; `'true'` is a string. Inputs and expressions compare them differently.
+> - A colon followed by a space inside an unquoted value (`run: echo Note: done`) breaks parsing. Quote the value or use a block: `run: |`.
+> - Indent with spaces only (2 per level). Tabs are invalid YAML.
+
+📖 Docs: [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), [`run-name`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#run-name), [`jobs.<job_id>.steps[*].uses`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsuses), [`jobs.<job_id>.steps[*].run`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsrun), [actions/checkout](https://github.com/actions/checkout)
 
 ## 3. Events
 
@@ -105,6 +112,24 @@ on:
 ```
 
 📖 [`workflow_dispatch` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_dispatch), [`on.workflow_dispatch.inputs`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onworkflow_dispatchinputs), [Manually running a workflow](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)
+
+### `schedule`
+
+Runs a workflow on a timer, written as a 5-field POSIX cron expression, always in **UTC**:
+
+```yaml
+on:
+  schedule:
+    - cron: '0 6 * * 1'   # 06:00 UTC every Monday
+  workflow_dispatch:       # so you can test it without waiting a week
+```
+
+- It runs only from the workflow file on the **default branch**.
+- Start times are not exact: at busy moments (the top of the hour especially) runs can be delayed, or dropped.
+- In a public repository, scheduled workflows are disabled automatically after 60 days without repository activity.
+- Always add `workflow_dispatch` next to it, to run it by hand.
+
+📖 [`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
 
 ### Never paste values into scripts
 
@@ -188,7 +213,17 @@ concurrency:
 - If a step is mysterious, re-run with **Enable debug logging**, or set a repository variable `ACTIONS_STEP_DEBUG` to `true`.
 - From the terminal: `gh run list`, `gh run view --log-failed`, `gh run watch`.
 
-📖 [Using workflow run logs](https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs#viewing-logs-to-diagnose-failures), [Enabling debug logging](https://docs.github.com/en/actions/how-tos/monitor-workflows/enable-debug-logging#enabling-step-debug-logging), [`gh run view`](https://cli.github.com/manual/gh_run_view)
+Two ways for a step to talk back to the GitHub UI, both through plain text:
+
+- **Job summary.** `$GITHUB_STEP_SUMMARY` holds a **file path**. Markdown you append to it (`echo "### Done" >> "$GITHUB_STEP_SUMMARY"`) appears on the run's summary page.
+- **Annotations.** A line printed to stdout in a special format, such as `::warning::Slow test` or `::error file=src/app.js,line=12::Missing semicolon`, becomes a warning or error on the run page, and, with `file` and `line`, next to that line in the PR's **Files changed** tab.
+
+```text
+step stdout ──"::error file=a.js,line=3::msg"──► annotation on the run and in the PR diff
+step ──>> "$GITHUB_STEP_SUMMARY"──────────────► Markdown on the run summary page
+```
+
+📖 [Using workflow run logs](https://docs.github.com/en/actions/how-tos/monitor-workflows/use-workflow-run-logs#viewing-logs-to-diagnose-failures), [Enabling debug logging](https://docs.github.com/en/actions/how-tos/monitor-workflows/enable-debug-logging#enabling-step-debug-logging), [`gh run view`](https://cli.github.com/manual/gh_run_view), [Adding a job summary](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary), [Setting an error message](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-error-message)
 
 ## 9. CI hygiene (enforced from this module on)
 
@@ -228,7 +263,7 @@ The grader also waits for your workflow to run on the PR and pass.
 <details>
 <summary>Hint 1: the job summary</summary>
 
-`GITHUB_STEP_SUMMARY` is an environment variable that holds a **file path**. Whatever Markdown you append to that file appears on the run's summary page. Appending in bash is `>>`. Quote the variable.
+Section 8 shows the idea. Appending in bash is `>>`, and quote the variable: `>> "$GITHUB_STEP_SUMMARY"`.
 
 📖 [Adding a job summary](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#adding-a-job-summary)
 </details>

@@ -136,7 +136,7 @@ describe('bump', () => {
 
 - `node --test` with no arguments finds `**/*.test.{js,mjs,cjs}` and friends; or pass files or quoted globs.
 - `mock.fn()`, `mock.method()` and `mock.timers` cover most mocking needs.
-- **Reporters:** `spec` (readable), `tap`, `dot`, `junit` (for tools and test-report UIs), `lcov` (coverage). Several can run at once, each with its own destination:
+- **Reporters:** `spec` (readable), `tap`, `dot`, `junit` (for tools and test-report UIs), `lcov` (coverage). Several can run at once. Give each `--test-reporter` its own `--test-reporter-destination`, in the same order:
 
 ```bash
 node --test \
@@ -146,7 +146,7 @@ node --test \
 
 - **Coverage:** `--experimental-test-coverage` collects it; `--test-coverage-lines=90` (and `-branches`, `-functions`) make the run **fail** below a threshold. `--test-coverage-include`/`-exclude` choose the files. It is still marked experimental, but it is the same V8 coverage that other tools use.
 
-Coverage tells you which lines ran, not whether your assertions would notice a bug. Task 04.3 checks both: it also injects bugs into the code and expects your tests to fail.
+Coverage tells you which lines ran, not whether your assertions would notice a bug. Task 04.3 checks both: it also injects bugs into the code and expects your tests to fail. That technique is called **mutation testing**.
 
 📖 [Test runner](https://nodejs.org/docs/latest/api/test.html#test-runner), [Running tests from the command line](https://nodejs.org/docs/latest/api/test.html#running-tests-from-the-command-line), [Mocking](https://nodejs.org/docs/latest/api/test.html#mocking), [Test reporters](https://nodejs.org/docs/latest/api/test.html#test-reporters), [Collecting code coverage](https://nodejs.org/docs/latest/api/test.html#collecting-code-coverage), [`--test-coverage-lines`](https://nodejs.org/docs/latest/api/cli.html#--test-coverage-linesthreshold)
 
@@ -165,7 +165,38 @@ An **artifact** is a file or folder a job uploads to the run: test reports, cove
 
 📖 [Workflow artifacts](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflow-artifacts#about-workflow-artifacts), [Storing and sharing data](https://docs.github.com/en/actions/tutorials/store-and-share-data#uploading-build-and-test-artifacts), [actions/upload-artifact](https://github.com/actions/upload-artifact)
 
-## 8. CI hygiene: new rules
+## 8. Service containers
+
+Integration tests often need a database or a cache. `services:` starts Docker containers next to the job and stops them when it ends (Linux runners only):
+
+```yaml
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports: ['5432:5432']           # job runs on the runner, so map the port to localhost
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
+    steps:
+      - uses: actions/checkout@v7
+      - run: npm ci && npm run test:integration
+```
+
+The health check matters: without it, steps start while the database is still booting. A job that itself runs in a `container:` reaches the service by its name (`postgres:5432`) instead of `localhost`.
+
+📖 [Use containerized services](https://docs.github.com/en/actions/tutorials/use-containerized-services), [PostgreSQL service containers](https://docs.github.com/en/actions/tutorials/use-containerized-services/create-postgresql-service-containers), [`jobs.<job_id>.services`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idservices)
+
+## 9. CI hygiene: new rules
 
 | Rule | What it requires |
 | --- | --- |
