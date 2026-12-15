@@ -237,7 +237,7 @@ Things to know:
 - **Later modules build on earlier ones.** If you already finished later modules:
   - your new workflows must pass the hygiene rules of every module you have done, or the next PR of a later module fails (for example, `permissions` from 03.1 on the module 01 and 02 workflows);
   - after module 07, every added or deleted workflow needs `.github/workflows/actions.lock` updated (task 07.3);
-  - task 08.1 deletes `m03-token.yml`. Redoing 03.1 brings it back; delete it again when you are done.
+  - task 08.1 deletes `m03-token.yml` and `m05-description.yml`. Redoing 03.1 or 05.3 brings them back; delete them again when you are done, or the next module 08 PR fails.
 
 ## Modules
 
