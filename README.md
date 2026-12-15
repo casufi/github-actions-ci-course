@@ -20,8 +20,9 @@ This repository (`casufi/github-actions-ci-course`) is the **course template**. 
 | You want to | Use | Why |
 | --- | --- | --- |
 | **Take the course** | `git clone` + `gh repo create` ([step 1 of Getting started](#1-make-your-own-copy)) | Your own repository, public or private, with this course's history, so later course updates arrive as a pull request. |
-| **Improve the course** (fix a typo, a check, a task) | **Fork** on GitHub | A fork's pull requests go into this repository's `main` by default, which is exactly where a fix belongs. Title the PR `[course] ...`. Contributions are accepted only by written agreement with the author (see [LICENSE](LICENSE), section 4), so open an issue first. Do not take the course in a fork: it must stay public, and your task PRs would also target this repository. |
-| Either | ~~Use this template~~ | Not suitable: the new repository starts with fresh history, unrelated to this one, so course updates cannot be brought in with a pull request. |
+| **Improve the course** (fix a typo, a check, a task) | Ask the author first, then a **Fork** | Contributions are accepted only by written agreement with the author (see [LICENSE](LICENSE)), and only collaborators can open pull requests here. Contact the author; once agreed, you get collaborator access and open a `[course] ...` PR into `main` from your fork. Do not take the course in a fork: it must stay public, and your task PRs would also target this repository. |
+| **Build your own course** based on this one | **Fork** (or clone) | Allowed for non-commercial use under [CC BY-NC 4.0](LICENSE), as long as you credit this course in the form given in [LICENSE](LICENSE). |
+| Any of these | ~~Use this template~~ | Not suitable: the new repository starts with fresh history, unrelated to this one, so course updates cannot be brought in with a pull request. |
 
 Your **copy** has two branches:
 
@@ -200,4 +201,4 @@ Tasks are worth ⭐ Easy 10, ⭐⭐ Medium 20 or ⭐⭐⭐ Hard 35 points. A sel
 
 ## License
 
-Copyright © 2026 casufi. All rights reserved. You may use this course for your own personal learning; see [LICENSE](LICENSE) for what is and is not allowed.
+Copyright © 2026 casufi. Licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): you may take, copy, adapt and share the course, also as the base of your own course, for non-commercial purposes, with credit in the form given in [LICENSE](LICENSE). Commercial use needs a separate written license from the author.
