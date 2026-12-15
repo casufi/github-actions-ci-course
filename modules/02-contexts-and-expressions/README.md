@@ -6,6 +6,8 @@
 
 **Tasks:** 02.1 ⭐ (10), 02.2 ⭐⭐ (20), 02.3 ⭐⭐ (20), then the self-test (up to 8 points).
 
+**Playground:** [`playground/`](playground/) holds `platform.mjs` with tests and a `package.json`. You write no code there: task 02.2 reads the `version` from `package.json`, and task 02.3 runs the tests in a matrix. Change it freely to experiment.
+
 ---
 
 ## 1. Expressions and contexts

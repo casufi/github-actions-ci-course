@@ -6,6 +6,8 @@
 
 **Tasks:** 07.1 ⭐⭐ (20), 07.2 ⭐⭐ (20), 07.3 ⭐⭐ (20), then the self-test (up to 8 points).
 
+**Playground:** [`playground/`](playground/) has two small npm packages, `packages/versions` and `packages/tags`, each with its own lockfile and tests. You write no package code: your workflows build and test them.
+
 ---
 
 ## 1. The problem: copy-paste CI
