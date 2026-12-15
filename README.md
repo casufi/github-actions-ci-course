@@ -77,7 +77,7 @@ git switch results
 
 ### 3. Make the workflow token read-only by default
 
-**What this is.** Every workflow run gets an automatic access key to your repository, the `GITHUB_TOKEN`. The repository setting **Workflow permissions** decides what that key may do when a workflow does not say so itself:
+**What this is.** A **workflow** is a YAML file in `.github/workflows/` that tells GitHub to run commands (install, test, lint...) on its own computers when something happens in your repository, such as a push or a pull request. This course is about writing them, starting in [module 01](modules/01-workflow-basics/README.md); this repository already has a few that check your tasks. Every workflow run gets an automatic access key to your repository, the `GITHUB_TOKEN`. The repository setting **Workflow permissions** decides what that key may do when a workflow does not say so itself:
 
 - **Read and write**: any workflow may push commits, edit issues and PRs, and so on, even when it does not need to.
 - **Read** (*Read repository contents and packages permissions*): workflows may only read the code. A workflow that needs more must ask for it in its YAML, in a `permissions:` block.
