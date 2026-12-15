@@ -212,6 +212,33 @@ If you already did task 03.4, the ruleset you created there protects `results` a
 
 This resets your **code**, not your **score**: the progress bot counts every PR ever merged into `results` on GitHub, and those PRs stay merged. For a clean score, or to let someone else take the course, make a new copy instead (step 1 of Getting started, with another repository name).
 
+### Redoing one module
+
+To redo a single module, put its files in `results` back to how the course ships them, in a `[course]` PR, then do the tasks again. Example for module 03 (use your module's number and folder name):
+
+```bash
+git fetch origin
+git switch -c redo-03 origin/results
+# Files the module ships: back to the course version. Files you created: deleted.
+git restore --source=origin/main --staged --worktree -- \
+  'modules/03-permissions-and-security/playground' '.github/workflows/m03-*.yml'
+git commit -m "Reset module 03"
+git push -u origin redo-03
+gh pr create --base results --title "[course] Reset module 03" --body "Start module 03 again."
+```
+
+`git restore --source=origin/main` makes the listed paths match `main`: changed files go back to the original, and files that exist only in `results` (your workflows) are deleted. Merge that PR, then open new task PRs (`[03.1] ...`) as usual. A `[course]` PR is not graded, so `course-check` passes without checking tasks.
+
+Things to know:
+
+- **Score.** Each task counts once, from its first merged PR. Redone tasks keep their points and the old PR number in PROGRESS.md; redoing neither adds nor removes points.
+- **Extra files.** Modules 07 and 08 also create files outside `.github/workflows/`. Add them to the `git restore` list when you redo those modules: module 07 `.github/actions`, `.github/CODEOWNERS`, `.github/dependabot.yml`, `.github/workflows/actions.lock`, `.github/actionlint.yaml`; module 08 `.github/pull_request_template.md`. Leave out a path you never created: `git restore` stops with "pathspec did not match" and changes nothing.
+- **Settings outside the repository** stay as they are: the ruleset from 03.4, the GitHub App and its secrets from 03.4 and 06.4, releases and tags from 08.4. Keep them, or remove them by hand if you want to set them up again. When you redo 08.4, release a new version number: the old tag still exists.
+- **Later modules build on earlier ones.** If you already finished later modules:
+  - your new workflows must pass the hygiene rules of every module you have done, or the next PR of a later module fails (for example, `permissions` from 03.1 on the module 01 and 02 workflows);
+  - after module 07, every added or deleted workflow needs `.github/workflows/actions.lock` updated (task 07.3);
+  - task 08.1 deletes `m03-token.yml` and `m05-description.yml`. Redoing 03.1 or 05.3 brings them back; delete them again when you are done, or the next module 08 PR fails.
+
 ## Modules
 
 | # | Module | Tasks | Points |
