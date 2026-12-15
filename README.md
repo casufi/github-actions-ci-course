@@ -75,18 +75,28 @@ gh repo edit --default-branch results
 git switch results
 ```
 
-### 3. Read-only workflow token by default
+### 3. Make the workflow token read-only by default
 
-Workflows that need more ask for it themselves; you will see why in module 03.
+**What this is.** A **workflow** is a YAML file in `.github/workflows/` that tells GitHub to run commands (install, test, lint...) on its own computers when something happens in your repository, such as a push or a pull request. This course is about writing them, starting in [module 01](modules/01-workflow-basics/README.md); this repository already has a few that check your tasks. Every workflow run gets an access key to your repository, the `GITHUB_TOKEN`. You never create it: GitHub makes a new one automatically for each job and it stops working when the job ends, so you have not seen it while writing workflows. The repository setting **Workflow permissions** decides what that key may do when a workflow does not say so itself:
 
-Type `{owner}` and `{repo}` literally: `gh api` fills them in from your default repository (step 1).
+- **Read and write**: any workflow may push commits, edit issues and PRs, and so on, even when it does not need to.
+- **Read** (*Read repository contents and packages permissions*): workflows may only read the code. A workflow that needs more must ask for it in its YAML, in a `permissions:` block.
+
+**Why read.** If a step in a workflow is compromised (a malicious npm package, a bad third-party action), it can only do what the token allows. With **read**, a forgotten `permissions:` block cannot quietly turn into write access, and every write a workflow does is visible in its YAML, where reviewers can see it. This is GitHub's own recommendation, and module 03 explains it in depth.
+
+**It does not break the course.** The course's own workflows already declare what they need: `course-check` and `course-engine` only read, and the progress bot asks for `contents: write` in its job. A `permissions:` block in YAML overrides this default, so they keep working.
+
+**Do it.** For a new repository in a personal account, GitHub already chooses **read**, so this is usually a check. The command below sets it either way, and also keeps the option *Allow GitHub Actions to create and approve pull requests* off. Type `{owner}` and `{repo}` literally: `gh api` fills them in from your default repository (step 1).
 
 ```bash
 gh api -X PUT "repos/{owner}/{repo}/actions/permissions/workflow" \
   -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
+gh api "repos/{owner}/{repo}/actions/permissions/workflow"   # check: "read", false
 ```
 
-(Or in **Settings → Actions → General → Workflow permissions**: *Read repository contents and packages permissions*.)
+Or in the web UI: your copy → **Settings** → **Actions** → **General** → scroll to **Workflow permissions** → choose **Read repository contents and packages permissions**, leave **Allow GitHub Actions to create and approve pull requests** unchecked, and click **Save**.
+
+📖 [Setting the permissions of the GITHUB_TOKEN for your repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#setting-the-permissions-of-the-github_token-for-your-repository)
 
 ### 4. Protect `main`
 
@@ -114,7 +124,40 @@ EOF
 
 ### 5. Start
 
-Install dependencies with `npm ci`, optionally install [actionlint](https://github.com/rhysd/actionlint), and open [module 01](modules/01-workflow-basics/README.md). Your first PR goes into `results`.
+Install dependencies with `npm ci`, install actionlint ([below](#check-workflows-locally-with-actionlint)), and open [module 01](modules/01-workflow-basics/README.md). Your first PR goes into `results`.
+
+### Check workflows locally with actionlint
+
+[actionlint](https://github.com/rhysd/actionlint) checks workflow files for mistakes: unknown keys, broken `${{ }}` expressions, wrong action inputs, and bugs in `run:` scripts. CI runs it on every PR (the `actionlint` step of `course-check`), so running it yourself before `git push` saves a red check and a round trip.
+
+**Install** (pick one; all from the [official install guide](https://github.com/rhysd/actionlint/blob/main/docs/install.md)):
+
+| System | Command |
+| --- | --- |
+| macOS / Linux with Homebrew | `brew install actionlint` |
+| Windows | `winget install actionlint` (or `scoop install actionlint`, `choco install actionlint`) |
+| Any, with Go | `go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12` |
+| Any, with Docker | nothing to install, see the command below |
+
+Also install [shellcheck](https://github.com/koalaman/shellcheck#installing) (`brew install shellcheck`, `sudo apt install shellcheck`, `winget install koalaman.shellcheck`). actionlint uses it to check `run:` scripts when it is on your `PATH`; it is preinstalled on GitHub's runners, so without it you would miss errors that CI finds.
+
+**Run** it from the repository root, with no arguments:
+
+```bash
+actionlint                     # checks every file in .github/workflows/
+actionlint -color              # the same, with colors (what CI runs)
+docker run --rm -v "$(pwd):/repo" --workdir /repo rhysd/actionlint:1.7.12 -color
+```
+
+No output means no problems. Otherwise each finding shows the file, line and column, what is wrong, and the rule in brackets, for example:
+
+```text
+.github/workflows/m01-hello.yml:2:1: unexpected key "job" for "workflow" section. expected one of "concurrency", "defaults", "env", "jobs", "name", "on", "permissions", "run-name" [syntax-check]
+```
+
+It reads the course's [`.github/actionlint.yaml`](.github/actionlint.yaml) automatically; that file silences a few known false positives, each with a comment explaining why.
+
+CI uses actionlint **1.7.12**. A newer version locally is fine, but it may report a few things CI does not, or the other way round; when they disagree, CI decides.
 
 ### Course updates
 
