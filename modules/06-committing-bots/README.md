@@ -6,7 +6,7 @@
 
 **Tasks:** 06.1 ⭐⭐ (20), 06.2 ⭐⭐⭐ (35), 06.3 ⭐⭐⭐ (35), 06.4 ⭐⭐⭐ (35), then the self-test (up to 8 points).
 
-**Playground:** [`playground/`](playground/) has `data/*.json`, a `generate.mjs` that builds `generated/contributors.md`, an empty `scripts/` folder and `MERGED.md`. You add a contributor in `data/` (06.1) and write `scripts/push-with-retry.mjs` (06.2). Your bots write `generated/`, `race/` and `MERGED.md`: do not edit those by hand.
+**Playground:** [`playground/`](playground/) has `data/*.json`, a `generate.mjs` that builds `generated/contributors.md`, an empty `scripts/` folder and `MERGED.md`. You add a contributor in `data/` (06.1) and write `scripts/push-with-retry.mjs` (06.3). Your bots write `generated/`, `race/` and `MERGED.md`: do not edit those by hand.
 
 This is the second half of the capstone's machinery: module 08's changelog bot is 06.4 plus the 05.3 parser.
 
