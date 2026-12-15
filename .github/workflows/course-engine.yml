@@ -30,16 +30,14 @@ jobs:
       - run: npm ci
       - run: npm test
 
-      # Earned points must survive course updates: compare course.json with the version
-      # on the branch this PR targets (docs/changing-the-course.md).
-      - name: Fetch the base course.json
+      # Earned points must survive course updates: compare course.json and the quiz banks
+      # with the branch this PR targets (docs/changing-the-course.md).
+      - name: Fetch the base branch
         if: github.event_name == 'pull_request'
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: |
-          git fetch --no-tags --depth=1 origin "$BASE_REF"
-          git show FETCH_HEAD:course/course.json > "$RUNNER_TEMP/base-course.json"
+        run: git fetch --no-tags --depth=1 origin "$BASE_REF"
       - name: Course compatibility
         env:
-          BASE_COURSE_FILE: ${{ github.event_name == 'pull_request' && format('{0}/base-course.json', runner.temp) || '' }}
+          BASE_REF: ${{ github.event_name == 'pull_request' && 'FETCH_HEAD' || '' }}
         run: npm run compat

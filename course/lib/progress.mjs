@@ -1,4 +1,5 @@
-// Turn "which tasks are done" + self-test scores into points, a level and PROGRESS.md.
+// Turn "which tasks are done" + quiz scores into points, a level and PROGRESS.md.
+// Quizzes are optional bonus points: no level requires them.
 // Pure functions only: no network, no file system. That makes them easy to test.
 import { activeModules, activeTasks, allTasks } from './course.mjs';
 
@@ -48,15 +49,6 @@ export function computeProgress(course, completed = {}, quiz = {}) {
     for (const id of r.modules ?? []) {
       items.push({ text: `Module ${id} completed (all tasks merged)`, met: moduleDone(id) });
     }
-    if (r.minQuizScore !== undefined) {
-      for (const id of r.modules ?? []) {
-        const score = quiz[id];
-        items.push({
-          text: `Module ${id} self-test: ${r.minQuizScore}/${course.quizMaxScore} or better`,
-          met: Number.isInteger(score) && score >= r.minQuizScore,
-        });
-      }
-    }
     for (const id of r.tasks ?? []) {
       items.push({ text: `Task ${id} completed`, met: isDone(id) });
     }
@@ -94,7 +86,14 @@ export function computeProgress(course, completed = {}, quiz = {}) {
   };
 }
 
-export function renderProgress(course, completed = {}, quiz = {}, { updatedAt, pending = {}, history = [], attempts = {} } = {}) {
+// quizInfo: { "03": { pr: 12, date: "2026-12-20" } } for scores from quiz PRs; a score
+// without an entry here came from the old self-assessed progress/selftests.json.
+export function renderProgress(
+  course,
+  completed = {},
+  quiz = {},
+  { updatedAt, pending = {}, history = [], attempts = {}, quizInfo = {} } = {},
+) {
   const p = computeProgress(course, completed, quiz);
   const { orphans } = taskCredit(course, completed);
   const lines = [];
@@ -103,7 +102,7 @@ export function renderProgress(course, completed = {}, quiz = {}, { updatedAt, p
   if (course.version) lines.push(`**Course version:** ${course.version}`, '');
   lines.push(`**Level:** ${p.current.title}. ${p.current.summary}`, '');
   lines.push(
-    `**Points:** ${p.points} (tasks ${p.taskPoints}/${p.maxTaskPoints}, self-tests ${p.quizPoints}/${p.maxQuizPoints})`,
+    `**Points:** ${p.points} (tasks ${p.taskPoints}/${p.maxTaskPoints}, quiz bonus ${p.quizPoints}/${p.maxQuizPoints})`,
     '',
   );
 
@@ -135,13 +134,16 @@ export function renderProgress(course, completed = {}, quiz = {}, { updatedAt, p
   for (const t of orphans) lines.push(row(t, '✅ Done (retired task)', completed[t.id]));
   lines.push('');
 
-  lines.push('## Self-tests', '');
-  lines.push('| Module | Title | Score |');
-  lines.push('| --- | --- | --- |');
+  lines.push('## Quizzes', '');
+  lines.push('Optional bonus points: `npm run quiz -- <module>`. The best score of each module counts.', '');
+  lines.push('| Module | Title | Score | PR |');
+  lines.push('| --- | --- | --- | --- |');
   for (const m of course.modules) {
     const s = quiz[m.id];
     if (m.status === 'retired' && !Number.isInteger(s)) continue;
-    lines.push(`| ${m.id} | ${m.title} | ${Number.isInteger(s) ? `${s}/${course.quizMaxScore}` : '–'} |`);
+    const info = quizInfo[m.id];
+    const score = Number.isInteger(s) ? `${s}/${course.quizMaxScore}${info ? '' : ' (self-assessed)'}` : '–';
+    lines.push(`| ${m.id} | ${m.title} | ${score} | ${info?.pr ? `#${info.pr}` : ''} |`);
   }
   lines.push('');
 
@@ -150,6 +152,7 @@ export function renderProgress(course, completed = {}, quiz = {}, { updatedAt, p
     lines.push('Earlier attempts no longer count; the tables above show the current attempt.', '');
     for (const h of history) {
       const tasks = Object.entries(h.tasks).map(([id, d]) => `${id} #${d.pr}`);
+      if (Number.isInteger(h.quiz)) tasks.push(`quiz ${h.quiz}/${course.quizMaxScore}`);
       lines.push(
         `- Module ${h.module}, attempt ${h.attempt}: ${tasks.length ? tasks.join(', ') : 'no tasks done'}. Reset by #${h.endedBy.pr} on ${h.endedBy.date}.`,
       );

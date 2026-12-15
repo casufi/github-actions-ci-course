@@ -4,7 +4,7 @@
 
 **You will learn:** the webhook payload and `GITHUB_EVENT_PATH`, when the payload is stale, `gh pr view` / `gh api` with `--jq`, the REST API from Node.js `fetch` (auth, versions, pagination, rate limits), and parsing Markdown sections without a library.
 
-**Tasks:** 05.1 ⭐⭐ (20), 05.2 ⭐⭐ (20), 05.3 ⭐⭐⭐ (35), then the self-test (up to 8 points).
+**Tasks:** 05.1 ⭐⭐ (20), 05.2 ⭐⭐ (20), 05.3 ⭐⭐⭐ (35), then an optional quiz (up to 8 bonus points).
 
 **Playground:** [`playground/`](playground/) has sample event payloads and PR descriptions in `fixtures/`, and empty `scripts/`, `src/` and `test/` folders for your code. All three tasks are code you write there. Module 08 reuses your 05.3 validator, so keep it.
 
@@ -201,7 +201,7 @@ Keep a list of the canonical names and find the one whose lowercase equals the i
 
 ---
 
-## Self-test
+## Practice questions
 
 1. A job re-runs an hour after the PR body was edited. Which body does `github.event.pull_request.body` contain, and how do you get the current one?
    <details><summary>Answer</summary>The body from when the original event fired: the payload is a snapshot. Fetch the current one from the API (`gh pr view --json body` or `GET /repos/{owner}/{repo}/pulls/{n}`).</details>
@@ -227,6 +227,12 @@ Keep a list of the canonical names and find the one whose lowercase equals the i
 8. Why split the validator into a pure library and a thin CLI?
    <details><summary>Answer</summary>The library can be unit-tested with plain strings, no environment, files or exit codes. The CLI only translates between the runner (env, annotations, exit code) and the library.</details>
 
-### Record your score
+### Quiz (optional, up to 8 bonus points)
 
-Set `"05"` in [`progress/selftests.json`](../../progress/selftests.json) and open a PR titled `[05.quiz] Self-test`. Remember: its description must now pass your validator.
+The practice questions above earn no points. For points, take the module quiz: 8 questions from a bank of 12, different from the ones above, each with one or more correct answers.
+
+```bash
+npm run quiz -- 05
+```
+
+At the end it shows your score with explanations and offers to open the PR `[05.quiz] Quiz` into `results`, which may change only `progress/quiz/05.json`. Merge it once course-check is green. Retake it as often as you like; the best attempt counts. Remember: its description must now pass your validator.

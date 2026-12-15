@@ -1,4 +1,4 @@
-// npm run reset -- 03     Redo module 03: its tasks and self-test go back to To do.
+// npm run reset -- 03     Redo module 03: its tasks and quiz score go back to To do.
 // npm run reset -- all    Start the whole course over, with a clean score.
 //
 // What it does, so you can also do it by hand (README, "Redoing a module"):
@@ -18,7 +18,7 @@ import { createInterface } from 'node:readline/promises';
 import { parseArgs } from 'node:util';
 import { findModule, loadCourse } from '../lib/course.mjs';
 import { git, listFiles, showFile } from '../lib/git.mjs';
-import { QUIZ_FILE } from '../lib/integrity.mjs';
+import { SELFTESTS_FILE } from '../lib/integrity.mjs';
 import { planReset, resetModules } from '../lib/reset.mjs';
 
 const { values, positionals } = parseArgs({
@@ -58,13 +58,13 @@ const done = progress
   .filter((line) => line.includes('✅') && modules.some((id) => line.startsWith(`| ${id}.`)))
   .map((line) => line.split('|').map((c) => c.trim()))
   .map((cells) => `${cells[1]} (${cells[4]} points)`);
-const quizText = showFile(resultsRef, QUIZ_FILE);
+const quizText = showFile(resultsRef, SELFTESTS_FILE);
 const quiz = quizText ? JSON.parse(quizText) : null;
 const quizScores = modules.filter((id) => Number.isInteger(quiz?.[id])).map((id) => `${id}: ${quiz[id]}/${course.quizMaxScore}`);
 
 console.log(`\nReset ${label}. After you merge the PR:`);
 console.log(`  Tasks that go back to To do: ${done.length ? done.join(', ') : 'none done yet'}`);
-console.log(`  Self-test scores cleared:    ${quizScores.length ? quizScores.join(', ') : 'none'}`);
+console.log(`  Old self-test scores cleared: ${quizScores.length ? quizScores.join(', ') : 'none'}`);
 console.log(`  Files put back as the course ships them (${plan.restore.length}):`);
 for (const f of plan.restore) console.log(`    ${f}`);
 console.log(`  Files you created that are deleted (${plan.remove.length}):`);
@@ -72,6 +72,7 @@ for (const f of plan.remove) console.log(`    ${f}`);
 const notes = modules.flatMap((id) => findModule(course, id).reset?.notes ?? []);
 console.log('\nGood to know:');
 console.log('  - Settings outside the repository (rulesets, GitHub Apps, secrets, releases) stay as they are.');
+console.log('  - The module quiz score is cleared too; take the quiz again with npm run quiz.');
 console.log('  - Earlier attempts stay listed under "Redone modules" in PROGRESS.md, without points.');
 for (const n of notes) console.log(`  - ${n}`);
 
@@ -101,11 +102,11 @@ try {
   if (plan.restore.length) git(['checkout', mainRef, '--', ...plan.restore], inTree);
   if (plan.remove.length) git(['rm', '--quiet', '--', ...plan.remove], inTree);
   if (quizScores.length) {
-    const file = join(dir, QUIZ_FILE);
+    const file = join(dir, SELFTESTS_FILE);
     const data = JSON.parse(readFileSync(file, 'utf8'));
     for (const id of modules) if (id in data) data[id] = null;
     writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
-    git(['add', '--', QUIZ_FILE], inTree);
+    git(['add', '--', SELFTESTS_FILE], inTree);
   }
   const title = `${tag} Redo ${label}`;
   // --allow-empty: a module you never started has nothing to put back, but the reset still counts.

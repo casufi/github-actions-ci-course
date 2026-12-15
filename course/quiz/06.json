@@ -1,0 +1,195 @@
+{
+  "$comment": "Quiz bank. Ids, options and correct keys are permanent: see docs/changing-the-course.md.",
+  "module": "06",
+  "pick": 8,
+  "questions": [
+    {
+      "id": "06-commit-needs",
+      "text": "A `pull_request` job must commit a generated file back to the PR branch. What does it need?",
+      "options": [
+        "contents: write (or another token)",
+        "actions/checkout with ref: ${{ github.head_ref }}",
+        "A git user.name and user.email",
+        "Nothing extra: the default checkout can push the merge commit back"
+      ],
+      "correct": [
+        "sha256:33e76fe0b374f32c39acf043bbae37637b3fca8f50842df89342f7b71f2e62ad",
+        "sha256:2d8d720345924348f9141286e7887fc8468ec4e8e361bc09ee31b7cd9787fa56",
+        "sha256:c281f1d5a8b7ebe6e2309e7c3129a9147e242726853c93b1f2e8a1b722a97093"
+      ],
+      "explain": "The default checkout on pull_request is a detached merge commit you cannot push back. The job needs write access, the PR branch and an identity.",
+      "section": "#1-committing-from-a-workflow"
+    },
+    {
+      "id": "06-diff-quiet",
+      "text": "What does `git diff --quiet` do when the working tree has changes?",
+      "options": [
+        "Exits with code 1",
+        "Exits with code 0",
+        "Prints the changes",
+        "Commits them"
+      ],
+      "correct": [
+        "sha256:3b4a6ff9e847b18c20e4aa73ffd1f905af395cd6ab82c6261013dede69e71475"
+      ],
+      "explain": "--quiet prints nothing and signals changes through the exit code, so `if git diff --quiet; then exit 0; fi` skips the commit when nothing changed.",
+      "section": "#1-committing-from-a-workflow"
+    },
+    {
+      "id": "06-fork-guard",
+      "text": "Which `if:` keeps a PR-branch bot from running on PRs from forks?",
+      "options": [
+        "github.event.pull_request.head.repo.full_name == github.repository",
+        "github.actor != 'dependabot[bot]'",
+        "github.event_name == 'pull_request'",
+        "github.ref == 'refs/heads/main'"
+      ],
+      "correct": [
+        "sha256:e78bbe7a39f0ff3d82171a4fb30af756edaac9027f86937c4e1e02011c87e29c"
+      ],
+      "explain": "A fork's branch is not yours to push to, and fork PRs get a read-only token. Compare the head repository with this one.",
+      "section": "#1-committing-from-a-workflow"
+    },
+    {
+      "id": "06-reopen-workaround",
+      "text": "After your bot pushed to a PR with GITHUB_TOKEN, the required check never reports. What gets the checks running again?",
+      "options": [
+        "Closing and reopening the PR yourself",
+        "Pushing a commit of your own",
+        "Re-running the old check run",
+        "Waiting: GitHub runs them later"
+      ],
+      "correct": [
+        "sha256:9f7182c9c1a18fd8a4e1e0c629cd0a4a5bb411850e9c3548686deabc0a04198b",
+        "sha256:6bdc0f0d92e24b1a9fc431aa5b51278374323eb61feac151b077dc8c7ad07de7"
+      ],
+      "explain": "Events caused by you start workflows; the bot's GITHUB_TOKEN push did not. Re-running the old run checks the old commit, not the new head. The real fix is an App token.",
+      "section": "#2-github_token-does-not-start-workflows"
+    },
+    {
+      "id": "06-token-compare",
+      "text": "Which statements about a GitHub App installation token are true?",
+      "options": [
+        "Its pushes start workflows",
+        "It lives for one hour",
+        "It is not tied to a person",
+        "It can never bypass a ruleset"
+      ],
+      "correct": [
+        "sha256:818c6066e199a108219d5948f223e2790a8cc48d0e2ab56e5ff4855e3d221d69",
+        "sha256:cddd11462778c3961c2ed3fc3189d29ffd85c6000779b5b12040c2dc68ebf2e1",
+        "sha256:a39e1eef9e1d15e1fa3051460af3649182274848fcff852de01e58d9a47e6045"
+      ],
+      "explain": "An App token starts workflows, expires after an hour, belongs to no person, and can bypass a ruleset if the App is a bypass actor.",
+      "section": "#3-github-app-installation-tokens"
+    },
+    {
+      "id": "06-app-token-where",
+      "text": "Where may you create the App token that can bypass the results ruleset?",
+      "options": [
+        "Only in the job that needs it, which runs no untrusted code",
+        "At workflow level, so every job has it",
+        "In a pull_request job that runs the PR's tests",
+        "In any job, as long as you print it with ::add-mask::"
+      ],
+      "correct": [
+        "sha256:37c956fb7696dd3b665a1f34ac420780e493e96247246090b418926a44b3f5cb"
+      ],
+      "explain": "The token is as powerful as an admin push. Create it only where it is needed, never next to untrusted code, and never print it.",
+      "section": "#3-github-app-installation-tokens"
+    },
+    {
+      "id": "06-sender-bot",
+      "text": "Which are loop guards for a bot that reacts to pushes and also pushes?",
+      "options": [
+        "A generator that produces byte-identical output, so the second run has nothing to commit",
+        "if: github.event.sender.type != 'Bot'",
+        "A paths filter that excludes the files the bot writes",
+        "cancel-in-progress: true"
+      ],
+      "correct": [
+        "sha256:231a298735eea2ea27db202da62690981233f90ee1ff79ce879f3218edcba164",
+        "sha256:d9e720aa5ff278b0cdb7109ff5a465dfe685696e9434250298f26603a74d82ae",
+        "sha256:16654c99d63b6a1819550db112cb675444b22cdaa553664e5db1bf766ec7090a"
+      ],
+      "explain": "Idempotence, the sender type and paths each stop a loop, with different gaps, so use several. cancel-in-progress only kills runs; it does not stop new ones.",
+      "section": "#4-loop-guards"
+    },
+    {
+      "id": "06-skip-ci-scope",
+      "text": "A commit message contains `[skip ci]`. Which workflows does that skip for the commit?",
+      "options": [
+        "Workflows triggered by push",
+        "Workflows triggered by pull_request",
+        "A workflow_run workflow",
+        "A scheduled workflow"
+      ],
+      "correct": [
+        "sha256:00a6884e041d68e168fb2151de83b125253dc2d7911003d9e7dbcf787bf14ac9",
+        "sha256:5d23cfff104d0e1807c9617b3a75c6f4e97ed621f1d816b52a39127b086532d1"
+      ],
+      "explain": "[skip ci] and its variants skip push and pull_request workflows for that commit, all of them, and do nothing for other events.",
+      "section": "#4-loop-guards"
+    },
+    {
+      "id": "06-queue-max",
+      "text": "Every merge must produce its own changelog entry, in order. Which concurrency settings fit the bot?",
+      "options": [
+        "cancel-in-progress: false with queue: max",
+        "cancel-in-progress: true",
+        "cancel-in-progress: false only",
+        "queue: max with cancel-in-progress: true"
+      ],
+      "correct": [
+        "sha256:ddf06681eff3f354288867f6c7812abadab29c529e67cc1a5392abd5a6a04b1d"
+      ],
+      "explain": "Without queue: max a third run replaces the pending one, so an event is lost. queue: max keeps every pending run; it cannot be combined with cancel-in-progress: true.",
+      "section": "#5-concurrency-cancel-or-queue"
+    },
+    {
+      "id": "06-concurrency-scope",
+      "text": "Your bot is in a concurrency group, yet its push is rejected as non-fast-forward. How?",
+      "options": [
+        "A person merged a PR between the bot's checkout and its push",
+        "The concurrency group was ignored",
+        "GITHUB_TOKEN cannot push",
+        "The rebase happened too early"
+      ],
+      "correct": [
+        "sha256:6405d8f70a849855deb8ac3ba9cee1b93318c0fb5b791c965fc63bd7ecf45a83"
+      ],
+      "explain": "A concurrency group serialises runs of one workflow only. Anything else can move the branch; the answer is pull --rebase and retry, never force.",
+      "section": "#6-push-races-and-retries"
+    },
+    {
+      "id": "06-retry-giveup",
+      "text": "What should a push-with-retry script do when `git pull --rebase` hits a real conflict?",
+      "options": [
+        "git rebase --abort and fail loudly",
+        "git push --force to win the race",
+        "Keep retrying forever",
+        "Resolve the conflict by taking the bot's version"
+      ],
+      "correct": [
+        "sha256:9a3ef3bc053e18c48b5034fbdc817aaaebf9562f381c879c8ad5d82e58d4387f"
+      ],
+      "explain": "Give up loudly after N attempts or on a conflict, leaving the clone clean. Force would delete someone else's commit.",
+      "section": "#6-push-races-and-retries"
+    },
+    {
+      "id": "06-execfile",
+      "text": "Why run git from Node.js with `execFileSync('git', ['push', 'origin', branch])` rather than `execSync(`git push origin ${branch}`)`?",
+      "options": [
+        "No shell parses the arguments, so a branch name cannot inject a command",
+        "execFileSync is faster",
+        "execSync cannot run git",
+        "execFileSync retries automatically"
+      ],
+      "correct": [
+        "sha256:bb9fd560e464ce83951a78ed99f6b38bde9e2663fcc79c119e9cf036af3665de"
+      ],
+      "explain": "execSync hands one string to a shell; execFileSync passes an argument array straight to the program.",
+      "section": "#6-push-races-and-retries"
+    }
+  ]
+}

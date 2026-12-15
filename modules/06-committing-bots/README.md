@@ -4,7 +4,7 @@
 
 **You will learn:** committing from a workflow, why `GITHUB_TOKEN` pushes start no workflows, GitHub App installation tokens, loop guards, `[skip ci]` and its limits, concurrency queues, and push races with a retry that never forces.
 
-**Tasks:** 06.1 ⭐⭐ (20), 06.2 ⭐⭐⭐ (35), 06.3 ⭐⭐⭐ (35), 06.4 ⭐⭐⭐ (35), then the self-test (up to 8 points).
+**Tasks:** 06.1 ⭐⭐ (20), 06.2 ⭐⭐⭐ (35), 06.3 ⭐⭐⭐ (35), 06.4 ⭐⭐⭐ (35), then an optional quiz (up to 8 bonus points).
 
 **Playground:** [`playground/`](playground/) has `data/*.json`, a `generate.mjs` that builds `generated/contributors.md`, an empty `scripts/` folder and `MERGED.md`. You add a contributor in `data/` (06.1) and write `scripts/push-with-retry.mjs` (06.3). Your bots write `generated/`, `race/` and `MERGED.md`: do not edit those by hand.
 
@@ -266,7 +266,7 @@ Check that your App is a bypass actor of the `results` ruleset (task 03.4), and 
 
 ---
 
-## Self-test
+## Practice questions
 
 1. Your bot pushes with `GITHUB_TOKEN` to a PR branch. Why does the PR now show no checks on its head commit?
    <details><summary>Answer</summary>Events caused by `GITHUB_TOKEN` (except `workflow_dispatch` and `repository_dispatch`) start no workflow runs, to prevent loops. No workflow ran on the new commit, so no checks reported.</details>
@@ -292,6 +292,12 @@ Check that your App is a bypass actor of the `results` ruleset (task 03.4), and 
 8. Why is a deterministic generator a loop guard?
    <details><summary>Answer</summary>The second run produces byte-identical output, `git diff` is empty, the bot does not commit, and nothing new is triggered.</details>
 
-### Record your score
+### Quiz (optional, up to 8 bonus points)
 
-Set `"06"` in [`progress/selftests.json`](../../progress/selftests.json) and open a PR titled `[06.quiz] Self-test`.
+The practice questions above earn no points. For points, take the module quiz: 8 questions from a bank of 12, different from the ones above, each with one or more correct answers.
+
+```bash
+npm run quiz -- 06
+```
+
+At the end it shows your score with explanations and offers to open the PR `[06.quiz] Quiz` into `results`, which may change only `progress/quiz/06.json`. Merge it once course-check is green. Retake it as often as you like; the best attempt counts.

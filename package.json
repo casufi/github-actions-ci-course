@@ -11,7 +11,8 @@
     "test": "node --test \"course/tests/**/*.test.mjs\"",
     "progress": "node course/scripts/render-progress.mjs",
     "compat": "node course/scripts/compat.mjs",
-    "reset": "node course/scripts/reset.mjs"
+    "reset": "node course/scripts/reset.mjs",
+    "quiz": "node course/scripts/quiz.mjs"
   },
   "dependencies": {
     "yaml": "2.9.1"

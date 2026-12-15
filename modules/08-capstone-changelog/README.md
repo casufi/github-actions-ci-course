@@ -4,7 +4,7 @@
 
 **You will use:** the PR description validator (05.3), bots that push to a protected branch (06), push retries (06.3), App tokens (06), composite actions and lockfiles (07), and everything about permissions and untrusted input (03).
 
-**Tasks:** 08.1 ⭐⭐ (20), 08.2 ⭐⭐⭐ (35), 08.3 ⭐⭐⭐ (35), 08.4 ⭐⭐⭐ (35), then the self-test (up to 8 points).
+**Tasks:** 08.1 ⭐⭐ (20), 08.2 ⭐⭐⭐ (35), 08.3 ⭐⭐⭐ (35), 08.4 ⭐⭐⭐ (35), then an optional quiz (up to 8 bonus points).
 
 **Playground:** [`playground/`](playground/) has `CHANGELOG.md` (replace `OWNER/REPO` in its links with your repository), a `package.json` with `semver`, and empty `src/`, `scripts/` and `test/` folders. Here you write the changelog library, its tests and the bots' scripts; your bots then update `CHANGELOG.md`. It reuses your module 05 validator and module 06 push script.
 
@@ -262,7 +262,7 @@ The App needs **Contents: write** to create releases. Check its permissions, and
 
 ---
 
-## Self-test
+## Practice questions
 
 1. Why should the changelog entry come from the PR description, not from commit messages, in this design?
    <details><summary>Answer</summary>The author writes it for users, reviewers see and can correct it before the merge, and it does not depend on commit discipline or the merge strategy.</details>
@@ -288,6 +288,12 @@ The App needs **Contents: write** to create releases. Check its permissions, and
 8. Name one situation where Changesets or release-please fits better than this course's design.
    <details><summary>Answer</summary>For example a monorepo publishing several packages (Changesets), or a team already using Conventional Commits that wants a release PR maintained automatically (release-please).</details>
 
-### Record your score
+### Quiz (optional, up to 8 bonus points)
 
-Set `"08"` in [`progress/selftests.json`](../../progress/selftests.json) and open a PR titled `[08.quiz] Self-test`. Then look at `PROGRESS.md`: if every task is there, you have reached the top level of this course.
+The practice questions above earn no points. For points, take the module quiz: 8 questions from a bank of 12, different from the ones above, each with one or more correct answers.
+
+```bash
+npm run quiz -- 08
+```
+
+At the end it shows your score with explanations and offers to open the PR `[08.quiz] Quiz` into `results`, which may change only `progress/quiz/08.json`. Merge it once course-check is green. Retake it as often as you like; the best attempt counts. Then look at `PROGRESS.md`: if every task is there, you have reached the top level of this course.

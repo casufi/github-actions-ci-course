@@ -12,6 +12,17 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-12-15
+
+### Added
+
+- Module quizzes: `npm run quiz -- 03` asks 8 questions picked from a bank of 12 (`course/quiz/03.json`), some with more than one correct option, shows a review with explanations and links, and opens a `[03.quiz]` PR with your answers. course-check and the progress bot compute the score; the best score of a module counts.
+
+### Changed
+
+- Quizzes are optional bonus points: no level requires a quiz score any more.
+- The self-test questions in the module READMEs are now "Practice questions", without points; each module ends with a "Quiz" section instead of "Record your score". Scores already in `progress/selftests.json` still count, marked "self-assessed", until you take that module's quiz.
+
 ## [1.1.0] - 2026-12-15
 
 ### Added

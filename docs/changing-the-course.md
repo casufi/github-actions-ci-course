@@ -57,7 +57,13 @@ Add `"status": "retired"` to the module (its tasks become retired with it) and, 
 
 ## Quiz questions
 
-When the module quizzes arrive, the same rule applies to question ids: a question that changes in substance is retired (it stays in the bank with its answer key, so old answers still score) and a new question with a new id takes its place.
+Quiz scores are recomputed from the bank (`course/quiz/NN.json`) every time, so the same rule applies to questions:
+
+- you may fix a question's `text`, `explain`, `section` and `docs` freely (patch version);
+- its `id`, `options` and `correct` keys never change. To change them, add `"status": "retired"` to the question (it stays in the bank, so old answers still score, but nobody gets it any more) and add a new question with a new id (minor version);
+- new questions can be added at any time; keep at least `pick` active questions.
+
+To compute the `correct` key of an option: `node -e "import('./course/lib/quiz.mjs').then(q => console.log(q.optionKey('03-fork-token', 'read-only')))"`.
 
 ## What the engine CI checks
 
@@ -66,6 +72,7 @@ The **Course engine** workflow runs `npm run compat` on every pull request into 
 - a task or module disappeared, moved to another module, or changed points or difficulty;
 - a retired task or module became active again, or a `replaces` changed;
 - `quizMaxScore` changed;
+- a quiz question disappeared, or its options or correct keys changed, or a retired question became active again;
 - `course.json` changed but `version` did not go up, or went down;
 - `course/CHANGELOG.md` has no `## [x.y.z]` section for the current version;
 - the registry is inconsistent: duplicate ids, `replaces` pointing at an active task, a module with fewer than 2 or more than 4 active tasks, a level that requires something retired.
@@ -73,8 +80,8 @@ The **Course engine** workflow runs `npm run compat` on every pull request into 
 Run it locally before opening the PR: `npm test && npm run compat`. To compare with `main` as CI does:
 
 ```bash
-git show origin/main:course/course.json > /tmp/base-course.json
-BASE_COURSE_FILE=/tmp/base-course.json npm run compat
+git fetch origin main
+BASE_REF=origin/main npm run compat
 ```
 
 ## A deliberate breaking change

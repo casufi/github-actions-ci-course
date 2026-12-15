@@ -4,7 +4,7 @@
 
 **You will learn:** contexts (`github`, `env`, `vars`, `secrets`, `steps`, `needs`, `matrix`...), expressions and status functions, `if` on jobs and steps, step and job outputs, `$GITHUB_ENV`, env scopes, secrets and variables, matrix builds.
 
-**Tasks:** 02.1 ⭐ (10), 02.2 ⭐⭐ (20), 02.3 ⭐⭐ (20), then the self-test (up to 8 points).
+**Tasks:** 02.1 ⭐ (10), 02.2 ⭐⭐ (20), 02.3 ⭐⭐ (20), then an optional quiz (up to 8 bonus points).
 
 **Playground:** [`playground/`](playground/) holds `platform.mjs` with tests and a `package.json`. You write no code there: task 02.2 reads the `version` from `package.json`, and task 02.3 runs the tests in a matrix. Change it freely to experiment.
 
@@ -281,7 +281,7 @@ On Windows the default shell is PowerShell, not bash. A simple `node --test "pat
 
 ---
 
-## Self-test
+## Practice questions
 
 1. Where is `${{ }}` evaluated, and what does bash receive?
    <details><summary>Answer</summary>On GitHub's side, before the step starts. Bash receives the script with the result pasted in as text, which is why untrusted values must go through `env`.</details>
@@ -307,6 +307,12 @@ On Windows the default shell is PowerShell, not bash. A simple `node --test "pat
 8. What does `${{ vars.REGION || 'eu-west-1' }}` evaluate to when the variable is not defined?
    <details><summary>Answer</summary>`'eu-west-1'`. An undefined variable is an empty string, which is falsy, so `||` returns the right side.</details>
 
-### Record your score
+### Quiz (optional, up to 8 bonus points)
 
-Set `"02"` in [`progress/selftests.json`](../../progress/selftests.json) and open a PR titled `[02.quiz] Self-test`.
+The practice questions above earn no points. For points, take the module quiz: 8 questions from a bank of 12, different from the ones above, each with one or more correct answers.
+
+```bash
+npm run quiz -- 02
+```
+
+At the end it shows your score with explanations and offers to open the PR `[02.quiz] Quiz` into `results`, which may change only `progress/quiz/02.json`. Merge it once course-check is green. Retake it as often as you like; the best attempt counts.

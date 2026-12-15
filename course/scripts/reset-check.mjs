@@ -4,12 +4,12 @@
 import { annotate, summary } from '../lib/actions.mjs';
 import { loadCourse } from '../lib/course.mjs';
 import { listFiles, showFile } from '../lib/git.mjs';
-import { QUIZ_FILE } from '../lib/integrity.mjs';
+import { SELFTESTS_FILE } from '../lib/integrity.mjs';
 import { checkResetResult, resetModules } from '../lib/reset.mjs';
 
 const course = loadCourse();
 const modules = resetModules(course, process.env.MODULE);
-const quizText = showFile('HEAD', QUIZ_FILE);
+const quizText = showFile('HEAD', SELFTESTS_FILE);
 const quiz = quizText ? JSON.parse(quizText) : null;
 const problems = checkResetResult(course, modules, listFiles(process.env.MAIN_REF), listFiles('HEAD'), quiz);
 

@@ -1,0 +1,198 @@
+{
+  "$comment": "Quiz bank. Ids, options and correct keys are permanent: see docs/changing-the-course.md.",
+  "module": "05",
+  "pick": 8,
+  "questions": [
+    {
+      "id": "05-event-path",
+      "text": "Where can a Node.js script find the webhook payload of the event that started the run?",
+      "options": [
+        "In the JSON file whose path is in GITHUB_EVENT_PATH",
+        "In process.env.GITHUB_EVENT as a JSON string",
+        "Only by calling the REST API",
+        "In process.argv[2]"
+      ],
+      "correct": [
+        "sha256:eefb58debdcd848bc348d9e5ea19c06a0036c3197e0df27579fb76b55a4e1f25"
+      ],
+      "explain": "The runner saves the payload as a file and puts its path in GITHUB_EVENT_PATH; the same object is github.event in expressions.",
+      "section": "#1-the-event-payload"
+    },
+    {
+      "id": "05-payload-shape",
+      "text": "Which statements about the event payload are true?",
+      "options": [
+        "Its shape depends on the event",
+        "It is a snapshot taken when the event fired",
+        "event.pull_request is undefined on push",
+        "A re-run of the job fetches a fresh payload"
+      ],
+      "correct": [
+        "sha256:99b9a79a6c07868f3086522926d36dddb8893b7a483dbac9ff2ba5fc897be9e5",
+        "sha256:b93db1672d33c8fa9c65d941c0f09a03c96d75cf645d77ef06c944c383a42f0b",
+        "sha256:417aab5632c3737d48e12005bc647de289fc5ef54cb19f1cfad2c261e9035617"
+      ],
+      "explain": "The payload differs per event and never changes after the event fired, re-runs included. For the current state, ask the API.",
+      "section": "#1-the-event-payload"
+    },
+    {
+      "id": "05-untrusted-node",
+      "text": "A Node.js script holds the PR title in a variable. Which uses of it are dangerous?",
+      "options": [
+        "child_process.exec(`git log --grep=${title}`)",
+        "eval(title)",
+        "Comparing it with a regular expression",
+        "Writing it into a JSON report with JSON.stringify"
+      ],
+      "correct": [
+        "sha256:221d6b7bc3364fa2f72b307b798685c37052f2715b64fa26d4b57e9bd72313e7",
+        "sha256:d8608eeda3a6b61056279791cefcef67cfb9a90ecdcb815bd67c6d9db19e6dcb"
+      ],
+      "explain": "In Node.js the title is just data, until you hand it to a shell or eval. exec runs a shell command line; use execFile with an argument array if you must call a program.",
+      "section": "#1-the-event-payload"
+    },
+    {
+      "id": "05-gh-token",
+      "text": "A workflow step runs `gh pr view \"$PR\" --json title`. What must the step provide?",
+      "options": [
+        "GH_TOKEN in env",
+        "--repo \"$GITHUB_REPOSITORY\" if the repository was not checked out",
+        "An installation of gh: it is not on GitHub-hosted runners",
+        "A separate jq install for --jq"
+      ],
+      "correct": [
+        "sha256:3f101e212ebd898bb450d9c63e8b5f6174ed3c1a62fb155d60616ab0cad606a2",
+        "sha256:565d970918f1573bb00a20289110b9957da112d3f571a6535b08ce6e98a4a63a"
+      ],
+      "explain": "gh is preinstalled and reads its token from GH_TOKEN. Without a checkout it cannot tell which repository you mean. --jq is built in.",
+      "section": "#2-the-gh-cli"
+    },
+    {
+      "id": "05-gh-api-paginate",
+      "text": "Which command lists every changed file of PR 42, however many there are?",
+      "options": [
+        "gh api \"repos/$GITHUB_REPOSITORY/pulls/42/files\" --paginate --jq '.[].filename'",
+        "gh api \"repos/$GITHUB_REPOSITORY/pulls/42/files\" --jq '.[].filename'",
+        "gh pr view 42 --json title",
+        "curl https://github.com/pulls/42/files"
+      ],
+      "correct": [
+        "sha256:04d1639877c07fb3c1b8d09f3d6bf9b08f2bd6d21b10687c24d09147300855e4"
+      ],
+      "explain": "List endpoints are paginated. --paginate makes gh fetch every page.",
+      "section": "#2-the-gh-cli"
+    },
+    {
+      "id": "05-four-things",
+      "text": "Which of these should a fetch() call to the GitHub REST API in a CI script get right?",
+      "options": [
+        "Base URL from GITHUB_API_URL",
+        "Authorization: Bearer with the token",
+        "A pinned X-GitHub-Api-Version header",
+        "Basic auth with your GitHub password"
+      ],
+      "correct": [
+        "sha256:2fee54d53efb53722206823dbb2add205fcdcf3c3e691e80293055f717dd8b13",
+        "sha256:a3d9bff0cf469bf9f871df217de0221e00c985ff6e677dae623666fe29273ee8",
+        "sha256:fdb0471deb1e75d85952c71eb1ec72f43d82d3b2452b12ee041cd47c79583e1f"
+      ],
+      "explain": "Use the runner's API URL (Enterprise and tests differ), a bearer token with matching permissions, a pinned API version, and pagination.",
+      "section": "#3-the-rest-api-from-nodejs"
+    },
+    {
+      "id": "05-permissions-files",
+      "text": "A script lists a PR's files with GITHUB_TOKEN and gets 403. The workflow has `permissions: {}`. What is the smallest fix?",
+      "options": [
+        "Give the job pull-requests: read",
+        "Give the job contents: write",
+        "Use a personal access token",
+        "Set permissions: write-all"
+      ],
+      "correct": [
+        "sha256:b83e2fc0ba77d415cff59e30b5f11c9bf6ea7c9f523b07f0ad2d3c5ec1cdd093"
+      ],
+      "explain": "The token can do only what permissions allow; with {} every scope is none. Reading PR files needs pull-requests: read.",
+      "section": "#3-the-rest-api-from-nodejs"
+    },
+    {
+      "id": "05-pagination-defaults",
+      "text": "What are the defaults of a REST list endpoint?",
+      "options": [
+        "30 items per page",
+        "At most 100 items per page with per_page",
+        "All items in one response",
+        "At most 1,000 items per page"
+      ],
+      "correct": [
+        "sha256:a6f04e60179c421ed552413d657d7c06b33a83db4b197e62b893f29f73fd5739",
+        "sha256:95487d252dde2c2be8024ab5043ee10b21570fddac7db12c4ee4f75fefd26ccc"
+      ],
+      "explain": "30 by default, up to 100 with per_page. Loop with page=N until a short page, or follow the Link header.",
+      "section": "#3-the-rest-api-from-nodejs"
+    },
+    {
+      "id": "05-rate-limit",
+      "text": "How many REST requests per hour can GITHUB_TOKEN make in one repository?",
+      "options": [
+        "1,000",
+        "60",
+        "5,000 per user",
+        "Unlimited"
+      ],
+      "correct": [
+        "sha256:a4444a30b94d0cee2f75187242362fa3be27087e056965fa1b71c57baaf3aa58"
+      ],
+      "explain": "GITHUB_TOKEN gets 1,000 requests per hour per repository. The x-ratelimit-remaining header shows how many are left.",
+      "section": "#3-the-rest-api-from-nodejs"
+    },
+    {
+      "id": "05-crlf-fence",
+      "text": "Which inputs must a PR description parser handle to find `## Changelog` reliably?",
+      "options": [
+        "\\r\\n line endings from the web editor",
+        "## Changelog inside a ``` code fence, which is not a heading",
+        "##  changelog ## with extra spaces and closing #s",
+        "A body that is null in the payload",
+        "A body written in another language"
+      ],
+      "correct": [
+        "sha256:abcf6a2484cc7ef1125515a355c30b26145dbb35904d5e8c19e66ad49c0e3c84",
+        "sha256:e31e248a9e6f881c853d8861fbdbecc24dbb0f97c4ddb5e67b8aab1557517c16",
+        "sha256:03c75ae395a369d1cc1636b7dc2e9bbd1037062ed8720258da7639d302626c65",
+        "sha256:f2b2e5c9a5ada1b6903746f0d5a1da471c075db6c13268202cff3354bd4573d8"
+      ],
+      "explain": "Real input is messy: normalise line endings, track fences, trim and compare headings case-insensitively, and treat a null body as empty.",
+      "section": "#4-parsing-pr-descriptions"
+    },
+    {
+      "id": "05-parser-design",
+      "text": "For a check that finds a few sections in a PR body, what does the module recommend?",
+      "options": [
+        "A line-by-line parser with a small state machine, no dependency",
+        "A full Markdown parser such as remark",
+        "One big regular expression over the whole body",
+        "Asking the API to parse it"
+      ],
+      "correct": [
+        "sha256:d4c0a786568451bc9c0e69f1e295f8949c8ced24ab97d3fe02a8dc5e669206cc"
+      ],
+      "explain": "Tracking the current section and whether you are inside a fence handles the real cases in about 30 lines. A full parser is for nested structure.",
+      "section": "#4-parsing-pr-descriptions"
+    },
+    {
+      "id": "05-github-script-octokit",
+      "text": "Inside actions/github-script, what is the `github` object?",
+      "options": [
+        "An authenticated Octokit REST client",
+        "The github context as plain JSON",
+        "The gh CLI",
+        "A fetch() wrapper without authentication"
+      ],
+      "correct": [
+        "sha256:515c3c4f27be4aff0ab42b2537618897b9204e9f1637c6dd048b5a524d126b9e"
+      ],
+      "explain": "github-script hands your script an authenticated Octokit as `github` (and the event as `context`), which saves writing auth, versioning and pagination yourself.",
+      "section": "#3-the-rest-api-from-nodejs"
+    }
+  ]
+}
