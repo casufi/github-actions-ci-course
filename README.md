@@ -124,7 +124,40 @@ EOF
 
 ### 5. Start
 
-Install dependencies with `npm ci`, optionally install [actionlint](https://github.com/rhysd/actionlint), and open [module 01](modules/01-workflow-basics/README.md). Your first PR goes into `results`.
+Install dependencies with `npm ci`, install actionlint ([below](#check-workflows-locally-with-actionlint)), and open [module 01](modules/01-workflow-basics/README.md). Your first PR goes into `results`.
+
+### Check workflows locally with actionlint
+
+[actionlint](https://github.com/rhysd/actionlint) checks workflow files for mistakes: unknown keys, broken `${{ }}` expressions, wrong action inputs, and bugs in `run:` scripts. CI runs it on every PR (the `actionlint` step of `course-check`), so running it yourself before `git push` saves a red check and a round trip.
+
+**Install** (pick one; all from the [official install guide](https://github.com/rhysd/actionlint/blob/main/docs/install.md)):
+
+| System | Command |
+| --- | --- |
+| macOS / Linux with Homebrew | `brew install actionlint` |
+| Windows | `winget install actionlint` (or `scoop install actionlint`, `choco install actionlint`) |
+| Any, with Go | `go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12` |
+| Any, with Docker | nothing to install, see the command below |
+
+Also install [shellcheck](https://github.com/koalaman/shellcheck#installing) (`brew install shellcheck`, `sudo apt install shellcheck`, `winget install koalaman.shellcheck`). actionlint uses it to check `run:` scripts when it is on your `PATH`; it is preinstalled on GitHub's runners, so without it you would miss errors that CI finds.
+
+**Run** it from the repository root, with no arguments:
+
+```bash
+actionlint                     # checks every file in .github/workflows/
+actionlint -color              # the same, with colors (what CI runs)
+docker run --rm -v "$(pwd):/repo" --workdir /repo rhysd/actionlint:1.7.12 -color
+```
+
+No output means no problems. Otherwise each finding shows the file, line and column, what is wrong, and the rule in brackets, for example:
+
+```text
+.github/workflows/m01-hello.yml:2:1: unexpected key "job" for "workflow" section. expected one of "concurrency", "defaults", "env", "jobs", "name", "on", "permissions", "run-name" [syntax-check]
+```
+
+It reads the course's [`.github/actionlint.yaml`](.github/actionlint.yaml) automatically; that file silences a few known false positives, each with a comment explaining why.
+
+CI uses actionlint **1.7.12**. A newer version locally is fine, but it may report a few things CI does not, or the other way round; when they disagree, CI decides.
 
 ### Course updates
 

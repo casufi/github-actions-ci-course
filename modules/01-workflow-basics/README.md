@@ -229,7 +229,7 @@ step ──>> "$GITHUB_STEP_SUMMARY"──────────────�
 
 Every PR you open also runs a hygiene check over **all** your workflows. The rules grow with the course; older workflows must keep up. In module 01:
 
-1. **actionlint passes.** [actionlint](https://github.com/rhysd/actionlint) is the de facto linter for workflow files: it catches typos in keys, bad expressions and shell bugs (via shellcheck). Install it locally and run `actionlint` before you push; it saves round trips.
+1. **actionlint passes.** [actionlint](https://github.com/rhysd/actionlint) is the de facto linter for workflow files: it catches typos in keys, bad expressions and shell bugs (via shellcheck). Install it locally and run `actionlint` before you push; it saves round trips. How to install and run it: [Check workflows locally with actionlint](../../README.md#check-workflows-locally-with-actionlint).
 2. **Every workflow has a `name`.**
 3. **Every job has `timeout-minutes`** between 1 and 60.
 
