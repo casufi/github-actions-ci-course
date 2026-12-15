@@ -2,7 +2,7 @@
   "name": "github-actions-ci-course",
   "private": true,
   "description": "A hands-on GitHub Actions CI course with automatic grading.",
-  "license": "SEE LICENSE IN LICENSE",
+  "license": "CC-BY-NC-4.0",
   "type": "module",
   "engines": {
     "node": ">=24"
