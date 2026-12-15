@@ -75,18 +75,28 @@ gh repo edit --default-branch results
 git switch results
 ```
 
-### 3. Read-only workflow token by default
+### 3. Make the workflow token read-only by default
 
-Workflows that need more ask for it themselves; you will see why in module 03.
+**What this is.** Every workflow run gets an automatic access key to your repository, the `GITHUB_TOKEN`. The repository setting **Workflow permissions** decides what that key may do when a workflow does not say so itself:
 
-Type `{owner}` and `{repo}` literally: `gh api` fills them in from your default repository (step 1).
+- **Read and write**: any workflow may push commits, edit issues and PRs, and so on, even when it does not need to.
+- **Read** (*Read repository contents and packages permissions*): workflows may only read the code. A workflow that needs more must ask for it in its YAML, in a `permissions:` block.
+
+**Why read.** If a step in a workflow is compromised (a malicious npm package, a bad third-party action), it can only do what the token allows. With **read**, a forgotten `permissions:` block cannot quietly turn into write access, and every write a workflow does is visible in its YAML, where reviewers can see it. This is GitHub's own recommendation, and module 03 explains it in depth.
+
+**It does not break the course.** The course's own workflows already declare what they need: `course-check` and `course-engine` only read, and the progress bot asks for `contents: write` in its job. A `permissions:` block in YAML overrides this default, so they keep working.
+
+**Do it.** For a new repository in a personal account, GitHub already chooses **read**, so this is usually a check. The command below sets it either way, and also keeps the option *Allow GitHub Actions to create and approve pull requests* off. Type `{owner}` and `{repo}` literally: `gh api` fills them in from your default repository (step 1).
 
 ```bash
 gh api -X PUT "repos/{owner}/{repo}/actions/permissions/workflow" \
   -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
+gh api "repos/{owner}/{repo}/actions/permissions/workflow"   # check: "read", false
 ```
 
-(Or in **Settings → Actions → General → Workflow permissions**: *Read repository contents and packages permissions*.)
+Or in the web UI: your copy → **Settings** → **Actions** → **General** → scroll to **Workflow permissions** → choose **Read repository contents and packages permissions**, leave **Allow GitHub Actions to create and approve pull requests** unchecked, and click **Save**.
+
+📖 [Setting the permissions of the GITHUB_TOKEN for your repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#setting-the-permissions-of-the-github_token-for-your-repository)
 
 ### 4. Protect `main`
 
