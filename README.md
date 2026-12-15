@@ -15,7 +15,10 @@ It is written for developers who already know git and JavaScript/TypeScript well
 
 ## Repositories and branches
 
-This repository (`casufi/github-actions-ci-course`) is the **course template**. Its default branch is `main`, it has no solutions, and nobody takes the course in it, not even its author. Do not fork it: a fork of a public repository must stay public, and its PRs target this repository by default.
+This repository (`casufi/github-actions-ci-course`) is the **course template**. Its default branch is `main`, it has no solutions, and nobody takes the course in it, not even its author. To take the course, make your own copy with `git clone` and `gh repo create`, as in [step 1 of Getting started](#1-make-your-own-copy). Two other GitHub buttons look like shortcuts but do not work for this course:
+
+- **Fork**: a fork of a public repository must stay public, and its pull requests target this repository by default.
+- **Use this template**: the new repository starts with fresh history, unrelated to this one, so later course updates cannot be brought in with a pull request.
 
 Your **copy** has two branches:
 
@@ -34,7 +37,7 @@ Task PRs never go into `main`.
 
 ## Getting started
 
-You need only GitHub, git, the [GitHub CLI](https://cli.github.com/) (`gh auth login`) and Node.js 26 (see [`.nvmrc`](.nvmrc)). No other tools or services.
+You need only GitHub, git, a recent [GitHub CLI](https://cli.github.com/) (`gh auth login`) and Node.js 26 (see [`.nvmrc`](.nvmrc)). No other tools or services.
 
 ### 1. Make your own copy
 
@@ -55,6 +58,8 @@ git remote rename origin upstream          # the course, for updates later
 gh repo create my-ci-course --public --source . --remote origin --push
 gh repo set-default <your-user>/my-ci-course
 ```
+
+This repository uses SHA-256 git objects. `gh repo create --source` gives the new repository the same object format, but only in GitHub CLI versions whose `gh repo create --help` mentions `--hash-algorithm`; with an older `gh`, the push fails with a hash algorithm error, so update `gh` first.
 
 `gh repo set-default` matters: with two remotes and no default, `gh` picks the one named `upstream`, so later `gh` commands would act on the original course instead of your copy.
 
