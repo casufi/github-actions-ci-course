@@ -273,6 +273,8 @@ Tasks are worth ⭐ Easy 10, ⭐⭐ Medium 20 or ⭐⭐⭐ Hard 35 points. A sel
 | Middle | Modules 01–05 done, 280+ points, tasks 03.2, 03.3 and 05.3, self-tests 5/8+ | You set token permissions on purpose, spot injection and pwn-request risks, and write tested Node.js scripts that read PR data. |
 | Strong Middle | All modules done, 560+ points, every Hard task, self-tests 6/8+ | You build PR checks, tested parsers, loop-safe commit bots and release automation on your own. |
 
+These levels are this course's own scale, set by the author, not a market grade. There is no standard Junior/Middle scale for GitHub Actions, and companies define these titles differently. For an external reference, see the skills measured by GitHub's [GitHub Actions certification (GH-200)](https://learn.microsoft.com/credentials/certifications/resources/study-guides/gh-200); this course covers most of them, but not managing Actions across an enterprise.
+
 ## License
 
 Copyright © 2026 casufi. Licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): you may take, copy, adapt and share the course, also as the base of your own course, for non-commercial purposes, with credit in the form given in [LICENSE](LICENSE). Commercial use needs a separate written license from the author.
