@@ -287,6 +287,16 @@ Tasks are worth ⭐ Easy 10, ⭐⭐ Medium 20 or ⭐⭐⭐ Hard 35 points. A sel
 | Middle | Modules 01–05 done, 280+ points, tasks 03.2, 03.3 and 05.3, self-tests 5/8+ | You set token permissions on purpose, spot injection and pwn-request risks, and write tested Node.js scripts that read PR data. |
 | Strong Middle | All modules done, 560+ points, every Hard task, self-tests 6/8+ | You build PR checks, tested parsers, loop-safe commit bots and release automation on your own. |
 
+These levels are this course's own scale, set by the author, not a market grade. There is no standard Junior/Middle scale for GitHub Actions, and companies define these titles differently. For an external reference, see the skills measured by GitHub's [GitHub Actions certification (GH-200)](https://learn.microsoft.com/credentials/certifications/resources/study-guides/gh-200). The course covers most of its workflow, troubleshooting and security skills, but not these:
+
+- **Managing Actions for an organization or enterprise** (20–25% of the exam): policies for which actions may run, access to actions and workflows across an organization, self-hosted runners, runner groups and IP allow lists, organization- and environment-level secrets and variables, and managing them through the REST API. Most of this cannot be practiced in a personal repository.
+- **JavaScript and Docker actions.** The course builds composite actions only. Publishing an action to the GitHub Marketplace, and versioning and releasing an action for others, are not covered either.
+- **Workflow templates**: starter workflows and organization workflow templates, and disabling versus deleting a workflow.
+- **Artifact attestations** (build provenance, SLSA) and organization allow/deny lists for actions.
+- **Smaller topics**: YAML anchors and aliases, status badges, retention policies set through the REST API, and the GitHub Actions extension for VS Code.
+
+Environments with required reviewers, OIDC (module 08) and service containers (module 04) are explained, but no task practices them.
+
 ## License
 
 Copyright © 2026 casufi. Licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): you may take, copy, adapt and share the course, also as the base of your own course, for non-commercial purposes, with credit in the form given in [LICENSE](LICENSE). Commercial use needs a separate written license from the author.
