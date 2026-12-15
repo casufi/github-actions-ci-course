@@ -12,6 +12,17 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-15
+
+### Added
+
+- Redoing a module with a clean score: `npm run reset -- 03` (or `all`) opens a `[03.reset]` PR that puts the module's files back as the course ships them and clears its self-test score. After the merge the module's tasks are To do again; earlier attempts are listed under "Redone modules" in `PROGRESS.md`.
+- `reset` in `course.json`: extra paths (modules 07 and 08) and notes a reset shows.
+
+### Changed
+
+- The progress bot replays merged PRs in merge order (it used creation order).
+
 ## [1.0.0] - 2026-12-15
 
 ### Added

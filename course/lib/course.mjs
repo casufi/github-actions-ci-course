@@ -37,13 +37,15 @@ export function findModule(course, id) {
 // A PR title must start with a tag in square brackets:
 //   [01.2] Add a manual workflow   -> a task
 //   [01.quiz] Self-test            -> a self-test score
+//   [03.reset] Redo module 03      -> start module 03 again (its tasks go back to To do)
+//   [all.reset] Start over         -> the same for every module
 //   [course] Sync course updates   -> course maintenance, not graded
 const TITLE_RE = /^\s*\[(?<tag>[^\]]+)\]\s*\S/;
 
 export function parsePrTitle(title, course) {
   const match = TITLE_RE.exec(title ?? '');
   if (!match) {
-    return { kind: 'invalid', reason: 'The PR title must start with a tag such as "[01.1]", "[01.quiz]", "[deps]" or "[course]".' };
+    return { kind: 'invalid', reason: 'The PR title must start with a tag such as "[01.1]", "[01.quiz]", "[01.reset]", "[deps]" or "[course]".' };
   }
   const tag = match.groups.tag.trim().toLowerCase();
 
@@ -51,6 +53,15 @@ export function parsePrTitle(title, course) {
   // Dependency updates (Dependabot's commit-message prefix, task 07.3): checked like a
   // task PR (integrity and every hygiene rule), but worth no points.
   if (tag === 'deps') return { kind: 'deps', module: course.modules.at(-1).id };
+
+  const reset = /^(\d{2}|all)\.reset$/.exec(tag);
+  if (reset) {
+    if (reset[1] === 'all') return { kind: 'reset', module: 'all' };
+    const module = findModule(course, reset[1]);
+    if (!module) return { kind: 'invalid', reason: `Unknown module "${reset[1]}".` };
+    if (module.status === 'retired') return { kind: 'invalid', reason: `Module ${module.id} is retired; there is nothing to redo.` };
+    return { kind: 'reset', module: module.id };
+  }
 
   const quiz = /^(\d{2})\.quiz$/.exec(tag);
   if (quiz) {

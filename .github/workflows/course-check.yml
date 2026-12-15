@@ -51,6 +51,16 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: node course/scripts/integrity.mjs
 
+      # A [NN.reset] PR must put the module's files back exactly as main has them.
+      - name: Reset matches the course
+        if: steps.identify.outputs.kind == 'reset'
+        env:
+          MODULE: ${{ steps.identify.outputs.module }}
+          MAIN_REF: FETCH_HEAD
+        run: |
+          git fetch --no-tags --depth=1 origin main
+          node course/scripts/reset-check.mjs
+
       - name: actionlint
         env:
           ACTIONLINT_VERSION: 1.7.12
@@ -65,7 +75,7 @@ jobs:
           "$RUNNER_TEMP/actionlint" -color
 
       - name: CI hygiene
-        if: steps.identify.outputs.kind != 'course'
+        if: steps.identify.outputs.kind != 'course' && steps.identify.outputs.kind != 'reset'
         env:
           MODULE: ${{ steps.identify.outputs.module }}
         run: node course/scripts/hygiene.mjs

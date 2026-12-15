@@ -1,6 +1,6 @@
 {
   "$comment": "Course registry. The progress bot and course-check read this file. Do not edit it in task PRs. Before changing it, read docs/changing-the-course.md: task and module ids are permanent, and a task that changes in substance is retired and replaced, never edited.",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "resultsBranch": "results",
   "checkName": "course-check",
   "quizMaxScore": 8,
@@ -34,6 +34,12 @@
       "id": "03",
       "slug": "03-permissions-and-security",
       "title": "Permissions and security",
+      "reset": {
+        "notes": [
+          "The ruleset and the GitHub App you set up in 03.4 stay as they are.",
+          "If you completed 08.1: redoing 03.1 brings back .github/workflows/m03-token.yml. Delete it again when you are done, or the next module 08 PR fails."
+        ]
+      },
       "tasks": [
         { "id": "03.1", "title": "Least-privilege GITHUB_TOKEN", "difficulty": "easy", "points": 10 },
         { "id": "03.2", "title": "Fix a script injection", "difficulty": "hard", "points": 35 },
@@ -55,6 +61,11 @@
       "id": "05",
       "slug": "05-reading-pr-data",
       "title": "Reading pull request data",
+      "reset": {
+        "notes": [
+          "If you completed 08.1: redoing 05.3 brings back .github/workflows/m05-description.yml. Delete it again when you are done, or the next module 08 PR fails."
+        ]
+      },
       "tasks": [
         { "id": "05.1", "title": "Read the event payload", "difficulty": "medium", "points": 20 },
         { "id": "05.2", "title": "Query pull requests with gh and REST", "difficulty": "medium", "points": 20 },
@@ -65,6 +76,9 @@
       "id": "06",
       "slug": "06-committing-bots",
       "title": "Bots that commit",
+      "reset": {
+        "notes": ["The GitHub App and its secrets from 06.4 stay as they are."]
+      },
       "tasks": [
         { "id": "06.1", "title": "Commit from a workflow", "difficulty": "medium", "points": 20 },
         { "id": "06.2", "title": "A loop-safe bot", "difficulty": "hard", "points": 35 },
@@ -76,6 +90,18 @@
       "id": "07",
       "slug": "07-organizing-ci",
       "title": "Organizing CI at scale",
+      "reset": {
+        "paths": [
+          ".github/actions",
+          ".github/CODEOWNERS",
+          ".github/dependabot.yml",
+          ".github/workflows/actions.lock",
+          ".github/actionlint.yaml"
+        ],
+        "notes": [
+          "This also removes the workflow lockfile from 07.3. If you completed module 08, its PRs need the lockfile again once you redo 07.3."
+        ]
+      },
       "tasks": [
         { "id": "07.1", "title": "A composite action", "difficulty": "medium", "points": 20 },
         { "id": "07.2", "title": "A reusable workflow", "difficulty": "medium", "points": 20 },
@@ -86,6 +112,10 @@
       "id": "08",
       "slug": "08-capstone-changelog",
       "title": "Capstone: a changelog system",
+      "reset": {
+        "paths": [".github/pull_request_template.md"],
+        "notes": ["Releases and tags from 08.4 stay. When you redo 08.4, release a new version number."]
+      },
       "tasks": [
         { "id": "08.1", "title": "PR template and description check", "difficulty": "medium", "points": 20 },
         { "id": "08.2", "title": "Changelog library with tests", "difficulty": "hard", "points": 35 },

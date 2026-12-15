@@ -22,4 +22,5 @@ if (parsed.retired) {
 setOutput('kind', parsed.kind);
 setOutput('module', parsed.module ?? '');
 setOutput('task', parsed.task ?? '');
-summary(`### PR is for: \`${parsed.task ?? (parsed.kind === 'quiz' ? `${parsed.module}.quiz` : parsed.kind)}\``);
+const label = parsed.task ?? (['quiz', 'reset'].includes(parsed.kind) ? `${parsed.module}.${parsed.kind}` : parsed.kind);
+summary(`### PR is for: \`${label}\``);

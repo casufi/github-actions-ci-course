@@ -9,11 +9,17 @@ const course = loadCourse();
 const clone = (x) => structuredClone(x);
 const done = (ids) => Object.fromEntries(ids.map((id) => [id, { date: '2026-12-13', pr: 1 }]));
 const task = (c, id) => c.modules.flatMap((m) => m.tasks).find((t) => t.id === id);
+// The course's own version with one part raised, so the tests keep working as it grows.
+const [MAJOR, MINOR, PATCH] = course.version.split('.').map(Number);
+const PATCH_UP = `${MAJOR}.${MINOR}.${PATCH + 1}`;
+const MINOR_UP = `${MAJOR}.${MINOR + 1}.0`;
+const MINOR_UP2 = `${MAJOR}.${MINOR + 2}.0`;
+const MAJOR_UP = `${MAJOR + 1}.0.0`;
 
 // 01.2 is retired and replaced by a new 01.4 (same module, different points).
 function withReplacement() {
   const c = clone(course);
-  c.version = '1.1.0';
+  c.version = MINOR_UP;
   task(c, '01.2').status = 'retired';
   c.modules[0].tasks.push({ id: '01.4', title: 'Manual runs, take two', difficulty: 'easy', points: 15, replaces: '01.2' });
   return c;
@@ -32,12 +38,12 @@ test('a retire-and-replace update is compatible', () => {
 
 test('removing, renumbering or re-scoring a task is refused', () => {
   const removed = clone(course);
-  removed.version = '1.1.0';
+  removed.version = MINOR_UP;
   removed.modules[0].tasks.splice(1, 1, { id: '01.4', title: 'x', difficulty: 'easy', points: 10 });
   assert.match(compareCourses(course, removed).errors.join('\n'), /Task 01\.2 was removed/);
 
   const rescored = clone(course);
-  rescored.version = '1.0.1';
+  rescored.version = PATCH_UP;
   task(rescored, '01.1').points = 20;
   assert.match(compareCourses(course, rescored).errors.join('\n'), /01\.1 points changed 10 -> 20/);
 });
@@ -45,12 +51,12 @@ test('removing, renumbering or re-scoring a task is refused', () => {
 test('a retired task cannot come back, and a removed module is refused', () => {
   const next = withReplacement();
   const back = clone(next);
-  back.version = '1.2.0';
+  back.version = MINOR_UP2;
   delete task(back, '01.2').status;
   assert.match(compareCourses(next, back).errors.join('\n'), /01\.2 was retired and is active again/);
 
   const noModule = clone(course);
-  noModule.version = '1.1.0';
+  noModule.version = MINOR_UP;
   noModule.modules.pop();
   assert.match(compareCourses(course, noModule).errors.join('\n'), /Module 08 was removed/);
 });
@@ -58,14 +64,14 @@ test('a retired task cannot come back, and a removed module is refused', () => {
 test('any change needs a higher version; a major version allows breaking changes', () => {
   const same = clone(course);
   task(same, '01.1').title = 'Hello, CI!';
-  assert.match(compareCourses(course, same).errors.join('\n'), /version" is still 1\.0\.0/);
+  assert.match(compareCourses(course, same).errors.join('\n'), new RegExp(`version" is still ${course.version.replace(/\./g, '\\.')}`));
 
   const commentOnly = clone(course);
   commentOnly.$comment = 'edited';
   assert.deepEqual(compareCourses(course, commentOnly).errors, []);
 
   const major = clone(course);
-  major.version = '2.0.0';
+  major.version = MAJOR_UP;
   task(major, '01.1').points = 20;
   const r = compareCourses(course, major);
   assert.deepEqual(r.errors, []);
@@ -78,7 +84,7 @@ test('validateCourse catches bad replacements and levels that point at retired t
   assert.match(validateCourse(c).join('\n'), /replaces 01\.1, which is not retired/);
 
   const lvl = clone(course);
-  lvl.version = '1.1.0';
+  lvl.version = MINOR_UP;
   task(lvl, '03.2').status = 'retired';
   lvl.modules[2].tasks.push({ id: '03.5', title: 'x', difficulty: 'hard', points: 35, replaces: '03.2' });
   assert.match(validateCourse(lvl).join('\n'), /Level middle requires task 03\.2, which is unknown or retired/);
@@ -102,7 +108,7 @@ test('points earned on a retired task survive the update', () => {
   const md = renderProgress(next, done(['01.2']));
   assert.match(md, /\| 01\.4 \|.*\| 10 \| ✅ Done as 01\.2 \(retired\) \| 2026-12-13 \| #1 \|/);
   assert.doesNotMatch(md, /\| 01\.2 \|/);
-  assert.match(md, /\*\*Course version:\*\* 1\.1\.0/);
+  assert.match(md, new RegExp(`\\*\\*Course version:\\*\\* ${MINOR_UP.replace(/\./g, '\\.')}`));
 });
 
 test('a new learner sees only the replacement, and doing both counts once', () => {
@@ -114,7 +120,7 @@ test('a new learner sees only the replacement, and doing both counts once', () =
 
 test('a retired task with no replacement keeps its points', () => {
   const c = clone(course);
-  c.version = '1.1.0';
+  c.version = MINOR_UP;
   task(c, '01.3').status = 'retired';
   const p = computeProgress(c, done(['01.3']));
   assert.equal(p.taskPoints, 20);

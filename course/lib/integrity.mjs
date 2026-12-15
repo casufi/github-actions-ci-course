@@ -18,6 +18,8 @@ export const QUIZ_FILE = 'progress/selftests.json';
 
 export function checkIntegrity(parsed, changedFiles) {
   if (parsed.kind === 'course') return [];
+  // Reset PRs have their own rules: course/lib/reset.mjs (checkResetFiles).
+  if (parsed.kind === 'reset') return [];
   if (parsed.kind === 'quiz') {
     return changedFiles
       .filter((f) => f !== QUIZ_FILE)
