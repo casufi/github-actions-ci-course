@@ -73,8 +73,10 @@ This repository uses SHA-256 git objects. `gh repo create --source` gives the ne
 ```bash
 git push origin main:results
 gh repo edit --default-branch results
-git switch results
+git switch --track origin/results       # local results, following YOUR copy's results
 ```
+
+Write `--track origin/results` in full: a plain `git switch results` fails with "matches multiple remote tracking branches" when the course (`upstream`) also has a `results` branch, because git cannot guess which one you mean.
 
 ### 3. Make the workflow token read-only by default
 
