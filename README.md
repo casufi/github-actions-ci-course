@@ -20,7 +20,7 @@ This repository (`casufi/github-actions-ci-course`) is the **course template**. 
 | You want to | Use | Why |
 | --- | --- | --- |
 | **Take the course** | `git clone` + `gh repo create` ([step 1 of Getting started](#1-make-your-own-copy)) | Your own repository, public or private, with this course's history, so later course updates arrive as a pull request. |
-| **Improve the course** (fix a typo, a check, a task) | **Fork** on GitHub | A fork's pull requests go into this repository's `main` by default, which is exactly where a fix belongs. Title the PR `[course] ...`. Do not take the course in a fork: it must stay public, and your task PRs would also target this repository. |
+| **Improve the course** (fix a typo, a check, a task) | **Fork** on GitHub | A fork's pull requests go into this repository's `main` by default, which is exactly where a fix belongs. Title the PR `[course] ...`. Contributions are accepted only by written agreement with the author (see [LICENSE](LICENSE), section 4), so open an issue first. Do not take the course in a fork: it must stay public, and your task PRs would also target this repository. |
 | Either | ~~Use this template~~ | Not suitable: the new repository starts with fresh history, unrelated to this one, so course updates cannot be brought in with a pull request. |
 
 Your **copy** has two branches:
