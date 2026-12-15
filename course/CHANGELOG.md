@@ -1,0 +1,21 @@
+# Course changelog
+
+Changes to the course itself: modules, tasks, points, levels and the grading engine. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version is `version` in [`course.json`](course.json).
+
+How to version a course change (details in [docs/changing-the-course.md](../docs/changing-the-course.md)):
+
+- **Patch** (1.0.**1**): wording, hints, explanations, typo and check fixes that do not change what a task asks for.
+- **Minor** (1.**1**.0): new tasks, modules or quiz questions; retiring and replacing a task.
+- **Major** (**2**.0.0): a change that can alter points learners already earned. Only by the author's decision, with a migration note here.
+
+Your copy shows the version it is on in `PROGRESS.md`. To see what changed since then, read the entries above that version.
+
+## [Unreleased]
+
+## [1.0.0] - 2026-12-15
+
+### Added
+
+- Course versioning: `version` in `course.json`, this changelog, and the version in `PROGRESS.md`.
+- Retiring tasks and modules (`"status": "retired"`, `replaces`, `replacedBy`). A retired task keeps the points of those who completed it; course-check rejects new PRs for it.
+- Engine CI check that a course PR does not remove, renumber or re-score existing tasks.
