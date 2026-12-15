@@ -187,6 +187,8 @@ git diff origin/main upstream/main -- modules/03-permissions-and-security/README
 
 If `git log` prints nothing, your copy is up to date and there is nothing to do. Otherwise each `Merge pull request #N` line names the template pull request behind a change; open it on GitHub to read what changed and why. To be notified instead of checking, open the template's GitHub page and choose **Watch** → **Custom** → **Pull requests**: every course change arrives there as a pull request into `main`.
 
+**In the middle of a task?** The check above only reads, so run it on any branch. Applying the update (steps 1 and 2) also works from any branch, because it happens on GitHub and does not touch your working tree. Simplest is to merge your current task PR first. If you apply the update while a task branch is open, bring it into that branch afterwards: `git fetch origin && git merge origin/results`, and push.
+
 **Step 1: bring the update into your `main`.**
 
 ```bash
