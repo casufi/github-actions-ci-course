@@ -47,8 +47,28 @@ Rules worth memorising:
 
 - If you set `permissions` at all, **every scope you do not list becomes `none`** (except `metadata`, which is always read).
 - Job-level `permissions` **replace** the top-level ones for that job; they do not merge.
-- The repository setting **Workflow permissions** decides the default when a workflow sets nothing. Keep it on **read**, and declare what you need in YAML, where reviewers can see it.
+- The repository setting **Workflow permissions** decides the default when a workflow sets nothing (see below). Keep it on **read**, and declare what you need in YAML, where reviewers can see it.
 - For PRs from forks, the token is read-only no matter what you ask for.
+
+### The repository default: Workflow permissions
+
+You set this once per repository (step 3 of the course's Getting started). In the web UI: **Settings** → **Actions** → **General** → **Workflow permissions**.
+
+| Option | When a workflow has no `permissions:` |
+| --- | --- |
+| **Read and write permissions** | The token may write almost everywhere: push, comment, create releases... |
+| **Read repository contents and packages permissions** | The token may only read `contents` and `packages`. GitHub's default for new repositories in a personal account. |
+| **Allow GitHub Actions to create and approve pull requests** (checkbox) | Off by default. When on, the token can open PRs and submit approving reviews, so a workflow could satisfy a required review without a human. Leave it off unless a workflow really must open PRs. |
+
+The same setting through the REST API:
+
+```bash
+gh api "repos/{owner}/{repo}/actions/permissions/workflow"          # read it
+gh api -X PUT "repos/{owner}/{repo}/actions/permissions/workflow" \
+  -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
+```
+
+A `permissions:` block in YAML overrides this default, up or down. In an organization the repository inherits the organization's setting, and an organization (or enterprise) set to read-only caps what repositories can choose.
 
 ### Don't leave the token on disk: `persist-credentials`
 
@@ -66,7 +86,7 @@ Rules worth memorising:
 
 Events caused by the `GITHUB_TOKEN` **do not start new workflow runs** (except `workflow_dispatch` and `repository_dispatch`; PRs created by it start runs that need manual approval). This prevents infinite loops: a bot that pushes with `GITHUB_TOKEN` does not re-trigger CI. It also means such pushes are never checked. Module 06 deals with this.
 
-📖 [About the GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token#about-the-github_token), [When GITHUB_TOKEN triggers workflow runs](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs), [`permissions`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions), [Modifying the permissions for the GITHUB_TOKEN](https://docs.github.com/en/actions/tutorials/authenticate-with-github_token#modifying-the-permissions-for-the-github_token)
+📖 [About the GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token#about-the-github_token), [When GITHUB_TOKEN triggers workflow runs](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs), [`permissions`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions), [Modifying the permissions for the GITHUB_TOKEN](https://docs.github.com/en/actions/tutorials/authenticate-with-github_token#modifying-the-permissions-for-the-github_token), [Setting the permissions of the GITHUB_TOKEN for your repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#setting-the-permissions-of-the-github_token-for-your-repository), [REST: set default workflow permissions](https://docs.github.com/en/rest/actions/permissions#set-default-workflow-permissions-for-a-repository)
 
 ## 3. Script injection
 
