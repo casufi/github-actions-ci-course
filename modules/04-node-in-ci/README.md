@@ -6,6 +6,8 @@
 
 **Tasks:** 04.1 ⭐ (10), 04.2 ⭐⭐ (20), 04.3 ⭐⭐ (20), then the self-test (up to 8 points).
 
+**Playground:** [`playground/`](playground/) is a small npm project: one dependency (`semver`), `src/bump.mjs` and files with TODO comments. From this module on you write code in the playground: `.nvmrc` (04.1), `scripts/check-todos.mjs` (04.2) and tests in `test/` (04.3). Do not change `src/bump.mjs`.
+
 You know Node.js. This module is only about what changes when the code runs on a CI runner instead of your laptop.
 
 ---

@@ -6,6 +6,8 @@
 
 **Tasks:** 08.1 ⭐⭐ (20), 08.2 ⭐⭐⭐ (35), 08.3 ⭐⭐⭐ (35), 08.4 ⭐⭐⭐ (35), then the self-test (up to 8 points).
 
+**Playground:** [`playground/`](playground/) has `CHANGELOG.md` (replace `OWNER/REPO` in its links with your repository), a `package.json` with `semver`, and empty `src/`, `scripts/` and `test/` folders. Here you write the changelog library, its tests and the bots' scripts; your bots then update `CHANGELOG.md`. It reuses your module 05 validator and module 06 push script.
+
 ---
 
 ## 1. The design

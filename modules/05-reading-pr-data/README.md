@@ -6,6 +6,8 @@
 
 **Tasks:** 05.1 ⭐⭐ (20), 05.2 ⭐⭐ (20), 05.3 ⭐⭐⭐ (35), then the self-test (up to 8 points).
 
+**Playground:** [`playground/`](playground/) has sample event payloads and PR descriptions in `fixtures/`, and empty `scripts/`, `src/` and `test/` folders for your code. All three tasks are code you write there. Module 08 reuses your 05.3 validator, so keep it.
+
 Task 05.3 is the first half of the capstone: a PR description validator. Module 08 builds on it.
 
 ---

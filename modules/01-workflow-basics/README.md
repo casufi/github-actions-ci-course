@@ -6,6 +6,8 @@
 
 **Tasks:** 01.1 ⭐ (10), 01.2 ⭐ (10), 01.3 ⭐⭐ (20), then the self-test (up to 8 points).
 
+**Playground:** [`playground/`](playground/) holds a tiny module (`sum.mjs`) with tests, a toy linter (`lint.mjs`) and `NOTES.md`. You write no code there in this module: the task 01.3 pipeline lints and tests it. Change any file in it (`NOTES.md` is there for exactly that) to trigger the pipeline, or break a test to watch it fail.
+
 ---
 
 ## 1. The mental model

@@ -6,6 +6,8 @@
 
 **Tasks:** 03.1 ⭐ (10), 03.2 ⭐⭐⭐ (35), 03.3 ⭐⭐⭐ (35), 03.4 ⭐⭐ (20), then the self-test (up to 8 points).
 
+**Playground:** [`playground/`](playground/) holds `slug.mjs` with tests. You write no code there: task 03.3 runs the tests, and the `paths:` filters of 03.1 and 03.3 point at this folder. The only file you add is `ruleset.json` (task 03.4).
+
 > From this module on, the CI hygiene check enforces three new rules on **all** your workflows, including the ones from modules 01 and 02. Your first PR here will need to update them. That is intended: in a real codebase, a new security standard applies to old code too.
 
 ---
