@@ -138,9 +138,12 @@ Install dependencies with `npm ci`, install actionlint ([below](#check-workflows
 | macOS / Linux with Homebrew | `brew install actionlint` |
 | Windows | `winget install actionlint` (or `scoop install actionlint`, `choco install actionlint`) |
 | Any, with Go | `go install github.com/rhysd/actionlint/cmd/actionlint@v1.7.12` |
-| Any, with Docker | nothing to install, see the command below |
+| Any, with Docker | nothing to install (shellcheck is included), see the command below |
 
-Also install [shellcheck](https://github.com/koalaman/shellcheck#installing) (`brew install shellcheck`, `sudo apt install shellcheck`, `winget install koalaman.shellcheck`). actionlint uses it to check `run:` scripts when it is on your `PATH`; it is preinstalled on GitHub's runners, so without it you would miss errors that CI finds.
+**shellcheck.** actionlint checks `run:` scripts by calling [shellcheck](https://github.com/koalaman/shellcheck), when it finds one:
+
+- **Docker:** the official image already contains shellcheck. Install nothing else.
+- **Any other install:** actionlint works without shellcheck, but then it silently skips the `run:` scripts. CI's runner has shellcheck preinstalled, so you would miss errors that CI finds. Install it too: `brew install shellcheck`, `sudo apt install shellcheck` or `winget install koalaman.shellcheck` ([other systems](https://github.com/koalaman/shellcheck#installing)). `actionlint` picks it up from your `PATH` automatically.
 
 **Run** it from the repository root, with no arguments:
 
