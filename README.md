@@ -173,6 +173,18 @@ upstream/main ──► course-update ──[PR 1]──► your main ──► 
 
 The temporary branches are created **directly on GitHub** by `git push`, from a commit you already have. You do not create or switch to them locally, and your working tree is not touched.
 
+**Check first whether there is an update.** Your `main` is the course as you last took it, so compare it with the template's `main`:
+
+```bash
+git fetch upstream                                  # the course template's latest state
+git fetch origin                                    # your copy's latest state
+git log --oneline origin/main..upstream/main        # course commits your copy does not have yet
+git diff --stat origin/main upstream/main           # which files they change
+git diff origin/main upstream/main -- modules/03-permissions-and-security/README.md   # one file in full
+```
+
+If `git log` prints nothing, your copy is up to date and there is nothing to do. Otherwise each `Merge pull request #N` line names the template pull request behind a change; open it on GitHub to read what changed and why. To be notified instead of checking, open the template's GitHub page and choose **Watch** → **Custom** → **Pull requests**: every course change arrives there as a pull request into `main`.
+
 **Step 1: bring the update into your `main`.**
 
 ```bash
