@@ -15,10 +15,13 @@ It is written for developers who already know git and JavaScript/TypeScript well
 
 ## Repositories and branches
 
-This repository (`casufi/github-actions-ci-course`) is the **course template**. Its default branch is `main`, it has no solutions, and nobody takes the course in it, not even its author. To take the course, make your own copy with `git clone` and `gh repo create`, as in [step 1 of Getting started](#1-make-your-own-copy). Two other GitHub buttons look like shortcuts but do not work for this course:
+This repository (`casufi/github-actions-ci-course`) is the **course template**. Its default branch is `main`, it has no solutions, and nobody takes the course in it, not even its author. Which way of copying it fits depends on what you want:
 
-- **Fork**: a fork of a public repository must stay public, and its pull requests target this repository by default.
-- **Use this template**: the new repository starts with fresh history, unrelated to this one, so later course updates cannot be brought in with a pull request.
+| You want to | Use | Why |
+| --- | --- | --- |
+| **Take the course** | `git clone` + `gh repo create` ([step 1 of Getting started](#1-make-your-own-copy)) | Your own repository, public or private, with this course's history, so later course updates arrive as a pull request. |
+| **Improve the course** (fix a typo, a check, a task) | **Fork** on GitHub | A fork's pull requests go into this repository's `main` by default, which is exactly where a fix belongs. Title the PR `[course] ...`. Do not take the course in a fork: it must stay public, and your task PRs would also target this repository. |
+| Either | ~~Use this template~~ | Not suitable: the new repository starts with fresh history, unrelated to this one, so course updates cannot be brought in with a pull request. |
 
 Your **copy** has two branches:
 
