@@ -181,12 +181,13 @@ The temporary branches are created **directly on GitHub** by `git push`, from a 
 ```bash
 git fetch upstream                                  # the course template's latest state
 git fetch origin                                    # your copy's latest state
-git log --oneline origin/main..upstream/main        # course commits your copy does not have yet
+git --no-pager log --oneline origin/main..upstream/main   # course commits your copy does not have yet
+git rev-list --count origin/main..upstream/main     # how many: 0 means up to date
 git diff --stat origin/main upstream/main           # which files they change
 git diff origin/main upstream/main -- modules/03-permissions-and-security/README.md   # one file in full
 ```
 
-If `git log` prints nothing, your copy is up to date and there is nothing to do. Otherwise each `Merge pull request #N` line names the template pull request behind a change; open it on GitHub to read what changed and why. To be notified instead of checking, open the template's GitHub page and choose **Watch** → **Custom** → **Pull requests**: every course change arrives there as a pull request into `main`.
+`--no-pager` matters: some shell setups (Oh My Zsh, for one) set `LESS=-R`, and then git's pager clears the screen when it closes, so the list flashes by and looks empty. If the count is 0, your copy is up to date and there is nothing to do. Otherwise each `Merge pull request #N` line names the template pull request behind a change; open it on GitHub to read what changed and why. To be notified instead of checking, open the template's GitHub page and choose **Watch** → **Custom** → **Pull requests**: every course change arrives there as a pull request into `main`.
 
 **In the middle of a task?** The check above only reads, so run it on any branch. Applying the update (steps 1 and 2) also works from any branch, because it happens on GitHub and does not touch your working tree. Simplest is to merge your current task PR first. If you apply the update while a task branch is open, bring it into that branch afterwards: `git fetch origin && git merge origin/results`, and push.
 
@@ -194,18 +195,19 @@ If `git log` prints nothing, your copy is up to date and there is nothing to do.
 
 ```bash
 git fetch upstream                                   # download the course template's latest main
-git push origin upstream/main:refs/heads/course-update   # create branch course-update in YOUR copy, pointing at it
+git push --force origin upstream/main:refs/heads/course-update   # create (or move) branch course-update in YOUR copy, pointing at it
 gh pr create --base main --head course-update \
   --title "[course] Course update" --body $'## Summary\n\nCourse update.\n\n## Changelog\n\n- none'   # PR 1: course-update -> main
 ```
 
-Merge PR 1 on GitHub.
+Merge PR 1 on GitHub. Do not start step 2 before that: step 2 copies your `main`, and until PR 1 is merged your `main` is still the old course, so PR 2 would fail with "No commits between results and course-sync".
 
 **Step 2: bring your updated `main` into `results`.**
 
 ```bash
 git fetch origin                                     # download your copy's main, now with the update
-git push origin origin/main:refs/heads/course-sync   # create branch course-sync in your copy, pointing at it
+git rev-list --count origin/results..origin/main     # must be more than 0, else PR 1 is not merged yet
+git push --force origin origin/main:refs/heads/course-sync   # create (or move) branch course-sync in your copy, pointing at it
 gh pr create --base results --head course-sync \
   --title "[course] Sync course updates" --body $'## Summary\n\nCourse update.\n\n## Changelog\n\n- none'   # PR 2: course-sync -> results
 ```
@@ -213,6 +215,8 @@ gh pr create --base results --head course-sync \
 Wait for course-check (a `[course]` PR skips the task checks) and merge PR 2. Then update your local branches: `git switch results && git pull`.
 
 **What changed for you.** Each course update raises the course version, which `PROGRESS.md` shows at the top. [`CHANGELOG.md`](CHANGELOG.md) lists what each version changed. Updates never take away points you have earned: a task that changes in substance is retired and replaced by a new task, and a retired task you already completed still counts (see [Changing the course](docs/changing-the-course.md)).
+
+`--force` only moves `course-update` or `course-sync`, the temporary branches, in case one was left over from an earlier attempt; it never touches `main` or `results`.
 
 Why the temporary branches? Never open a pull request with `main` itself as the head branch. If your repository has *Automatically delete head branches* turned on (Settings → General), GitHub deletes the head branch after the merge, and that would be your `main`. A temporary branch is deleted instead, which is exactly what you want.
 
