@@ -14,7 +14,7 @@ The rule that follows: **never change what was published; retire it and add some
 
 ## What you may change freely
 
-Raise the **patch** version (`1.0.0` → `1.0.1`) and add a line under it in [`course/CHANGELOG.md`](../course/CHANGELOG.md):
+Raise the **patch** version (`1.0.0` → `1.0.1`) and add a line under it in [`CHANGELOG.md`](../CHANGELOG.md):
 
 - wording of a module README, task text, hints, explanations, links;
 - a task or module title in `course.json`;
@@ -74,7 +74,7 @@ The **Course engine** workflow runs `npm run compat` on every pull request into 
 - `quizMaxScore` changed;
 - a quiz question disappeared, or its options or correct keys changed, or a retired question became active again;
 - `course.json` changed but `version` did not go up, or went down;
-- `course/CHANGELOG.md` has no `## [x.y.z]` section for the current version;
+- `CHANGELOG.md` has no `## [x.y.z]` section for the current version;
 - the registry is inconsistent: duplicate ids, `replaces` pointing at an active task, a module with fewer than 2 or more than 4 active tasks, a level that requires something retired.
 
 Run it locally before opening the PR: `npm test && npm run compat`. To compare with `main` as CI does:

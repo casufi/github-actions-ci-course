@@ -13,7 +13,7 @@ const head = loadCourse();
 const errors = validateCourse(head);
 const notes = [];
 
-const changelogFile = 'course/CHANGELOG.md';
+const changelogFile = 'CHANGELOG.md';
 const changelog = existsSync(changelogFile) ? readFileSync(changelogFile, 'utf8') : '';
 if (head.version && !changelogHasVersion(changelog, head.version)) {
   errors.push(`${changelogFile} has no "## [${head.version}]" section for the current version.`);
