@@ -1,0 +1,82 @@
+# Changing the course without breaking anyone's progress
+
+This page is for whoever maintains the course template. Learners do not need it, except to know what the version in their `PROGRESS.md` means.
+
+## Why there are rules
+
+The progress bot rebuilds every learner's `PROGRESS.md` from scratch on each run, using the **current** `course/course.json` in that learner's copy. So when a learner brings a course update into their copy, their old merged PRs are scored again against the new registry:
+
+- rename or remove task `03.2`, and every learner who merged a `[03.2]` PR loses those points;
+- change its points from 35 to 30, and they all lose 5;
+- make its check stricter, and nothing changes for them: a task check runs once, on the PR, and its result is kept in the PR's check run. Only new PRs meet the stricter check.
+
+The rule that follows: **never change what was published; retire it and add something new.** The engine CI enforces it, so it does not depend on anyone remembering.
+
+## What you may change freely
+
+Raise the **patch** version (`1.0.0` → `1.0.1`) and add a line under it in [`course/CHANGELOG.md`](../course/CHANGELOG.md):
+
+- wording of a module README, task text, hints, explanations, links;
+- a task or module title in `course.json`;
+- a fix to a task check that does not change what the task asks for;
+- engine fixes that do not change scoring.
+
+Raise the **minor** version (`1.0.0` → `1.1.0`) for:
+
+- a new task in a module that has fewer than 4 active tasks, or a new module, with ids never used before;
+- retiring a task or a module (below).
+
+## Changing a task in substance: retire and replace
+
+A task "changes in substance" when a learner who completed the old version would not pass the new one, or when its points or difficulty change. Then:
+
+1. Leave the old task in `course.json` and add `"status": "retired"` to it. Keep its id, points and difficulty as they are.
+2. Add a new task with a **new id** in the same module, for example `03.5`, with `"replaces": "03.2"`.
+3. Add `course/checks/03.5.test.mjs`. Keep `03.2.test.mjs` (old runs reference it; deleting it changes nothing for scoring, but keep the history readable).
+4. In the module README, describe `03.5` and add a one-line note that `03.2` was retired and why.
+5. If a level in `course.json` lists `03.2` under `tasks`, point it at `03.5`.
+
+```json
+{ "id": "03.2", "title": "Fix a script injection", "difficulty": "hard", "points": 35, "status": "retired" },
+{ "id": "03.5", "title": "Fix a script injection in a composite action", "difficulty": "hard", "points": 35, "replaces": "03.2" }
+```
+
+What learners then see:
+
+| Learner | In `PROGRESS.md` | course-check |
+| --- | --- | --- |
+| Merged `[03.2]` before the update | `03.5 ✅ Done as 03.2 (retired)`, with the points of 03.2. The module stays complete. | — |
+| Has not done it yet | `03.5 ⬜ To do`; `03.2` is not listed | A new `[03.2]` PR fails: "Task 03.2 is retired … Do 03.5 instead." |
+| Did both | Points counted once, from `03.5` | — |
+
+A task retired **without** a replacement keeps the points of those who completed it and shows as `Done (retired task)`; it no longer counts towards the course maximum.
+
+## Retiring a whole module
+
+Add `"status": "retired"` to the module (its tasks become retired with it) and, if a new module takes its place, `"replacedBy": "09"`. Give the new module's tasks `replaces` where a new task takes over an old one. Levels must not require a retired module.
+
+## Quiz questions
+
+When the module quizzes arrive, the same rule applies to question ids: a question that changes in substance is retired (it stays in the bank with its answer key, so old answers still score) and a new question with a new id takes its place.
+
+## What the engine CI checks
+
+The **Course engine** workflow runs `npm run compat` on every pull request into `main`. It compares `course.json` with the version on `main` and fails when:
+
+- a task or module disappeared, moved to another module, or changed points or difficulty;
+- a retired task or module became active again, or a `replaces` changed;
+- `quizMaxScore` changed;
+- `course.json` changed but `version` did not go up, or went down;
+- `course/CHANGELOG.md` has no `## [x.y.z]` section for the current version;
+- the registry is inconsistent: duplicate ids, `replaces` pointing at an active task, a module with fewer than 2 or more than 4 active tasks, a level that requires something retired.
+
+Run it locally before opening the PR: `npm test && npm run compat`. To compare with `main` as CI does:
+
+```bash
+git show origin/main:course/course.json > /tmp/base-course.json
+BASE_COURSE_FILE=/tmp/base-course.json npm run compat
+```
+
+## A deliberate breaking change
+
+If a change that alters earned points is ever truly needed, it is a decision of the course author, not a side effect. Raise the **major** version (`2.0.0`): the check then reports the breaking changes instead of failing, and the CHANGELOG entry for that version must say what changes for learners and what they should do.

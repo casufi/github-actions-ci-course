@@ -21,7 +21,7 @@ This repository (`casufi/github-actions-ci-course`) is the **course template**. 
 | You want to | Use | Why |
 | --- | --- | --- |
 | **Take the course** | `git clone` + `gh repo create` ([step 1 of Getting started](#1-make-your-own-copy)) | Your own repository, public or private, with this course's history, so later course updates arrive as a pull request. |
-| **Improve the course** (fix a typo, a check, a task) | Ask the author first, then a **Fork** | Contributions are accepted only by written agreement with the author (see [LICENSE](LICENSE)), and only collaborators can open pull requests here. Contact the author; once agreed, you get collaborator access and open a `[course] ...` PR into `main` from your fork. Do not take the course in a fork: it must stay public, and your task PRs would also target this repository. |
+| **Improve the course** (fix a typo, a check, a task) | Ask the author first, then a **Fork** | Contributions are accepted only by written agreement with the author (see [LICENSE](LICENSE)), and only collaborators can open pull requests here. Contact the author; once agreed, you get collaborator access and open a `[course] ...` PR into `main` from your fork, following [Changing the course](docs/changing-the-course.md). Do not take the course in a fork: it must stay public, and your task PRs would also target this repository. |
 | **Build your own course** based on this one | **Fork** (or clone) | Allowed for non-commercial use under [CC BY-NC 4.0](LICENSE), as long as you credit this course in the form given in [LICENSE](LICENSE). |
 | Any of these | ~~Use this template~~ | Not suitable: the new repository starts with fresh history, unrelated to this one, so course updates cannot be brought in with a pull request. |
 
@@ -210,6 +210,8 @@ gh pr create --base results --head course-sync \
 ```
 
 Wait for course-check (a `[course]` PR skips the task checks) and merge PR 2. Then update your local branches: `git switch results && git pull`.
+
+**What changed for you.** Each course update raises the course version, which `PROGRESS.md` shows at the top. [`course/CHANGELOG.md`](course/CHANGELOG.md) lists what each version changed. Updates never take away points you have earned: a task that changes in substance is retired and replaced by a new task, and a retired task you already completed still counts (see [Changing the course](docs/changing-the-course.md)).
 
 Why the temporary branches? Never open a pull request with `main` itself as the head branch. If your repository has *Automatically delete head branches* turned on (Settings → General), GitHub deletes the head branch after the merge, and that would be your `main`. A temporary branch is deleted instead, which is exactly what you want.
 
