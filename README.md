@@ -11,7 +11,7 @@ It is written for developers who already know git and JavaScript/TypeScript well
 - **You submit every task as a pull request** into the `results` branch of your copy. A workflow called **course-check** grades it: it reads your workflow files, runs tests, and, where it matters, waits for your workflow to actually run and pass.
 - **Each module has a `playground/` folder**: a small sample project (code, tests, sample data) that the module's workflows run on. In early modules you only point workflows at it; from module 04 on you also write code there. The **Playground** line at the top of each module says which. It is the only part of `modules/` you may change, so it is also a safe place to experiment: break a test to watch your workflow go red, then fix it before you submit.
 - **No solutions in this repository.** Hints are hidden in `<details>` blocks. Try first, open a hint when stuck. Your own solutions live only in your copy.
-- **A bot tracks your progress.** After every merge it rebuilds [`PROGRESS.md`](PROGRESS.md): points, level and what you need for the next level. In module 06 you take that bot apart.
+- **A bot tracks your progress.** After every merge it rebuilds [`PROGRESS.md`](PROGRESS.md): points, level and what you need for the next level. In module 06 you take that bot apart. To take a module again with a clean score, run `npm run reset -- <module>` ([Redoing a module](#redoing-a-module)).
 - **CI hygiene grows with you.** Every PR is also checked for good habits (timeouts, least-privilege permissions, locked dependencies...). Each module switches on the rules it teaches, and your older workflows must keep up.
 
 ## Repositories and branches
@@ -232,29 +232,47 @@ If you already did task 03.4, the ruleset you created there protects `results` a
 3. Run the force push.
 4. Open the ruleset again, set **Enforcement status** back to **Active**, and save. Otherwise `results` stays unprotected.
 
-This resets your **code**, not your **score**: the progress bot counts every PR ever merged into `results` on GitHub, and those PRs stay merged. For a clean score, or to let someone else take the course, make a new copy instead (step 1 of Getting started, with another repository name).
+This resets your **code**, not your **score**: the progress bot counts every PR ever merged into `results` on GitHub, and those PRs stay merged. For a clean score in the same copy, use `npm run reset -- all` instead (see [Redoing a module](#redoing-a-module)): it resets both, without a force push. To let someone else take the course, make a new copy (step 1 of Getting started, with another repository name).
 
-### Redoing one module
+### Redoing a module
 
-To redo a single module, put its files in `results` back to how the course ships them, in a `[course]` PR, then do the tasks again. Example for module 03 (use your module's number and folder name):
+To take a module again with a clean score, run from your copy (any branch; your working folder is not touched):
+
+```bash
+npm run reset -- 03            # one module
+npm run reset -- all           # the whole course
+npm run reset -- 03 --dry-run  # only show what would happen
+```
+
+The command:
+
+1. shows what you are giving up: the module's completed tasks and self-test score, the files it puts back as the course ships them, and the files you created that it deletes;
+2. lists what a reset does not touch (see below) and asks you to type the module number to confirm;
+3. creates branch `reset/03-<time>` from `origin/results` in a temporary folder, puts the module's files back, sets the module's self-test in `progress/selftests.json` to `null`, commits, pushes and opens the PR `[03.reset] Redo module 03` into `results`.
+
+course-check verifies that the PR changes only that module's files and that they now match `main`. Merge it, and `PROGRESS.md` shows the module's tasks as To do; open new task PRs (`[03.1] ...`) as usual. Each task counts from its first passing PR **after** the latest reset. Earlier attempts stay listed under "Redone modules" in `PROGRESS.md`, without points. Your level is computed from the current attempt, so it can drop until you finish the module again.
+
+<details>
+<summary>The same by hand, without the npm script</summary>
 
 ```bash
 git fetch origin
-git switch -c redo-03 origin/results
+git switch -c reset/03 origin/results
 # Files the module ships: back to the course version. Files you created: deleted.
 git restore --source=origin/main --staged --worktree -- \
   'modules/03-permissions-and-security/playground' '.github/workflows/m03-*.yml'
-git commit -m "Reset module 03"
-git push -u origin redo-03
-gh pr create --base results --title "[course] Reset module 03" --body "Start module 03 again."
+# In progress/selftests.json set "03" to null, then:
+git commit -am "[03.reset] Redo module 03"
+git push -u origin reset/03
+gh pr create --base results --title "[03.reset] Redo module 03" --body "Start module 03 again."
 ```
 
-`git restore --source=origin/main` makes the listed paths match `main`: changed files go back to the original, and files that exist only in `results` (your workflows) are deleted. Merge that PR, then open new task PRs (`[03.1] ...`) as usual. A `[course]` PR is not graded, so `course-check` passes without checking tasks.
+`git restore --source=origin/main` makes the listed paths match `main`: changed files go back to the original, and files that exist only in `results` (your workflows) are deleted. Modules 07 and 08 also create files outside `.github/workflows/`; add them to the list when you redo those modules: module 07 `.github/actions`, `.github/CODEOWNERS`, `.github/dependabot.yml`, `.github/workflows/actions.lock`, `.github/actionlint.yaml`; module 08 `.github/pull_request_template.md`. Leave out a path you never created: `git restore` stops with "pathspec did not match" and changes nothing. The PR title must use the `[03.reset]` tag; a `[course]` PR resets the files but not the score.
+
+</details>
 
 Things to know:
 
-- **Score.** Each task counts once, from its first merged PR. Redone tasks keep their points and the old PR number in PROGRESS.md; redoing neither adds nor removes points.
-- **Extra files.** Modules 07 and 08 also create files outside `.github/workflows/`. Add them to the `git restore` list when you redo those modules: module 07 `.github/actions`, `.github/CODEOWNERS`, `.github/dependabot.yml`, `.github/workflows/actions.lock`, `.github/actionlint.yaml`; module 08 `.github/pull_request_template.md`. Leave out a path you never created: `git restore` stops with "pathspec did not match" and changes nothing.
 - **Settings outside the repository** stay as they are: the ruleset from 03.4, the GitHub App and its secrets from 03.4 and 06.4, releases and tags from 08.4. Keep them, or remove them by hand if you want to set them up again. When you redo 08.4, release a new version number: the old tag still exists.
 - **Later modules build on earlier ones.** If you already finished later modules:
   - your new workflows must pass the hygiene rules of every module you have done, or the next PR of a later module fails (for example, `permissions` from 03.1 on the module 01 and 02 workflows);

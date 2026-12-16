@@ -94,7 +94,7 @@ export function computeProgress(course, completed = {}, quiz = {}) {
   };
 }
 
-export function renderProgress(course, completed = {}, quiz = {}, { updatedAt, pending = {} } = {}) {
+export function renderProgress(course, completed = {}, quiz = {}, { updatedAt, pending = {}, history = [], attempts = {} } = {}) {
   const p = computeProgress(course, completed, quiz);
   const { orphans } = taskCredit(course, completed);
   const lines = [];
@@ -144,6 +144,20 @@ export function renderProgress(course, completed = {}, quiz = {}, { updatedAt, p
     lines.push(`| ${m.id} | ${m.title} | ${Number.isInteger(s) ? `${s}/${course.quizMaxScore}` : '–'} |`);
   }
   lines.push('');
+
+  if (history.length) {
+    lines.push('## Redone modules', '');
+    lines.push('Earlier attempts no longer count; the tables above show the current attempt.', '');
+    for (const h of history) {
+      const tasks = Object.entries(h.tasks).map(([id, d]) => `${id} #${d.pr}`);
+      lines.push(
+        `- Module ${h.module}, attempt ${h.attempt}: ${tasks.length ? tasks.join(', ') : 'no tasks done'}. Reset by #${h.endedBy.pr} on ${h.endedBy.date}.`,
+      );
+    }
+    const current = Object.entries(attempts).map(([id, n]) => `module ${id}: attempt ${n}`);
+    if (current.length) lines.push('', `Now on ${current.join(', ')}.`);
+    lines.push('');
+  }
 
   lines.push('## Levels', '');
   for (const level of course.levels) lines.push(`- **${level.title}**: ${level.summary}`);
