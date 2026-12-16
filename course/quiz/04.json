@@ -1,0 +1,193 @@
+{
+  "$comment": "Quiz bank. Ids, options and correct keys are permanent: see docs/changing-the-course.md.",
+  "module": "04",
+  "pick": 8,
+  "questions": [
+    {
+      "id": "04-version-source",
+      "text": "Which are good ways to tell actions/setup-node which Node.js to install?",
+      "options": [
+        "node-version-file: .nvmrc",
+        "node-version: ${{ matrix.node }} in a matrix job",
+        "Rely on the Node.js preinstalled on ubuntu-latest",
+        "Run node --version and hope"
+      ],
+      "correct": [
+        "sha256:e2d243815ba2f0f8235709233672f00502ae40784ad062bed298821411e49fa3",
+        "sha256:7bc59d9349894e38d7dde987e3120276fcae3de375536941240dfbbb319ee62a"
+      ],
+      "explain": "Keep one source of truth in a file such as .nvmrc; in a matrix the version comes from matrix.node. The preinstalled version changes over time.",
+      "section": "#1-choosing-the-nodejs-version"
+    },
+    {
+      "id": "04-npm-ci-fails",
+      "text": "npm ci fails in CI with a lockfile mismatch. What does it most likely mean?",
+      "options": [
+        "Someone changed package.json without committing the updated package-lock.json",
+        "The npm registry is down",
+        "npm ci is not supported on GitHub-hosted runners",
+        "node_modules from the last run is corrupt"
+      ],
+      "correct": [
+        "sha256:ec25e7e92065df26aec5529cb788ccfafdd4676f8c73abe5b45735935870b2cd"
+      ],
+      "explain": "npm ci installs exactly what the lockfile says and fails when it is out of sync with package.json. That is a bug caught, not a CI problem.",
+      "section": "#2-npm-ci-not-npm-install"
+    },
+    {
+      "id": "04-npm-ci-node-modules",
+      "text": "What does npm ci do with an existing node_modules folder?",
+      "options": [
+        "Deletes it and installs from scratch",
+        "Reuses it and adds what is missing",
+        "Fails the install",
+        "Copies it into the cache"
+      ],
+      "correct": [
+        "sha256:1751e16892e4ab12552500b5d51bf3deffc16cf71a00599f1e451fca736b1d82"
+      ],
+      "explain": "npm ci always starts clean from the lockfile, so every run installs the same tree.",
+      "section": "#2-npm-ci-not-npm-install"
+    },
+    {
+      "id": "04-cache-what",
+      "text": "With `cache: npm`, what does setup-node save and restore?",
+      "options": [
+        "npm's download cache in ~/.npm",
+        "node_modules",
+        "The whole workspace",
+        "The built dist folder"
+      ],
+      "correct": [
+        "sha256:a7a5d8bcf2cec7faff7a1244d672b64e0a3b6a8f4a4a267c1376c44995e049c1"
+      ],
+      "explain": "It caches downloaded packages, keyed by the lockfile hash; npm ci still builds node_modules from them.",
+      "section": "#3-caching-dependencies"
+    },
+    {
+      "id": "04-cache-scope",
+      "text": "Which caches can a `pull_request` run restore?",
+      "options": [
+        "Caches from its own PR branch",
+        "Caches from the default branch",
+        "Caches from the PR's base branch",
+        "Caches written by another open PR"
+      ],
+      "correct": [
+        "sha256:7511b87140db4999cb1ec3c3ac36f6a7da5e93d7c0575efa55780c924fd2dcaf",
+        "sha256:75225dd571c67178de3a629ff0f073815e7fe003e84cd0e6251b5b62ad891f52",
+        "sha256:b451001a59110710379dc8878c9f6ab92b9434c84388830bda2c9b923cdef505"
+      ],
+      "explain": "A run restores caches from its own branch and the default branch, and a PR run also from its base branch. Caches of other PRs stay with them.",
+      "section": "#3-caching-dependencies"
+    },
+    {
+      "id": "04-cache-poisoning",
+      "text": "Why does the course's progress bot set `package-manager-cache: false`?",
+      "options": [
+        "Restored caches are untrusted input, and the job holds a write token",
+        "Caching is not allowed on push events",
+        "The cache would make npm ci fail",
+        "Caches cost money on public repositories"
+      ],
+      "correct": [
+        "sha256:257ee8104ae08c6ad250964b23e979606b055dc975f0f2941dfd635707aed698"
+      ],
+      "explain": "A poisoned cache could run attacker code in a job that can push. For jobs with write tokens or secrets, skip the cache.",
+      "section": "#3-caching-dependencies"
+    },
+    {
+      "id": "04-working-directory",
+      "text": "A job sets `defaults.run.working-directory: packages/app`. Which steps run inside packages/app?",
+      "options": [
+        "Every run: step",
+        "uses: steps such as actions/checkout",
+        "Only the first step",
+        "None until you cd into it"
+      ],
+      "correct": [
+        "sha256:ef48a9c18fba1680326e3b44b495552cc1675a13768a07ec83271fbe67fb73b6"
+      ],
+      "explain": "defaults.run applies only to run steps. uses steps ignore it, so give them paths from the repository root.",
+      "section": "#4-working-directories"
+    },
+    {
+      "id": "04-exit-codes",
+      "text": "A check script is called without a required argument. By convention, which exit code should it use?",
+      "options": [
+        "2",
+        "1",
+        "0",
+        "127"
+      ],
+      "correct": [
+        "sha256:199c2214c475171768db62e8a544a0a9a505e8e63a5ecaffecc59d6c7154415f"
+      ],
+      "explain": "0 means success, 1 that the checked thing is wrong, 2 a usage error: the script was called wrongly.",
+      "section": "#5-nodejs-scripts-for-ci"
+    },
+    {
+      "id": "04-script-habits",
+      "text": "Which habits make a Node.js script a good CI citizen?",
+      "options": [
+        "Use node: built-ins only, so it runs before npm ci",
+        "Set process.exitCode = 1 and let the script finish",
+        "Print ::warning file=…,line=…:: lines for problems in files",
+        "Read workflow inputs by pasting ${{ }} into the script source"
+      ],
+      "correct": [
+        "sha256:c73930429778c9fefd02e11d4a8a26c50f4a3ca8ebb64bda97b784def00fa31c",
+        "sha256:68af9333a0213a5c560108f3e5959f2f43bba7907084d4202d4e0dcac3888657",
+        "sha256:49dae5bd03b559a0bbd4f0a38e98e509145a63b1a2e0cd2e255ebab0d839e257"
+      ],
+      "explain": "Built-ins avoid an install, exitCode lets output flush, and workflow commands become annotations. Inputs come through env and process.env, never pasted into code.",
+      "section": "#5-nodejs-scripts-for-ci"
+    },
+    {
+      "id": "04-reporters",
+      "text": "You want readable output in the log and a JUnit file for a report tool from one node --test run. What do you pass?",
+      "options": [
+        "--test-reporter=spec --test-reporter-destination=stdout --test-reporter=junit --test-reporter-destination=junit.xml",
+        "--test-reporter=spec,junit",
+        "--reporter junit > junit.xml",
+        "Two separate node --test runs are required"
+      ],
+      "correct": [
+        "sha256:178d19ebf653b6e2980855238bf9676665179d3a71986460de117df1429788e5"
+      ],
+      "explain": "Several reporters can run at once; each --test-reporter gets its own --test-reporter-destination, in the same order.",
+      "section": "#6-nodetest"
+    },
+    {
+      "id": "04-artifact-on-failure",
+      "text": "Which `if:` on the upload-artifact step uploads the test report when tests fail, but not after a Cancel?",
+      "options": [
+        "${{ !cancelled() }}",
+        "success()",
+        "failure() && cancelled()",
+        "No if: the default already does it"
+      ],
+      "correct": [
+        "sha256:55bfb3c075bbed075570fc0560cc497d1222f2f15f0d35aca817fd4e1cbb4d92"
+      ],
+      "explain": "The default success() skips the upload exactly when tests fail, which is when you need the report. !cancelled() runs after failures but respects a Cancel.",
+      "section": "#7-artifacts"
+    },
+    {
+      "id": "04-services",
+      "text": "A job on the runner (no container:) uses a postgres service with `ports: ['5432:5432']`. Which statements are true?",
+      "options": [
+        "The job reaches it at localhost:5432",
+        "Without a health check, steps may start before the database is ready",
+        "The job reaches it at postgres:5432",
+        "Service containers work on Windows and macOS runners too"
+      ],
+      "correct": [
+        "sha256:8a68fdb6b186349db1ff252b8e9e1c6dc1de76c7a0eba2b3697ebfcb2621e03a",
+        "sha256:b0fd2a4723c42f62170c1b48bb4e300e48ce56061b67fa93dd91305f3e78725e"
+      ],
+      "explain": "A job on the runner uses the mapped port on localhost; only a job inside a container reaches the service by name. Services run on Linux runners only, and need a health check.",
+      "section": "#8-service-containers"
+    }
+  ]
+}

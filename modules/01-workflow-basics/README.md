@@ -4,7 +4,7 @@
 
 **You will learn:** workflows, events (`push`, `pull_request`, `pull_request_target`, `workflow_dispatch`), jobs, steps, runners, `timeout-minutes`, path filters and `concurrency`.
 
-**Tasks:** 01.1 ⭐ (10), 01.2 ⭐ (10), 01.3 ⭐⭐ (20), then the self-test (up to 8 points).
+**Tasks:** 01.1 ⭐ (10), 01.2 ⭐ (10), 01.3 ⭐⭐ (20), then an optional quiz (up to 8 bonus points).
 
 **Playground:** [`playground/`](playground/) holds a tiny module (`sum.mjs`) with tests, a toy linter (`lint.mjs`) and `NOTES.md`. You write no code there in this module: the task 01.3 pipeline lints and tests it. Change any file in it (`NOTES.md` is there for exactly that) to trigger the pipeline, or break a test to watch it fail.
 
@@ -362,9 +362,9 @@ That means the linter works. It rejects trailing spaces and files without a fina
 
 ---
 
-## Self-test
+## Practice questions
 
-Answer in your head or on paper first, then open the answer. Count your correct answers.
+Answer in your head or on paper first, then open the answer. These questions are for practice and earn no points.
 
 1. Your workflow has two jobs, `build` and `deploy`, with no `needs`. In which order do they run?
    <details><summary>Answer</summary>In parallel, on two separate machines, in no guaranteed order. Use `needs: build` on `deploy` to order them.</details>
@@ -390,6 +390,12 @@ Answer in your head or on paper first, then open the answer. Count your correct 
 8. Why is `cancel-in-progress: true` a bad idea for a workflow that runs on pushes to `main` and deploys?
    <details><summary>Answer</summary>A newer commit would kill a deploy halfway, which can leave the target broken, and some commits would never be checked. Cancel on PRs; queue or let runs finish on `main`.</details>
 
-### Record your score
+### Quiz (optional, up to 8 bonus points)
 
-On a new branch from `results`, set your score for `"01"` in [`progress/selftests.json`](../../progress/selftests.json) and open a PR titled `[01.quiz] Self-test`. It may change only that file. Merge it once course-check is green.
+The practice questions above earn no points. For points, take the module quiz: 8 questions from a bank of 12, different from the ones above, each with one or more correct answers.
+
+```bash
+npm run quiz -- 01
+```
+
+At the end it shows your score with explanations and offers to open the PR `[01.quiz] Quiz` into `results`, which may change only `progress/quiz/01.json`. Merge it once course-check is green. Retake it as often as you like; the best attempt counts.

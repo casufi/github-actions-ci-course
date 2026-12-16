@@ -2,7 +2,7 @@
 // Pure functions only, like progress.mjs. Used by course-check, the progress bot and
 // `npm run reset` (course/scripts/reset.mjs).
 import { activeModules, allTasks, findModule } from './course.mjs';
-import { QUIZ_FILE } from './integrity.mjs';
+import { SELFTESTS_FILE } from './integrity.mjs';
 
 // "03" -> ["03"], "all" -> every active module.
 export function resetModules(course, target) {
@@ -38,7 +38,7 @@ export function planReset(course, modules, mainFiles, resultsFiles) {
 // course-check: a reset PR may only change the modules' files and the self-test file...
 export function checkResetFiles(course, modules, changedFiles) {
   return changedFiles
-    .filter((f) => f !== QUIZ_FILE && !inAnyScope(course, modules, f))
+    .filter((f) => f !== SELFTESTS_FILE && !inAnyScope(course, modules, f))
     .map((f) => `${f}: a reset PR may only change the files of module ${modules.join(', ')}`);
 }
 
@@ -50,17 +50,19 @@ export function checkResetResult(course, modules, mainFiles, headFiles, quiz) {
     ...remove.map((f) => `${f}: does not exist in main, delete it`),
   ];
   for (const id of modules) {
-    if (quiz && Number.isInteger(quiz[id])) problems.push(`${QUIZ_FILE}: set module ${id} to null`);
+    if (quiz && Number.isInteger(quiz[id])) problems.push(`${SELFTESTS_FILE}: set module ${id} to null`);
   }
   return problems;
 }
 
 // The progress bot replays merged PRs in merge order through this ledger.
 //   complete(task, info): the first passing PR of a task in the current attempt counts;
-//   reset(modules, info): those modules' tasks go back to To do, and the attempt ends.
+//   quiz(module, score, info): the best quiz score of the current attempt counts;
+//   reset(modules, info): those modules' tasks and quiz go back to To do; the attempt ends.
 export function createLedger(course) {
   const completed = {};
   const pending = {};
+  const quizzes = {}; // module -> { score, pr, date }: best quiz of the current attempt
   const attempts = {}; // module -> number of the current attempt (1 when never reset)
   const history = []; // finished attempts, oldest first
   const moduleOf = Object.fromEntries(allTasks(course).map((t) => [t.id, t.module]));
@@ -68,6 +70,7 @@ export function createLedger(course) {
   return {
     completed,
     pending,
+    quizzes,
     attempts,
     history,
     isDone: (task) => Boolean(completed[task]),
@@ -77,6 +80,9 @@ export function createLedger(course) {
     },
     pend(task, info) {
       pending[task] = info;
+    },
+    quiz(module, score, info) {
+      if (!quizzes[module] || score > quizzes[module].score) quizzes[module] = { score, ...info };
     },
     reset(modules, info) {
       for (const id of modules) {
@@ -88,7 +94,8 @@ export function createLedger(course) {
         }
         for (const task of Object.keys(pending)) if (moduleOf[task] === id) delete pending[task];
         const attempt = attempts[id] ?? 1;
-        history.push({ module: id, attempt, tasks, endedBy: info });
+        history.push({ module: id, attempt, tasks, quiz: quizzes[id]?.score ?? null, endedBy: info });
+        delete quizzes[id];
         attempts[id] = attempt + 1;
       }
     },

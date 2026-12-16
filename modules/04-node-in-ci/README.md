@@ -4,7 +4,7 @@
 
 **You will learn:** `actions/setup-node`, `.nvmrc`, `npm ci` and lockfiles, dependency caching and its security, Node.js scripts for CI (ESM, `node:fs`, `process.env`, `process.argv`, exit codes), `node:test` with reporters and coverage thresholds, and artifacts.
 
-**Tasks:** 04.1 ⭐ (10), 04.2 ⭐⭐ (20), 04.3 ⭐⭐ (20), then the self-test (up to 8 points).
+**Tasks:** 04.1 ⭐ (10), 04.2 ⭐⭐ (20), 04.3 ⭐⭐ (20), then an optional quiz (up to 8 bonus points).
 
 **Playground:** [`playground/`](playground/) is a small npm project: one dependency (`semver`), `src/bump.mjs` and files with TODO comments. From this module on you write code in the playground: `.nvmrc` (04.1), `scripts/check-todos.mjs` (04.2) and tests in `test/` (04.3). Do not change `src/bump.mjs`.
 
@@ -290,7 +290,7 @@ Every branch of `bump` (major, minor, patch with and without prerelease, unknown
 
 ---
 
-## Self-test
+## Practice questions
 
 1. Why should CI use `npm ci` rather than `npm install`?
    <details><summary>Answer</summary>`npm ci` installs exactly what the lockfile says and fails if `package.json` and the lockfile disagree, so CI tests what was committed. `npm install` may resolve different versions and rewrite the lockfile.</details>
@@ -316,6 +316,12 @@ Every branch of `bump` (major, minor, patch with and without prerelease, unknown
 8. 100% line coverage, yet a bug slipped through. How is that possible?
    <details><summary>Answer</summary>Coverage shows that lines ran, not that assertions checked their results. A test can execute every line and assert nothing useful. Mutation-style checks (as in 04.3) measure whether tests notice changes.</details>
 
-### Record your score
+### Quiz (optional, up to 8 bonus points)
 
-Set `"04"` in [`progress/selftests.json`](../../progress/selftests.json) and open a PR titled `[04.quiz] Self-test`.
+The practice questions above earn no points. For points, take the module quiz: 8 questions from a bank of 12, different from the ones above, each with one or more correct answers.
+
+```bash
+npm run quiz -- 04
+```
+
+At the end it shows your score with explanations and offers to open the PR `[04.quiz] Quiz` into `results`, which may change only `progress/quiz/04.json`. Merge it once course-check is green. Retake it as often as you like; the best attempt counts.

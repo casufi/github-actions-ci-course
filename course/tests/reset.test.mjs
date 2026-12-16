@@ -58,11 +58,26 @@ test('the ledger: a reset sends the module back to To do and the next PR counts 
   assert.ok(!l.isDone('03.1'));
   assert.ok(l.isDone('04.1'));
   assert.deepEqual(l.pending, {});
-  assert.deepEqual(l.history, [{ module: '03', attempt: 1, tasks: { '03.1': { pr: 14, date: '2026-12-20' } }, endedBy: { pr: 20, date: '2026-12-21' } }]);
+  assert.deepEqual(l.history, [
+    { module: '03', attempt: 1, tasks: { '03.1': { pr: 14, date: '2026-12-20' } }, quiz: null, endedBy: { pr: 20, date: '2026-12-21' } },
+  ]);
   l.complete('03.1', { pr: 41, date: '2026-12-22' });
   assert.equal(l.completed['03.1'].pr, 41);
   l.reset(['03'], { pr: 50, date: '2026-12-23' });
   assert.equal(l.attempts['03'], 3);
+});
+
+test('the ledger keeps the best quiz of the current attempt; a reset clears it', () => {
+  const l = createLedger(course);
+  l.quiz('03', 5, { pr: 30, date: '2026-12-20' });
+  l.quiz('03', 7, { pr: 31, date: '2026-12-20' });
+  l.quiz('03', 6, { pr: 32, date: '2026-12-20' });
+  assert.deepEqual(l.quizzes['03'], { score: 7, pr: 31, date: '2026-12-20' });
+  l.reset(['03'], { pr: 40, date: '2026-12-21' });
+  assert.equal(l.quizzes['03'], undefined);
+  assert.equal(l.history[0].quiz, 7);
+  l.quiz('03', 4, { pr: 41, date: '2026-12-22' });
+  assert.equal(l.quizzes['03'].score, 4);
 });
 
 test('PROGRESS.md lists earlier attempts under Redone modules', () => {

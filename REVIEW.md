@@ -8,7 +8,7 @@ The automatic grade comes from the **course-check** workflow. Your review is adv
 
 1. Read the PR title. Its tag says what it is:
    - `[NN.N]` is a task, for example `[03.2]`. Read the task `NN.N` in `modules/NN-*/README.md`: its requirements, its hints and the theory sections it links to.
-   - `[NN.quiz]` is a self-test score. Do not review the answers. Check only that the PR changes `progress/selftests.json` and nothing else.
+   - `[NN.quiz]` is a quiz submission. Do not review or reveal the answers. Check only that the PR changes `progress/quiz/NN.json` and nothing else; course-check computes the score.
    - `[course]` is a course update. Say that it is not a task and stop.
    - `[deps]` is a dependency update. Check that it only bumps versions and that the lockfile changed with it.
 2. Read the course-check result on the PR if you can see it. Do not repeat what it already reports. Explain a failure only if the learner seems stuck on it.

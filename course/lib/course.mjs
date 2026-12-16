@@ -36,7 +36,7 @@ export function findModule(course, id) {
 
 // A PR title must start with a tag in square brackets:
 //   [01.2] Add a manual workflow   -> a task
-//   [01.quiz] Self-test            -> a self-test score
+//   [01.quiz] Quiz                 -> quiz answers, scored by course-check (optional bonus)
 //   [03.reset] Redo module 03      -> start module 03 again (its tasks go back to To do)
 //   [all.reset] Start over         -> the same for every module
 //   [course] Sync course updates   -> course maintenance, not graded
@@ -100,7 +100,7 @@ export function replacementOf(course, task) {
 
 // Why a PR for a retired task or module is refused, in words for the learner.
 export function retiredReason(parsed) {
-  const what = parsed.kind === 'quiz' ? `The module ${parsed.module} self-test` : `Task ${parsed.task}`;
+  const what = parsed.kind === 'quiz' ? `The module ${parsed.module} quiz` : `Task ${parsed.task}`;
   const instead = parsed.replacedBy ? ` Do ${parsed.replacedBy} instead.` : '';
   return `${what} is retired: the course no longer accepts new PRs for it. If you already completed it, you keep its points.${instead}`;
 }

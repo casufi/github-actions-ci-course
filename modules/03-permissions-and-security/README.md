@@ -4,7 +4,7 @@
 
 **You will learn:** the `GITHUB_TOKEN` and `permissions`, script injection, why `pull_request_target` is dangerous and what to use instead, artifacts as untrusted input, and protecting a branch with a ruleset.
 
-**Tasks:** 03.1 ⭐ (10), 03.2 ⭐⭐⭐ (35), 03.3 ⭐⭐⭐ (35), 03.4 ⭐⭐ (20), then the self-test (up to 8 points).
+**Tasks:** 03.1 ⭐ (10), 03.2 ⭐⭐⭐ (35), 03.3 ⭐⭐⭐ (35), 03.4 ⭐⭐ (20), then an optional quiz (up to 8 bonus points).
 
 **Playground:** [`playground/`](playground/) holds `slug.mjs` with tests. You write no code there: task 03.3 runs the tests, and the `paths:` filters of 03.1 and 03.3 point at this folder. The only file you add is `ruleset.json` (task 03.4).
 
@@ -333,7 +333,7 @@ Open the latest **Course progress** run. If the push was rejected, the App is no
 
 ---
 
-## Self-test
+## Practice questions
 
 1. A workflow sets `permissions: { pull-requests: write }` at the top level. Can its jobs check out the repository?
    <details><summary>Answer</summary>Every scope it does not list becomes `none`, including `contents`, so the token cannot read the code. Add `contents: read`, ideally on the job that checks out.</details>
@@ -359,6 +359,12 @@ Open the latest **Course progress** run. If the push was rejected, the App is no
 8. After adding a ruleset that requires PRs, why might your bot need a GitHub App instead of `GITHUB_TOKEN`?
    <details><summary>Answer</summary>Direct pushes are now blocked for everyone not on the bypass list. A GitHub App can be added to the bypass list; the built-in `GITHUB_TOKEN` cannot.</details>
 
-### Record your score
+### Quiz (optional, up to 8 bonus points)
 
-Set `"03"` in [`progress/selftests.json`](../../progress/selftests.json) and open a PR titled `[03.quiz] Self-test`.
+The practice questions above earn no points. For points, take the module quiz: 8 questions from a bank of 12, different from the ones above, each with one or more correct answers.
+
+```bash
+npm run quiz -- 03
+```
+
+At the end it shows your score with explanations and offers to open the PR `[03.quiz] Quiz` into `results`, which may change only `progress/quiz/03.json`. Merge it once course-check is green. Retake it as often as you like; the best attempt counts.

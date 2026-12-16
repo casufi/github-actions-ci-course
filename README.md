@@ -6,7 +6,7 @@ It is written for developers who already know git and JavaScript/TypeScript well
 
 ## How the course works
 
-- **Eight modules** in [`modules/`](modules/). Each has theory with links to the exact section of the official docs, 2 to 4 practical tasks and a self-test.
+- **Eight modules** in [`modules/`](modules/). Each has theory with links to the exact section of the official docs, 2 to 4 practical tasks, practice questions and an optional quiz for bonus points (`npm run quiz -- <module>`).
 - **You take the course in your own copy** of this repository (see [Getting started](#getting-started)). This repository is the course template: it stays clean and is never used for solving tasks.
 - **You submit every task as a pull request** into the `results` branch of your copy. A workflow called **course-check** grades it: it reads your workflow files, runs tests, and, where it matters, waits for your workflow to actually run and pass.
 - **Each module has a `playground/` folder**: a small sample project (code, tests, sample data) that the module's workflows run on. In early modules you only point workflows at it; from module 04 on you also write code there. The **Playground** line at the top of each module says which. It is the only part of `modules/` you may change, so it is also a safe place to experiment: break a test to watch your workflow go red, then fix it before you submit.
@@ -246,11 +246,11 @@ npm run reset -- 03 --dry-run  # only show what would happen
 
 The command:
 
-1. shows what you are giving up: the module's completed tasks and self-test score, the files it puts back as the course ships them, and the files you created that it deletes;
+1. shows what you are giving up: the module's completed tasks and quiz score, the files it puts back as the course ships them, and the files you created that it deletes;
 2. lists what a reset does not touch (see below) and asks you to type the module number to confirm;
-3. creates branch `reset/03-<time>` from `origin/results` in a temporary folder, puts the module's files back, sets the module's self-test in `progress/selftests.json` to `null`, commits, pushes and opens the PR `[03.reset] Redo module 03` into `results`.
+3. creates branch `reset/03-<time>` from `origin/results` in a temporary folder, puts the module's files back, clears the module's old self-assessed score in `progress/selftests.json` if there is one, commits, pushes and opens the PR `[03.reset] Redo module 03` into `results`.
 
-course-check verifies that the PR changes only that module's files and that they now match `main`. Merge it, and `PROGRESS.md` shows the module's tasks as To do; open new task PRs (`[03.1] ...`) as usual. Each task counts from its first passing PR **after** the latest reset. Earlier attempts stay listed under "Redone modules" in `PROGRESS.md`, without points. Your level is computed from the current attempt, so it can drop until you finish the module again.
+course-check verifies that the PR changes only that module's files and that they now match `main`. Merge it, and `PROGRESS.md` shows the module's tasks as To do; open new task PRs (`[03.1] ...`) as usual. Each task, and the quiz, counts from its first passing PR **after** the latest reset. Earlier attempts stay listed under "Redone modules" in `PROGRESS.md`, without points. Your level is computed from the current attempt, so it can drop until you finish the module again.
 
 <details>
 <summary>The same by hand, without the npm script</summary>
@@ -292,7 +292,7 @@ Things to know:
 | 07 | [Organizing CI at scale](modules/07-organizing-ci/README.md) | 3 | 60 |
 | 08 | [Capstone: a changelog system](modules/08-capstone-changelog/README.md) | 4 | 125 |
 
-Each self-test is worth up to 8 points: 625 points for tasks plus 64 for self-tests.
+Tasks are worth 625 points. Each module's quiz adds up to 8 bonus points, 64 in all.
 
 ## Optional: an AI mentor
 
@@ -300,14 +300,16 @@ course-check grades your work. If you also want mentor-style feedback on your PR
 
 ## Points and levels
 
-Tasks are worth ⭐ Easy 10, ⭐⭐ Medium 20 or ⭐⭐⭐ Hard 35 points. A self-test gives 1 point per correct answer.
+Tasks are worth ⭐ Easy 10, ⭐⭐ Medium 20 or ⭐⭐⭐ Hard 35 points. Levels are reached with tasks alone.
+
+The quizzes are optional bonus points. `npm run quiz -- 03` asks 8 questions picked at random from the module's bank of 12. Each question can have one or more correct answers: every correct option you pick is +1, every wrong one −1, and a question never goes below 0. The module's score is that total scaled to 8. Your answers go into `progress/quiz/03.json` in a `[03.quiz] Quiz` PR; course-check and the progress bot compute the score from them, and your best attempt counts. You can retake a quiz as often as you like, and `--practice` lets you try without submitting. The practice questions at the end of each module are for you alone and earn no points. The answer keys in `course/quiz/` are hashed only to keep them out of sight: looking them up is possible, and pointless.
 
 | Level | Requirements | What it shows |
 | --- | --- | --- |
 | Beginner | You started. | |
-| Junior | Modules 01–02 done, 80+ points, each of their self-tests 5/8+ | You write workflows for the right events, control when jobs run and pass data between jobs. |
-| Middle | Modules 01–05 done, 280+ points, tasks 03.2, 03.3 and 05.3, self-tests 5/8+ | You set token permissions on purpose, spot injection and pwn-request risks, and write tested Node.js scripts that read PR data. |
-| Strong Middle | All modules done, 560+ points, every Hard task, self-tests 6/8+ | You build PR checks, tested parsers, loop-safe commit bots and release automation on your own. |
+| Junior | Modules 01–02 done, 80+ points | You write workflows for the right events, control when jobs run and pass data between jobs. |
+| Middle | Modules 01–05 done, 280+ points, tasks 03.2, 03.3 and 05.3 | You set token permissions on purpose, spot injection and pwn-request risks, and write tested Node.js scripts that read PR data. |
+| Strong Middle | All modules done, 560+ points, every Hard task | You build PR checks, tested parsers, loop-safe commit bots and release automation on your own. |
 
 These levels are this course's own scale, set by the author, not a market grade. There is no standard Junior/Middle scale for GitHub Actions, and companies define these titles differently. For an external reference, see the skills measured by GitHub's [GitHub Actions certification (GH-200)](https://learn.microsoft.com/credentials/certifications/resources/study-guides/gh-200). The course covers most of its workflow, troubleshooting and security skills, but not these:
 

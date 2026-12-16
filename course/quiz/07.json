@@ -1,0 +1,206 @@
+{
+  "$comment": "Quiz bank. Ids, options and correct keys are permanent: see docs/changing-the-course.md.",
+  "module": "07",
+  "pick": 8,
+  "questions": [
+    {
+      "id": "07-composite-where",
+      "text": "Where does a composite action run?",
+      "options": [
+        "On the caller's runner, inside the caller's job",
+        "On its own runner, as a separate job",
+        "In a container started by GitHub for the action",
+        "On whichever runner the action's runs-on names"
+      ],
+      "correct": [
+        "sha256:dbf0073a5c781d0ebf8cbac0853e263c17c0ef15362ca75332b5f6df3ceb17bb"
+      ],
+      "explain": "A composite action is a list of steps that run in the job that uses it; it cannot choose a runner.",
+      "section": "#1-the-problem-copy-paste-ci"
+    },
+    {
+      "id": "07-reusable-only",
+      "text": "Which of these can a reusable workflow set, but a composite action cannot?",
+      "options": [
+        "runs-on",
+        "permissions",
+        "environment",
+        "A strategy matrix",
+        "Inputs"
+      ],
+      "correct": [
+        "sha256:abb9b248c2d42c35ecb9fce8fc23a5e8f829782be840972436049b9bc9063f5d",
+        "sha256:a3636a9f1aa9b53d54661a9952b6495b1c557e48424c2e554ac21ac33dfc6dee",
+        "sha256:b1ad858d9ed5fdeec1f5eca727092c0d350d1ddd234713ef65740f12bd2035c3",
+        "sha256:17665d1c38f564d07320970266fce35bf532dc7ded89cd2e98a3febb1c0bb38b"
+      ],
+      "explain": "A reusable workflow defines whole jobs, so it controls runners, permissions, environments and matrices. Both kinds take inputs.",
+      "section": "#1-the-problem-copy-paste-ci"
+    },
+    {
+      "id": "07-composite-shell",
+      "text": "A composite action's step is `- run: npm ci` with nothing else. What happens?",
+      "options": [
+        "The action is invalid: run steps in a composite action need an explicit shell",
+        "It runs with bash, the default shell on Linux",
+        "It runs with the caller job's defaults.run.shell",
+        "It runs with sh"
+      ],
+      "correct": [
+        "sha256:840448e59bb09355374b2082e38fe8af31e064b0e44a8c34f1c6b3a2a49f57b4"
+      ],
+      "explain": "In composite actions there is no default shell; every run step must set shell.",
+      "section": "#2-composite-actions"
+    },
+    {
+      "id": "07-composite-inputs",
+      "text": "Which statements about composite action inputs are true?",
+      "options": [
+        "Inputs are always strings",
+        "They should reach a run script through env, not ${{ inputs.x }} inside run",
+        "Using ${{ inputs.x }} in working-directory or with: is fine",
+        "Inputs can be declared as type: boolean",
+        "Inputs from the caller are trusted, because the caller is your own workflow"
+      ],
+      "correct": [
+        "sha256:e69e5491908f2ac78f2cb50232e026b2207214677b5c5ed4cc731a13e8ce7791",
+        "sha256:7deb7b3b4ada8941381f93233f9fa2e376be7b63aaa2ca777991b0c548526c39",
+        "sha256:4593f0e56273569f283489fe449efbb21d6c5c0628a3125a92403fdac733e029"
+      ],
+      "explain": "Composite inputs have no types and are as untrusted as their source, so they go into scripts via env. Keys that are not scripts are safe.",
+      "section": "#2-composite-actions"
+    },
+    {
+      "id": "07-local-ref",
+      "text": "Which statements about `uses: ./.github/actions/x` are true?",
+      "options": [
+        "It fails unless the workspace contains that path, usually after actions/checkout",
+        "It runs whatever the workspace holds at that moment, which an earlier step could have changed",
+        "The lockfile tool can follow it like a $/ action",
+        "It can take an @ref suffix"
+      ],
+      "correct": [
+        "sha256:02f19cf97d2a14616e1319f20022d493a278ae04817cf2f4745c9b2a5616c6ce",
+        "sha256:a6e3e1f2fd9825ffbd2916101633cf864bce5614ff1f0196780790e1cd28cd48"
+      ],
+      "explain": "./ resolves in the workspace. $/ resolves to the running commit, needs no checkout and is the one the lockfile tooling follows.",
+      "section": "#3--versus-"
+    },
+    {
+      "id": "07-lock-delete",
+      "text": "You delete an onboarded workflow from this course repository. What else should you do?",
+      "options": [
+        "Run gh actions-lock again and check that the workflow's entry left actions.lock",
+        "Remove the file from the --verify file list in m07-lock.yml",
+        "Nothing: the runner ignores lockfile entries for missing files",
+        "Delete actions.lock and onboard every workflow in .github/workflows/ again"
+      ],
+      "correct": [
+        "sha256:24e8f877f6c6e77eebf1d012bfc0a78fb8ac7484857ffb992d8be57cd1533d51",
+        "sha256:9ce60120c9fcdd04d04f43e04d20306d1bdbeaf8c646a6d595264423380c2bec"
+      ],
+      "explain": "A stale entry or a verify argument that names a missing file makes the lock check fail. A full-directory run would also rewrite the course's own workflows.",
+      "section": "#6-workflow-dependency-lockfiles"
+    },
+    {
+      "id": "07-lock-narrow",
+      "text": "After `gh actions-lock .github/workflows/m*.yml`, a line that said `actions/checkout@v7` now says `actions/checkout@v7.0.1`. Why?",
+      "options": [
+        "The tool narrows references to the exact release it locked; review the diff",
+        "Dependabot ran in the background",
+        "The runner rewrote the file at the last run",
+        "It is a bug: the tool never edits workflow files"
+      ],
+      "correct": [
+        "sha256:c043f3cbfff71fb5bbee608338f70b5b42bddd267698ca41a361e8014ce54755"
+      ],
+      "explain": "Narrowing makes the workflow file say which version is locked. It is part of onboarding, which is why you review the diff.",
+      "section": "#6-workflow-dependency-lockfiles"
+    },
+    {
+      "id": "07-calling-job",
+      "text": "Which keys can a job that calls a reusable workflow (jobs.<id>.uses) have?",
+      "options": [
+        "with",
+        "secrets",
+        "needs",
+        "permissions",
+        "steps",
+        "runs-on"
+      ],
+      "correct": [
+        "sha256:fddee88c0e1b43faaab5d55a4430e4570d09c440506c72d911c90df2fd16f920",
+        "sha256:53b58501d287570383362776a5061fdb84ea10207153479f9cb61701df06e9ea",
+        "sha256:6cda44321e913598b2bb411fe3ac04a08dfa2138b2de0bc42d5005c746f36692",
+        "sha256:6813efc30e2d0f91b94f7ae252074c13779e95e6932f725892f4d33768b8e813"
+      ],
+      "explain": "A calling job passes inputs and secrets, can depend on other jobs and sets the permissions ceiling. Steps and runners belong to the called workflow's jobs.",
+      "section": "#4-reusable-workflows"
+    },
+    {
+      "id": "07-output-chain",
+      "text": "A caller reads `needs.api.outputs.passed` from a reusable workflow. Which declarations must exist for that value to arrive?",
+      "options": [
+        "A step output in the called job",
+        "A job output (jobs.<id>.outputs) in the called workflow",
+        "An output under on.workflow_call.outputs",
+        "An output under the caller's jobs.api.outputs"
+      ],
+      "correct": [
+        "sha256:246a639a14d6133099731318ece1c6705406a6e28e0b6500db0a2731679a5a5a",
+        "sha256:04a2e5bfbc1cf06864ce10f1fa207611e9e39481afcc5936b91703593a25d962",
+        "sha256:79dfc4b3caf7894372c15d0ed906f804e221feb273aa1ce05195593c441202ef"
+      ],
+      "explain": "The value travels step output → job output → workflow_call output → needs.<job>.outputs. The calling job declares nothing itself.",
+      "section": "#4-reusable-workflows"
+    },
+    {
+      "id": "07-matrix-output",
+      "text": "A matrix job with three entries calls a reusable workflow that sets an output. What does the next job see in that output?",
+      "options": [
+        "The value from whichever matrix run finished last",
+        "A JSON array of all three values",
+        "The value from the first matrix entry",
+        "Nothing: matrix jobs cannot call reusable workflows"
+      ],
+      "correct": [
+        "sha256:c6cca8e6a1c121c6b8fad93afec48c622b348d1bb67d73759aa0af062ce1d0be"
+      ],
+      "explain": "Matrix runs overwrite each other's outputs. Use separate jobs when you need each value.",
+      "section": "#4-reusable-workflows"
+    },
+    {
+      "id": "07-skipped-required",
+      "text": "In a monorepo workflow, the job `api` has `if: needs.changes.outputs.api == 'true'` and a ruleset requires the `api` check. A PR changes only docs. What happens?",
+      "options": [
+        "api is skipped and reports success, so the PR can merge",
+        "api never reports, so the PR waits forever",
+        "api fails, so the PR is blocked",
+        "The whole workflow is skipped"
+      ],
+      "correct": [
+        "sha256:e41183631dee02d7773a2f1617fa51ac1204a070c4cce191efffe4cb77d2bd8d"
+      ],
+      "explain": "A job skipped by if: reports success. A workflow skipped by paths: never reports at all, which is why the changes-job pattern exists.",
+      "section": "#monorepos-and-required-status-checks"
+    },
+    {
+      "id": "07-dependabot",
+      "text": "Which statements about Dependabot for GitHub Actions are true?",
+      "options": [
+        "For onboarded workflows it updates the lockfile in the same PR",
+        "groups can bundle all action updates into one PR",
+        "Its PRs run with a read-only GITHUB_TOKEN and without repository secrets",
+        "commit-message.prefix changes only the commit message, never the PR title",
+        "cooldown is 0 days unless you set it"
+      ],
+      "correct": [
+        "sha256:c7726686f0ae7cf3c7a8b88ee5ab0e6577dfc248a5cb961774328053487dfd2e",
+        "sha256:ff54c608c521732b19a043b6bc155cd0cfc4dbf46346ea64bf863630bbc6a4b1",
+        "sha256:6ddf474a450c4a6e3a6f5de58daa74365be35e757a006331a65010b7247ecaaa"
+      ],
+      "explain": "The prefix also starts the PR title, and Dependabot applies a 3-day cooldown by default.",
+      "section": "#7-dependabot-for-actions"
+    }
+  ]
+}

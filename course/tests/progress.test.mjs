@@ -20,16 +20,16 @@ test('a fresh learner is a Beginner and sees Junior requirements', () => {
   assert.ok(p.next.items.every((i) => !i.met));
 });
 
-test('modules 1-2 plus passing self-tests make a Junior', () => {
+test('modules 1-2 make a Junior; quiz scores are bonus points', () => {
   const p = computeProgress(course, done(moduleTasks('01', '02')), { '01': 6, '02': 5 });
   assert.equal(p.points, 90 + 11);
   assert.equal(p.current.id, 'junior');
   assert.equal(p.next.level.id, 'middle');
 });
 
-test('a weak self-test blocks the level', () => {
-  const p = computeProgress(course, done(moduleTasks('01', '02')), { '01': 8, '02': 4 });
-  assert.equal(p.current.id, 'beginner');
+test('no level needs a quiz: every level is reachable by tasks alone', () => {
+  assert.equal(computeProgress(course, done(moduleTasks('01', '02'))).current.id, 'junior');
+  assert.equal(computeProgress(course, done(allTasks(course).map((t) => t.id))).current.id, 'strong-middle');
 });
 
 test('everything done is Strong Middle with no next level', () => {
@@ -45,6 +45,7 @@ test('renderProgress lists every task and the next level', () => {
   assert.match(md, /\| 08\.4 \|.*⬜ To do/);
   assert.match(md, /## Next level: Junior/);
   assert.match(md, /\*\*Points:\*\* 10 /);
+  assert.match(md, /## Quizzes/);
 });
 
 test('renderProgress shows tasks waiting for post-merge proof', () => {

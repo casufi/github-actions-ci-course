@@ -4,7 +4,7 @@
 
 **You will learn:** composite actions, reusable workflows (and when to use which), the `$/` self-repository reference, workflow dependency lockfiles, Dependabot for actions, and CODEOWNERS.
 
-**Tasks:** 07.1 ⭐⭐ (20), 07.2 ⭐⭐ (20), 07.3 ⭐⭐ (20), then the self-test (up to 8 points).
+**Tasks:** 07.1 ⭐⭐ (20), 07.2 ⭐⭐ (20), 07.3 ⭐⭐ (20), then an optional quiz (up to 8 bonus points).
 
 **Playground:** [`playground/`](playground/) has two small npm packages, `packages/versions` and `packages/tags`, each with its own lockfile and tests. You write no package code: your workflows build and test them.
 
@@ -327,7 +327,7 @@ The verify action splits `args` on whitespace and newlines. A step can collect t
 
 ---
 
-## Self-test
+## Practice questions
 
 1. When is a composite action the better choice than a reusable workflow, and when the other way round?
    <details><summary>Answer</summary>Composite: a sequence of steps that runs inside the caller's job, such as tool setup. Reusable workflow: whole jobs with their own runner, permissions, environments or matrix, such as a standard test or deploy pipeline.</details>
@@ -353,6 +353,12 @@ The verify action splits `args` on whitespace and newlines. A step can collect t
 8. What makes a CODEOWNERS line invalid?
    <details><summary>Answer</summary>For example an owner that does not exist or has no write access to the repository, or bad syntax. GitHub shows the errors in the UI and through the CODEOWNERS errors API.</details>
 
-### Record your score
+### Quiz (optional, up to 8 bonus points)
 
-Set `"07"` in [`progress/selftests.json`](../../progress/selftests.json) and open a PR titled `[07.quiz] Self-test`.
+The practice questions above earn no points. For points, take the module quiz: 8 questions from a bank of 12, different from the ones above, each with one or more correct answers.
+
+```bash
+npm run quiz -- 07
+```
+
+At the end it shows your score with explanations and offers to open the PR `[07.quiz] Quiz` into `results`, which may change only `progress/quiz/07.json`. Merge it once course-check is green. Retake it as often as you like; the best attempt counts.
