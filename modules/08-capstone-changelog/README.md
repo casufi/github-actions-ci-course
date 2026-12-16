@@ -1,6 +1,6 @@
 # Module 08: Capstone, a changelog system
 
-**Goal:** put everything together into a system a real team could use. Every PR describes its user-visible changes; after the merge, a bot adds them to the `Unreleased` section of `CHANGELOG.md`; a release moves `Unreleased` into a dated version, tags it and publishes a GitHub release.
+**Goal:** put everything together into a system a real team could use. Every PR describes its user-visible changes; after the merge, a bot adds them to the `Unreleased` section of the playground's `CHANGELOG.md`; a release moves `Unreleased` into a dated version, tags it and publishes a GitHub release.
 
 **You will use:** the PR description validator (05.3), bots that push to a protected branch (06), push retries (06.3), App tokens (06), composite actions and lockfiles (07), and everything about permissions and untrusted input (03).
 

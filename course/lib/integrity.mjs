@@ -5,7 +5,7 @@ const PROTECTED = [
   { test: (f) => f.startsWith('course/'), why: 'the course engine' },
   { test: (f) => /^\.github\/workflows\/course-[^/]+$/.test(f), why: 'a course workflow' },
   { test: (f) => f.startsWith('progress/'), why: 'progress data (only a [NN.quiz] PR may add its progress/quiz/NN.json)' },
-  { test: (f) => ['PROGRESS.md', 'LICENSE', 'README.md', 'package.json', 'package-lock.json', '.nvmrc'].includes(f), why: 'a course file' },
+  { test: (f) => ['PROGRESS.md', 'CHANGELOG.md', 'LICENSE', 'README.md', 'package.json', 'package-lock.json', '.nvmrc'].includes(f), why: 'a course file' },
   { test: (f) => ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'REVIEW.md'].includes(f) || f.startsWith('docs/'), why: 'the course guide or the AI review rules' },
   {
     // Module READMEs are course content; each module's playground/ is yours to edit.

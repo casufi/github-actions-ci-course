@@ -1,8 +1,8 @@
 # Course changelog
 
-Changes to the course itself: modules, tasks, points, levels and the grading engine. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version is `version` in [`course.json`](course.json).
+Changes to the course itself: modules, tasks, points, levels and the grading engine. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the version is `version` in [`course/course.json`](course/course.json).
 
-How to version a course change (details in [docs/changing-the-course.md](../docs/changing-the-course.md)):
+How to version a course change (details in [docs/changing-the-course.md](docs/changing-the-course.md)):
 
 - **Patch** (1.0.**1**): wording, hints, explanations, typo and check fixes that do not change what a task asks for.
 - **Minor** (1.**1**.0): new tasks, modules or quiz questions; retiring and replacing a task.
@@ -11,6 +11,12 @@ How to version a course change (details in [docs/changing-the-course.md](../docs
 Your copy shows the version it is on in `PROGRESS.md`. To see what changed since then, read the entries above that version.
 
 ## [Unreleased]
+
+## [1.2.1] - 2026-12-16
+
+### Changed
+
+- This changelog moved from `course/CHANGELOG.md` to `CHANGELOG.md` in the repository root, and the README links to it near the top.
 
 ## [1.2.0] - 2026-12-15
 

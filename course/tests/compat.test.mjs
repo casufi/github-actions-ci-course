@@ -27,7 +27,7 @@ function withReplacement() {
 
 test('the course registry is valid and has a changelog entry for its version', () => {
   assert.deepEqual(validateCourse(course), []);
-  assert.ok(changelogHasVersion(readFileSync('course/CHANGELOG.md', 'utf8'), course.version));
+  assert.ok(changelogHasVersion(readFileSync('CHANGELOG.md', 'utf8'), course.version));
 });
 
 test('a retire-and-replace update is compatible', () => {

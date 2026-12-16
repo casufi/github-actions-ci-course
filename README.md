@@ -1,6 +1,6 @@
 # GitHub Actions CI for JavaScript developers
 
-A hands-on course that takes you from "I have never written a workflow" to building real CI automation on your own: a PR description check, a tested Node.js parser, a bot that commits to `CHANGELOG.md` after each merge, and a release workflow.
+A hands-on course that takes you from "I have never written a workflow" to building real CI automation on your own: a PR description check, a tested Node.js parser, a bot that adds every merged change to a changelog, and a release workflow.
 
 It is written for developers who already know git and JavaScript/TypeScript well, so it spends no time on either and all of it on how CI works and how to do it safely.
 
@@ -12,6 +12,7 @@ It is written for developers who already know git and JavaScript/TypeScript well
 - **Each module has a `playground/` folder**: a small sample project (code, tests, sample data) that the module's workflows run on. In early modules you only point workflows at it; from module 04 on you also write code there. The **Playground** line at the top of each module says which. It is the only part of `modules/` you may change, so it is also a safe place to experiment: break a test to watch your workflow go red, then fix it before you submit.
 - **No solutions in this repository.** Hints are hidden in `<details>` blocks. Try first, open a hint when stuck. Your own solutions live only in your copy.
 - **A bot tracks your progress.** After every merge it rebuilds [`PROGRESS.md`](PROGRESS.md): points, level and what you need for the next level. In module 06 you take that bot apart. To take a module again with a clean score, run `npm run reset -- <module>` ([Redoing a module](#redoing-a-module)).
+- **The course has a version and a changelog.** [`CHANGELOG.md`](CHANGELOG.md) lists what each course version changed; your `PROGRESS.md` shows which version your copy is on. (The `CHANGELOG.md` you build in module 08 is a different file, in that module's playground.)
 - **CI hygiene grows with you.** Every PR is also checked for good habits (timeouts, least-privilege permissions, locked dependencies...). Each module switches on the rules it teaches, and your older workflows must keep up.
 
 ## Repositories and branches
@@ -211,7 +212,7 @@ gh pr create --base results --head course-sync \
 
 Wait for course-check (a `[course]` PR skips the task checks) and merge PR 2. Then update your local branches: `git switch results && git pull`.
 
-**What changed for you.** Each course update raises the course version, which `PROGRESS.md` shows at the top. [`course/CHANGELOG.md`](course/CHANGELOG.md) lists what each version changed. Updates never take away points you have earned: a task that changes in substance is retired and replaced by a new task, and a retired task you already completed still counts (see [Changing the course](docs/changing-the-course.md)).
+**What changed for you.** Each course update raises the course version, which `PROGRESS.md` shows at the top. [`CHANGELOG.md`](CHANGELOG.md) lists what each version changed. Updates never take away points you have earned: a task that changes in substance is retired and replaced by a new task, and a retired task you already completed still counts (see [Changing the course](docs/changing-the-course.md)).
 
 Why the temporary branches? Never open a pull request with `main` itself as the head branch. If your repository has *Automatically delete head branches* turned on (Settings → General), GitHub deletes the head branch after the merge, and that would be your `main`. A temporary branch is deleted instead, which is exactly what you want.
 

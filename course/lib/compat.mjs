@@ -118,7 +118,7 @@ export function compareCourses(base, head) {
   return { errors, breaking };
 }
 
-// course/CHANGELOG.md must have a "## [x.y.z]" heading for the current version.
+// CHANGELOG.md (repository root) must have a "## [x.y.z]" heading for the current version.
 export function changelogHasVersion(changelog, version) {
   const escaped = version.replace(/\./g, '\\.');
   return new RegExp(`^## \\[${escaped}\\]`, 'm').test(changelog);
