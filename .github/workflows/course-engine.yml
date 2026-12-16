@@ -4,10 +4,10 @@ name: Course engine
 on:
   push:
     branches: [main]
-    paths: ['course/**', 'CHANGELOG.md', '.github/workflows/course-*.yml', 'package*.json']
+    paths: ['course/**', 'CHANGELOG.md', 'modules/*/README.md', '.github/workflows/course-*.yml', 'package*.json']
   pull_request:
     branches: [main]
-    paths: ['course/**', 'CHANGELOG.md', '.github/workflows/course-*.yml', 'package*.json']
+    paths: ['course/**', 'CHANGELOG.md', 'modules/*/README.md', '.github/workflows/course-*.yml', 'package*.json']
 
 permissions:
   contents: read

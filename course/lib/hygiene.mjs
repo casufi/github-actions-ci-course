@@ -4,6 +4,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
+import { loadCourse } from './course.mjs';
 import { isCourseWorkflow, jobs, readWorkflow, steps, triggers } from './workflows.mjs';
 
 export const LOCKFILE = '.github/workflows/actions.lock';
@@ -214,12 +215,21 @@ export const RULES = [
   },
 ];
 
-export function activeRules(moduleId) {
-  return RULES.filter((r) => r.since <= moduleId);
+// Has a learner on module `moduleId` reached module `since`? By position in course.json, so
+// a replacement module listed right after the module it replaces gets that module's rules
+// (docs/changing-the-course.md). Ids not in the course (tests) compare as text.
+let courseOrder;
+export function moduleReached(moduleId, since, order = (courseOrder ??= loadCourse().modules.map((m) => m.id))) {
+  const [at, from] = [order.indexOf(moduleId), order.indexOf(since)];
+  return at >= 0 && from >= 0 ? from <= at : since <= moduleId;
+}
+
+export function activeRules(moduleId, order) {
+  return RULES.filter((r) => moduleReached(moduleId, r.since, order));
 }
 
 // Returns a list of { file, rule, message } for every violation.
-export function checkHygiene(files, moduleId, { root = process.cwd(), includeCourse = false } = {}) {
+export function checkHygiene(files, moduleId, { root = process.cwd(), includeCourse = false, order } = {}) {
   const findings = [];
   for (const file of files) {
     if (!includeCourse && isCourseWorkflow(file)) continue;
@@ -231,7 +241,7 @@ export function checkHygiene(files, moduleId, { root = process.cwd(), includeCou
       continue;
     }
     if (!doc) continue;
-    for (const rule of activeRules(moduleId)) {
+    for (const rule of activeRules(moduleId, order)) {
       for (const message of rule.check(doc, { file, root })) findings.push({ file, rule: rule.id, message });
     }
   }

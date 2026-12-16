@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { changelogHasVersion, compareCourses, validateCourse } from '../lib/compat.mjs';
 import { loadCourse, parsePrTitle, retiredReason } from '../lib/course.mjs';
 import { computeProgress, renderProgress } from '../lib/progress.mjs';
+import { loadBank } from '../lib/quiz.mjs';
 
 const course = loadCourse();
 const clone = (x) => structuredClone(x);
@@ -125,4 +126,53 @@ test('a retired task with no replacement keeps its points', () => {
   const p = computeProgress(c, done(['01.3']));
   assert.equal(p.taskPoints, 20);
   assert.match(renderProgress(c, done(['01.3'])), /\| 01\.3 \|.*✅ Done \(retired task\)/);
+});
+
+// Quiz banks as compat sees them: { "03": bank }.
+const banks = () => ({ '03': loadBank('03') });
+
+test('a change to a quiz bank alone needs a higher version', () => {
+  const head = banks();
+  head['03'].questions[0].explain = 'Clearer explanation.';
+  const same = compareCourses(course, clone(course), { baseBanks: banks(), headBanks: head });
+  assert.match(same.errors.join('\n'), /Quiz bank 03 changed but "version" is still/);
+
+  const patch = clone(course);
+  patch.version = PATCH_UP;
+  assert.deepEqual(compareCourses(course, patch, { baseBanks: banks(), headBanks: head }).errors, []);
+  assert.deepEqual(compareCourses(course, clone(course), { baseBanks: banks(), headBanks: banks() }).errors, []);
+});
+
+test('additions and retirements need a minor version, not a patch', () => {
+  const added = withReplacement();
+  added.version = PATCH_UP;
+  assert.match(compareCourses(course, added).errors.join('\n'), /task 01\.2 was retired, task 01\.4 was added\. Raise the minor version/);
+  assert.deepEqual(compareCourses(course, withReplacement()).errors, []);
+
+  const head = banks();
+  head['03'].questions.push({ ...head['03'].questions[0], id: '03-new-question' });
+  head['03'].questions[1].status = 'retired';
+  const patch = clone(course);
+  patch.version = PATCH_UP;
+  const errors = compareCourses(course, patch, { baseBanks: banks(), headBanks: head }).errors.join('\n');
+  assert.match(errors, /quiz question 03-new-question was added/);
+  assert.match(errors, /quiz question 03-\S+ was retired/);
+  const minor = clone(course);
+  minor.version = MINOR_UP;
+  assert.deepEqual(compareCourses(course, minor, { baseBanks: banks(), headBanks: head }).errors, []);
+});
+
+test('a major version allows a breaking quiz change even when course.json breaks nothing', () => {
+  const head = banks();
+  head['03'].questions[0].options = [...head['03'].questions[0].options.slice(0, -1), 'A new option'];
+  const minor = clone(course);
+  minor.version = MINOR_UP;
+  assert.match(compareCourses(course, minor, { baseBanks: banks(), headBanks: head }).errors.join('\n'), /its options changed/);
+
+  const major = clone(course);
+  major.version = MAJOR_UP;
+  const r = compareCourses(course, major, { baseBanks: banks(), headBanks: head });
+  assert.deepEqual(r.errors, []);
+  assert.equal(r.majorBump, true);
+  assert.match(r.breaking.join('\n'), /its options changed/);
 });

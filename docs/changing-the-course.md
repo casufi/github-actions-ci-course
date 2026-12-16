@@ -55,6 +55,8 @@ A task retired **without** a replacement keeps the points of those who completed
 
 Add `"status": "retired"` to the module (its tasks become retired with it) and, if a new module takes its place, `"replacedBy": "09"`. Give the new module's tasks `replaces` where a new task takes over an old one. Levels must not require a retired module.
 
+List the new module in `course.json` right after the module it replaces, not at the end. The order of `modules` is the learning order: `PROGRESS.md` follows it, and the CI hygiene rules a learner must meet are those of every module up to the current one in that order. A module `09` placed after `02` gets the rules of modules 01–02, not those of 01–08.
+
 ## Quiz questions
 
 Quiz scores are recomputed from the bank (`course/quiz/NN.json`) every time, so the same rule applies to questions:
@@ -73,7 +75,8 @@ The **Course engine** workflow runs `npm run compat` on every pull request into 
 - a retired task or module became active again, or a `replaces` changed;
 - `quizMaxScore` changed;
 - a quiz question disappeared, or its options or correct keys changed, or a retired question became active again;
-- `course.json` changed but `version` did not go up, or went down;
+- `course.json` or a quiz bank changed but `version` did not go up, or went down;
+- a task, module or quiz question was added or retired with only a patch version (it needs at least a minor one);
 - `CHANGELOG.md` has no `## [x.y.z]` section for the current version;
 - the registry is inconsistent: duplicate ids, `replaces` pointing at an active task, a module with fewer than 2 or more than 4 active tasks, a level that requires something retired.
 
