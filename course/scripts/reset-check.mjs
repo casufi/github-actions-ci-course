@@ -5,13 +5,13 @@ import { annotate, summary } from '../lib/actions.mjs';
 import { loadCourse } from '../lib/course.mjs';
 import { listFiles, showFile } from '../lib/git.mjs';
 import { SELFTESTS_FILE } from '../lib/integrity.mjs';
-import { checkResetResult, resetModules } from '../lib/reset.mjs';
+import { checkResetResult, resetModules, scoreModules } from '../lib/reset.mjs';
 
 const course = loadCourse();
 const modules = resetModules(course, process.env.MODULE);
 const quizText = showFile('HEAD', SELFTESTS_FILE);
 const quiz = quizText ? JSON.parse(quizText) : null;
-const problems = checkResetResult(course, modules, listFiles(process.env.MAIN_REF), listFiles('HEAD'), quiz);
+const problems = checkResetResult(course, modules, listFiles(process.env.MAIN_REF), listFiles('HEAD'), quiz, scoreModules(course, process.env.MODULE));
 
 for (const p of problems) annotate('error', p, { title: 'Reset' });
 summary(

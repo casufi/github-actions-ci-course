@@ -3,7 +3,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { checkHygiene } from '../lib/hygiene.mjs';
+import { activeRules, checkHygiene, moduleReached } from '../lib/hygiene.mjs';
 import { listWorkflowFiles } from '../lib/workflows.mjs';
 
 function repoWith(files) {
@@ -105,4 +105,14 @@ test('module 08: workflows that use actions are in the lockfile', () => {
   const stale = repoWith({ 'a.yml': wf.replace('v7.0.1', 'v7.1.0'), 'actions.lock': lock('  {}\n') });
   assert.equal(checkHygiene(listWorkflowFiles(stale), '08', { root: stale }).length, 1);
   assert.deepEqual(checkHygiene(listWorkflowFiles(stale), '07', { root: stale }), [], 'not active before module 08');
+});
+
+test('rules follow the module order in course.json, so a replacement module gets its place', () => {
+  const order = ['01', '02', '09', '03', '04', '05', '06', '07', '08'];
+  assert.ok(moduleReached('09', '01', order));
+  assert.ok(!moduleReached('09', '03', order));
+  assert.ok(!moduleReached('09', '08', order));
+  assert.deepEqual(activeRules('09', order).map((r) => r.since).filter((s) => s > '02'), []);
+  assert.ok(moduleReached('99', '08', order), 'ids outside the course compare as text');
+  assert.deepEqual(activeRules('03').map((r) => r.id), activeRules('03', ['01', '02', '03']).map((r) => r.id));
 });

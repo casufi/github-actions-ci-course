@@ -12,6 +12,16 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.2.2] - 2026-12-16
+
+### Fixed
+
+- Quiz points of a module that later becomes retired are kept, like task points.
+- `[all.reset]` also clears the score of retired modules, so starting over starts from 0.
+- The PRs that `npm run quiz` and `npm run reset` open, and the course update PRs in the README, have `## Summary` and `## Changelog` sections, so your module 05/08 description check passes on them.
+- Course maintenance: `npm run compat` now requires a new version when only a quiz bank changed, a minor version (not a patch) for added or retired tasks, modules and questions, and accepts breaking quiz changes in a major version. The Course engine also runs when a module README changes, because quiz questions link to its headings.
+- CI hygiene rules follow the module order in `course.json`, so a replacement module gets the rules of the module it replaces.
+
 ## [1.2.1] - 2026-12-16
 
 ### Changed

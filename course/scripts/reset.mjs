@@ -19,7 +19,7 @@ import { parseArgs } from 'node:util';
 import { findModule, loadCourse } from '../lib/course.mjs';
 import { git, listFiles, showFile } from '../lib/git.mjs';
 import { SELFTESTS_FILE } from '../lib/integrity.mjs';
-import { planReset, resetModules } from '../lib/reset.mjs';
+import { planReset, resetModules, scoreModules } from '../lib/reset.mjs';
 
 const { values, positionals } = parseArgs({
   allowPositionals: true,
@@ -60,7 +60,8 @@ const done = progress
   .map((cells) => `${cells[1]} (${cells[4]} points)`);
 const quizText = showFile(resultsRef, SELFTESTS_FILE);
 const quiz = quizText ? JSON.parse(quizText) : null;
-const quizScores = modules.filter((id) => Number.isInteger(quiz?.[id])).map((id) => `${id}: ${quiz[id]}/${course.quizMaxScore}`);
+const scoreIds = scoreModules(course, target);
+const quizScores = scoreIds.filter((id) => Number.isInteger(quiz?.[id])).map((id) => `${id}: ${quiz[id]}/${course.quizMaxScore}`);
 
 console.log(`\nReset ${label}. After you merge the PR:`);
 console.log(`  Tasks that go back to To do: ${done.length ? done.join(', ') : 'none done yet'}`);
@@ -104,7 +105,7 @@ try {
   if (quizScores.length) {
     const file = join(dir, SELFTESTS_FILE);
     const data = JSON.parse(readFileSync(file, 'utf8'));
-    for (const id of modules) if (id in data) data[id] = null;
+    for (const id of scoreIds) if (id in data) data[id] = null;
     writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
     git(['add', '--', SELFTESTS_FILE], inTree);
   }
@@ -112,10 +113,16 @@ try {
   // --allow-empty: a module you never started has nothing to put back, but the reset still counts.
   git(['commit', '--quiet', '--allow-empty', '-m', title], inTree);
   git(['push', '--quiet', 'origin', `${branch}:refs/heads/${branch}`]);
+  // "## Summary" and "## Changelog" so that the module 05/08 description check passes too.
   const body = [
-    `Start ${label} again: the files are back as the course ships them, and after the merge the tasks are To do.`,
+    '## Summary',
     '',
+    `Start ${label} again: the files are back as the course ships them, and after the merge the tasks are To do.`,
     `Restored: ${plan.restore.length} file(s). Deleted: ${plan.remove.length} file(s).`,
+    '',
+    '## Changelog',
+    '',
+    '- none',
   ].join('\n');
   const url = execFileSync('gh', ['pr', 'create', '--base', results, '--head', branch, '--title', title, '--body', body], {
     encoding: 'utf8',

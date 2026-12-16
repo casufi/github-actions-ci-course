@@ -3,7 +3,7 @@ import { test } from 'node:test';
 import { loadCourse, parsePrTitle } from '../lib/course.mjs';
 import { checkIntegrity } from '../lib/integrity.mjs';
 import { renderProgress } from '../lib/progress.mjs';
-import { checkResetFiles, checkResetResult, createLedger, inResetScope, planReset, resetModules } from '../lib/reset.mjs';
+import { checkResetFiles, checkResetResult, createLedger, inResetScope, ledgerAction, planReset, resetModules, scoreModules } from '../lib/reset.mjs';
 
 const course = loadCourse();
 const P3 = 'modules/03-permissions-and-security/playground';
@@ -91,4 +91,43 @@ test('PROGRESS.md lists earlier attempts under Redone modules', () => {
   assert.match(md, /- Module 03, attempt 1: 03\.1 #14\. Reset by #20 on 2026-12-21\./);
   assert.match(md, /Now on module 03: attempt 2\./);
   assert.doesNotMatch(renderProgress(course, {}), /Redone modules/);
+});
+
+// Module 02 retired without a replacement: its tasks become orphans that keep their points.
+function withRetiredModule() {
+  const c = structuredClone(course);
+  c.modules.find((m) => m.id === '02').status = 'retired';
+  return c;
+}
+
+test('quiz PRs of a retired module still count; new ones are refused by course-check', () => {
+  const c = withRetiredModule();
+  const parsed = parsePrTitle('[02.quiz] Quiz', c);
+  assert.equal(parsed.retired, true);
+  assert.equal(ledgerAction(parsed), 'quiz');
+  assert.equal(ledgerAction(parsePrTitle('[02.1] Old task', c)), 'task');
+  assert.equal(ledgerAction(parsePrTitle('[course] Sync', c)), null);
+  const md = renderProgress(c, {}, { '02': 6 }, { quizInfo: { '02': { score: 6, pr: 9 } } });
+  assert.match(md, /\| 02 \|.*\| 6\/8 \| #9 \|/);
+});
+
+test('[all.reset] also clears retired modules, and leaves no history line for empty ones', () => {
+  const c = withRetiredModule();
+  assert.ok(!resetModules(c, 'all').includes('02'));
+  assert.deepEqual(scoreModules(c, 'all'), ['01', '02', '03', '04', '05', '06', '07', '08']);
+  assert.deepEqual(scoreModules(c, '03'), ['03']);
+
+  const l = createLedger(c);
+  l.complete('02.1', { pr: 5, date: '2026-12-10' });
+  l.quiz('02', 6, { pr: 9, date: '2026-12-11' });
+  l.complete('03.1', { pr: 14, date: '2026-12-20' });
+  l.reset(scoreModules(c, 'all'), { pr: 30, date: '2026-12-21' });
+  assert.deepEqual(l.completed, {});
+  assert.deepEqual(l.quizzes, {});
+  assert.deepEqual(l.history.find((h) => h.module === '02'), { module: '02', attempt: 1, tasks: { '02.1': { pr: 5, date: '2026-12-10' } }, quiz: 6, endedBy: { pr: 30, date: '2026-12-21' } });
+  const l2 = createLedger(c);
+  l2.reset(scoreModules(c, 'all'), { pr: 31, date: '2026-12-21' });
+  assert.ok(!l2.history.some((h) => h.module === '02'));
+
+  assert.match(checkResetResult(c, ['03'], {}, {}, { '02': 5 }, ['02', '03']).join(), /set module 02 to null/);
 });

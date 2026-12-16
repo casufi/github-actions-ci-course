@@ -196,7 +196,7 @@ If `git log` prints nothing, your copy is up to date and there is nothing to do.
 git fetch upstream                                   # download the course template's latest main
 git push origin upstream/main:refs/heads/course-update   # create branch course-update in YOUR copy, pointing at it
 gh pr create --base main --head course-update \
-  --title "[course] Course update" --body "Course update."   # PR 1: course-update -> main
+  --title "[course] Course update" --body $'## Summary\n\nCourse update.\n\n## Changelog\n\n- none'   # PR 1: course-update -> main
 ```
 
 Merge PR 1 on GitHub.
@@ -207,7 +207,7 @@ Merge PR 1 on GitHub.
 git fetch origin                                     # download your copy's main, now with the update
 git push origin origin/main:refs/heads/course-sync   # create branch course-sync in your copy, pointing at it
 gh pr create --base results --head course-sync \
-  --title "[course] Sync course updates" --body "Course update."   # PR 2: course-sync -> results
+  --title "[course] Sync course updates" --body $'## Summary\n\nCourse update.\n\n## Changelog\n\n- none'   # PR 2: course-sync -> results
 ```
 
 Wait for course-check (a `[course]` PR skips the task checks) and merge PR 2. Then update your local branches: `git switch results && git pull`.
@@ -265,7 +265,7 @@ git restore --source=origin/main --staged --worktree -- \
 # In progress/selftests.json set "03" to null, then:
 git commit -am "[03.reset] Redo module 03"
 git push -u origin reset/03
-gh pr create --base results --title "[03.reset] Redo module 03" --body "Start module 03 again."
+gh pr create --base results --title "[03.reset] Redo module 03" --body $'## Summary\n\nStart module 03 again.\n\n## Changelog\n\n- none'
 ```
 
 `git restore --source=origin/main` makes the listed paths match `main`: changed files go back to the original, and files that exist only in `results` (your workflows) are deleted. Modules 07 and 08 also create files outside `.github/workflows/`; add them to the list when you redo those modules: module 07 `.github/actions`, `.github/CODEOWNERS`, `.github/dependabot.yml`, `.github/workflows/actions.lock`, `.github/actionlint.yaml`; module 08 `.github/pull_request_template.md`. Leave out a path you never created: `git restore` stops with "pathspec did not match" and changes nothing. The PR title must use the `[03.reset]` tag; a `[course]` PR resets the files but not the score.

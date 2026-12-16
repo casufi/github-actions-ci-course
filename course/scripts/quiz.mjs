@@ -138,7 +138,16 @@ function submit(data) {
     git(['commit', '--quiet', '--allow-empty', '-m', title], { cwd: dir });
     git(['push', '--quiet', 'origin', `${branch}:refs/heads/${branch}`]);
     const { score } = scoreAnswers(bank, data.answers, max);
-    const body = `Module ${id} quiz answers (seed \`${data.seed}\`). Expected score: ${score}/${max}; course-check computes it.`;
+    // "## Summary" and "## Changelog" so that the module 05/08 description check passes too.
+    const body = [
+      '## Summary',
+      '',
+      `Module ${id} quiz answers (seed \`${data.seed}\`). Expected score: ${score}/${max}; course-check computes it.`,
+      '',
+      '## Changelog',
+      '',
+      '- none',
+    ].join('\n');
     const url = execFileSync('gh', ['pr', 'create', '--base', results, '--head', branch, '--title', title, '--body', body], {
       encoding: 'utf8',
     }).trim();

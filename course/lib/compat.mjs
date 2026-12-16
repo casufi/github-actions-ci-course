@@ -6,6 +6,7 @@
 // functions catch that: `validateCourse` checks one registry on its own, and
 // `compareCourses` checks a new registry against the one it replaces.
 import { activeModules, allTasks } from './course.mjs';
+import { compareBanks } from './quiz.mjs';
 
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
 const STATUSES = new Set([undefined, 'active', 'retired']);
@@ -78,10 +79,48 @@ export function validateCourse(course) {
 // A comparable copy without the free-text comment, so a comment edit needs no new version.
 const canonical = (course) => JSON.stringify({ ...course, $comment: undefined });
 
-// `base` is the registry being replaced (main before the PR), `head` the new one.
-// Returns { errors, breaking }. Breaking changes are errors unless the major version grew:
-// a new major version is a deliberate, announced break (docs/changing-the-course.md).
-export function compareCourses(base, head) {
+// What a version bump allows: 'major', 'minor', 'patch', 'none' or 'down'.
+export function bumpKind(baseVersion, headVersion) {
+  const [a, b] = [parseVersion(baseVersion), parseVersion(headVersion)];
+  if (!a || !b) return null;
+  for (const [i, kind] of ['major', 'minor', 'patch'].entries()) {
+    if (b[i] > a[i]) return kind;
+    if (b[i] < a[i]) return 'down';
+  }
+  return 'none';
+}
+
+// Additions and retirements: new tasks, modules or quiz questions, and tasks, modules or
+// questions that became retired. Each needs at least a minor version.
+function structuralChanges(base, head, baseBanks, headBanks) {
+  const changes = [];
+  const baseTasks = new Map(allTasks(base).map((t) => [t.id, t]));
+  for (const t of allTasks(head)) {
+    const old = baseTasks.get(t.id);
+    if (!old) changes.push(`task ${t.id} was added`);
+    else if (t.retired && !old.retired) changes.push(`task ${t.id} was retired`);
+  }
+  for (const m of head.modules) {
+    const old = base.modules.find((x) => x.id === m.id);
+    if (!old) changes.push(`module ${m.id} was added`);
+    else if (m.status === 'retired' && old.status !== 'retired') changes.push(`module ${m.id} was retired`);
+  }
+  for (const [id, bank] of Object.entries(headBanks)) {
+    const old = new Map((baseBanks[id]?.questions ?? []).map((q) => [q.id, q]));
+    for (const q of bank?.questions ?? []) {
+      if (!old.has(q.id)) changes.push(`quiz question ${q.id} was added`);
+      else if (q.status === 'retired' && old.get(q.id).status !== 'retired') changes.push(`quiz question ${q.id} was retired`);
+    }
+  }
+  return changes;
+}
+
+// `base` is the registry being replaced (main before the PR), `head` the new one;
+// baseBanks/headBanks are their quiz banks by module id ({ "03": bank }).
+// Returns { errors, breaking, majorBump }. Breaking changes are errors unless the major
+// version grew: a new major version is a deliberate, announced break
+// (docs/changing-the-course.md).
+export function compareCourses(base, head, { baseBanks = {}, headBanks = {} } = {}) {
   const breaking = [];
   const errors = [];
   const headTasks = new Map(allTasks(head).map((t) => [t.id, t]));
@@ -104,18 +143,28 @@ export function compareCourses(base, head) {
     else if (old.status === 'retired' && now.status !== 'retired') breaking.push(`Module ${old.id} was retired and is active again.`);
   }
   if (head.quizMaxScore !== base.quizMaxScore) breaking.push(`quizMaxScore changed ${base.quizMaxScore} -> ${head.quizMaxScore}.`);
+  for (const [id, bank] of Object.entries(baseBanks)) breaking.push(...compareBanks(bank, headBanks[id], id));
 
-  const versionsOk = parseVersion(base.version) && parseVersion(head.version);
-  if (versionsOk) {
-    const order = compareVersions(base.version, head.version);
-    if (order > 0) errors.push(`"version" went down: ${base.version} -> ${head.version}.`);
-    else if (order === 0 && canonical(base) !== canonical(head)) {
+  const bump = bumpKind(base.version, head.version);
+  if (bump === 'down') errors.push(`"version" went down: ${base.version} -> ${head.version}.`);
+  if (bump === 'none') {
+    const ids = new Set([...Object.keys(baseBanks), ...Object.keys(headBanks)]);
+    const changedBanks = [...ids].filter((id) => JSON.stringify(baseBanks[id] ?? null) !== JSON.stringify(headBanks[id] ?? null));
+    if (canonical(base) !== canonical(head)) {
       errors.push(`course.json changed but "version" is still ${head.version}. Raise it and add a CHANGELOG entry.`);
+    } else if (changedBanks.length) {
+      errors.push(`Quiz bank ${changedBanks.join(', ')} changed but "version" is still ${head.version}. Raise it and add a CHANGELOG entry.`);
     }
   }
-  const majorBump = versionsOk && parseVersion(head.version)[0] > parseVersion(base.version)[0];
+  if (bump === 'patch') {
+    const structural = structuralChanges(base, head, baseBanks, headBanks);
+    if (structural.length) {
+      errors.push(`A patch version is only for wording and fixes; ${structural.join(', ')}. Raise the minor version instead.`);
+    }
+  }
+  const majorBump = bump === 'major';
   if (!majorBump) errors.push(...breaking);
-  return { errors, breaking };
+  return { errors, breaking, majorBump };
 }
 
 // CHANGELOG.md (repository root) must have a "## [x.y.z]" heading for the current version.

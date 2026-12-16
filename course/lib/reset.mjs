@@ -11,6 +11,12 @@ export function resetModules(course, target) {
   return m && m.status !== 'retired' ? [m.id] : [];
 }
 
+// Whose score a reset clears: like resetModules, but "all" also clears retired modules, so
+// starting over really starts from 0 (a retired module has no files to put back).
+export function scoreModules(course, target) {
+  return target === 'all' ? course.modules.map((m) => m.id) : resetModules(course, target);
+}
+
 // Does `file` belong to what module `id` ships and the learner changes? Its playground,
 // its workflows (.github/workflows/mNN-*.yml) and the extra paths in course.json.
 export function inResetScope(course, id, file) {
@@ -43,16 +49,23 @@ export function checkResetFiles(course, modules, changedFiles) {
 }
 
 // ...and afterwards those files must match main exactly, and their self-test be cleared.
-export function checkResetResult(course, modules, mainFiles, headFiles, quiz) {
+export function checkResetResult(course, modules, mainFiles, headFiles, quiz, scoreIds = modules) {
   const { restore, remove } = planReset(course, modules, mainFiles, headFiles);
   const problems = [
     ...restore.map((f) => `${f}: differs from main (put it back with git restore --source=origin/main)`),
     ...remove.map((f) => `${f}: does not exist in main, delete it`),
   ];
-  for (const id of modules) {
+  for (const id of scoreIds) {
     if (quiz && Number.isInteger(quiz[id])) problems.push(`${SELFTESTS_FILE}: set module ${id} to null`);
   }
   return problems;
+}
+
+// What the progress bot does with a merged PR: 'reset', 'quiz', 'task' or null (ignored).
+// PRs for retired tasks and modules still count: course-check refused new ones, so every
+// merged one passed before the retirement, and its points stay.
+export function ledgerAction(parsed) {
+  return ['reset', 'quiz', 'task'].includes(parsed.kind) ? parsed.kind : null;
 }
 
 // The progress bot replays merged PRs in merge order through this ledger.
@@ -93,6 +106,8 @@ export function createLedger(course) {
           delete completed[task];
         }
         for (const task of Object.keys(pending)) if (moduleOf[task] === id) delete pending[task];
+        // A retired module with nothing to clear leaves no line in the history.
+        if (findModule(course, id)?.status === 'retired' && !Object.keys(tasks).length && !quizzes[id]) continue;
         const attempt = attempts[id] ?? 1;
         history.push({ module: id, attempt, tasks, quiz: quizzes[id]?.score ?? null, endedBy: info });
         delete quizzes[id];

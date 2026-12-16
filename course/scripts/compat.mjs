@@ -7,7 +7,7 @@ import { annotate, summary } from '../lib/actions.mjs';
 import { changelogHasVersion, compareCourses, validateCourse } from '../lib/compat.mjs';
 import { loadCourse } from '../lib/course.mjs';
 import { showFile } from '../lib/git.mjs';
-import { compareBanks, loadBank, validateBank } from '../lib/quiz.mjs';
+import { loadBank, validateBank } from '../lib/quiz.mjs';
 
 const head = loadCourse();
 const errors = validateCourse(head);
@@ -29,17 +29,14 @@ const baseText = baseRef ? showFile(baseRef, 'course/course.json') : null;
 if (baseText) {
   const base = JSON.parse(baseText);
   base.version ??= '0.0.0'; // registries from before versioning
-  const result = compareCourses(base, head);
+  const banks = (course, read) => Object.fromEntries(course.modules.map((m) => [m.id, read(m.id)]).filter(([, b]) => b));
+  const baseBanks = banks(base, (id) => {
+    const text = showFile(baseRef, `course/quiz/${id}.json`);
+    return text ? JSON.parse(text) : null;
+  });
+  const result = compareCourses(base, head, { baseBanks, headBanks: banks(head, loadBank) });
   errors.push(...result.errors);
-  const majorBump = result.breaking.length && !result.errors.length;
-  for (const m of base.modules) {
-    const old = showFile(baseRef, `course/quiz/${m.id}.json`);
-    if (!old) continue;
-    const bankErrors = compareBanks(JSON.parse(old), loadBank(m.id), m.id);
-    if (majorBump) result.breaking.push(...bankErrors);
-    else errors.push(...bankErrors);
-  }
-  if (majorBump) {
+  if (result.majorBump && result.breaking.length) {
     notes.push(`Major version ${head.version}: these breaking changes are allowed, list them in the CHANGELOG with a migration note:`);
     notes.push(...result.breaking.map((b) => `- ${b}`));
   }

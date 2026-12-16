@@ -15,7 +15,7 @@ import { githubClient } from '../lib/github.mjs';
 import { SELFTESTS_FILE } from '../lib/integrity.mjs';
 import { renderProgress } from '../lib/progress.mjs';
 import { answersFile, loadBank, scoreAnswers } from '../lib/quiz.mjs';
-import { createLedger, resetModules } from '../lib/reset.mjs';
+import { createLedger, ledgerAction, scoreModules } from '../lib/reset.mjs';
 
 const course = loadCourse();
 const gh = githubClient();
@@ -54,16 +54,17 @@ const merged = (await gh.mergedPulls(course.resultsBranch)).sort((a, b) => a.mer
 for (const pr of merged) {
   const parsed = parsePrTitle(pr.title, course);
   const info = { pr: pr.number, date: pr.merged_at.slice(0, 10) };
-  if (parsed.kind === 'reset') {
+  const action = ledgerAction(parsed);
+  if (action === 'reset') {
     const check = await gh.latestCheckRun(pr.head.sha, course.checkName);
     if (check?.conclusion !== 'success') {
       skipped.push(`#${pr.number} (${parsed.module}.reset): ${course.checkName} was ${check?.conclusion ?? 'missing'}`);
       continue;
     }
-    ledger.reset(resetModules(course, parsed.module), info);
+    ledger.reset(scoreModules(course, parsed.module), info);
     continue;
   }
-  if (parsed.kind === 'quiz' && !parsed.retired) {
+  if (action === 'quiz') {
     const check = await gh.latestCheckRun(pr.head.sha, course.checkName);
     if (check?.conclusion !== 'success') {
       skipped.push(`#${pr.number} (${parsed.module}.quiz): ${course.checkName} was ${check?.conclusion ?? 'missing'}`);
@@ -73,7 +74,7 @@ for (const pr of merged) {
     if (score !== null) ledger.quiz(parsed.module, score, info);
     continue;
   }
-  if (parsed.kind !== 'task' || ledger.isDone(parsed.task)) continue;
+  if (action !== 'task' || ledger.isDone(parsed.task)) continue;
   const check = await gh.latestCheckRun(pr.head.sha, course.checkName);
   if (check?.conclusion !== 'success') {
     skipped.push(`#${pr.number} (${parsed.task}): ${course.checkName} was ${check?.conclusion ?? 'missing'}`);
