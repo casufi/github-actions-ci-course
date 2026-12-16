@@ -195,7 +195,7 @@ git diff origin/main upstream/main -- modules/03-permissions-and-security/README
 
 ```bash
 git fetch upstream                                   # download the course template's latest main
-git push --force origin upstream/main:refs/heads/course-update   # create (or move) branch course-update in YOUR copy, pointing at it
+git push origin upstream/main:refs/heads/course-update   # create branch course-update in YOUR copy, pointing at it
 gh pr create --base main --head course-update \
   --title "[course] Course update" --body $'## Summary\n\nCourse update.\n\n## Changelog\n\n- none'   # PR 1: course-update -> main
 ```
@@ -207,7 +207,7 @@ Merge PR 1 on GitHub. Do not start step 2 before that: step 2 copies your `main`
 ```bash
 git fetch origin                                     # download your copy's main, now with the update
 git rev-list --count origin/results..origin/main     # must be more than 0, else PR 1 is not merged yet
-git push --force origin origin/main:refs/heads/course-sync   # create (or move) branch course-sync in your copy, pointing at it
+git push origin origin/main:refs/heads/course-sync   # create (or move forward) branch course-sync in your copy, pointing at it
 gh pr create --base results --head course-sync \
   --title "[course] Sync course updates" --body $'## Summary\n\nCourse update.\n\n## Changelog\n\n- none'   # PR 2: course-sync -> results
 ```
@@ -216,7 +216,7 @@ Wait for course-check (a `[course]` PR skips the task checks) and merge PR 2. Th
 
 **What changed for you.** Each course update raises the course version, which `PROGRESS.md` shows at the top. [`CHANGELOG.md`](CHANGELOG.md) lists what each version changed. Updates never take away points you have earned: a task that changes in substance is retired and replaced by a new task, and a retired task you already completed still counts (see [Changing the course](docs/changing-the-course.md)).
 
-`--force` only moves `course-update` or `course-sync`, the temporary branches, in case one was left over from an earlier attempt; it never touches `main` or `results`.
+A `course-update` or `course-sync` left over from an earlier attempt is no problem: the course only moves forward, so the push simply moves the old branch forward to the new commit.
 
 Why the temporary branches? Never open a pull request with `main` itself as the head branch. If your repository has *Automatically delete head branches* turned on (Settings → General), GitHub deletes the head branch after the merge, and that would be your `main`. A temporary branch is deleted instead, which is exactly what you want.
 
