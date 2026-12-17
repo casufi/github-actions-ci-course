@@ -161,6 +161,20 @@ on:
       - '.github/workflows/ci.yml'   # re-run when the workflow itself changes
 ```
 
+Filters belong to **one event**: they sit under that event's key, and there is no shared filter for the whole `on:`. A workflow that should react to both pushes and pull requests repeats them under each event:
+
+```yaml
+on:
+  pull_request:
+    branches: [main]                 # PRs into main...
+    paths: ['src/**']                # ...that change src/
+  push:
+    branches: [main]                 # pushes to main...
+    paths: ['src/**']                # ...that change src/ (written again: push has its own filters)
+```
+
+An event listed without filters (`push:` with nothing under it) runs for every branch and every file, even when the other events are filtered. For `pull_request`, `branches` is the PR's **target** branch; for `push`, it is the branch pushed to.
+
 Use `paths` to skip expensive CI for docs-only changes. Be careful: if a path-filtered workflow is a **required** check, a skipped run leaves the PR waiting forever. Module 03 shows how required checks work.
 
 📖 [Branch filters](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpull_requestpull_request_targetbranchesbranches-ignore), [Path filters](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore)
@@ -325,7 +339,7 @@ The folder [`playground/`](playground/) holds a tiny module (`sum.mjs`), its tes
 - triggers: `pull_request` and `push`, both only for `results`, and only when files under `modules/01-workflow-basics/playground/**` or the workflow file itself change;
 - workflow-level `concurrency`: one run per workflow **and** PR/branch; cancel in-progress runs **only** for pull requests;
 - job `lint` runs `node modules/01-workflow-basics/playground/lint.mjs`;
-- job `test` starts only after `lint` succeeds and runs the playground tests with `node --test`;
+- job `test` starts only after `lint` succeeds and runs only the playground tests: `node --test "modules/01-workflow-basics/playground/*.test.mjs"`. Keep the quotes, so Node expands the pattern itself. A bare `node --test` searches the **whole repository** and also picks up the course's own checks in `course/checks/`, which fail in this job ([Node test runner docs](https://nodejs.org/api/test.html#running-tests-from-the-command-line));
 - both jobs have `timeout-minutes` between 1 and 10.
 
 Because the workflow file itself is in `paths`, the PR that adds it triggers the pipeline. The grader waits for it to pass. Then try the filter: a later PR that changes only `README`-type files outside `playground/` should not start the pipeline at all.
@@ -347,15 +361,7 @@ Experiment: push two commits quickly and watch the first run get cancelled in th
 </details>
 
 <details>
-<summary>Hint 3: node --test and globs</summary>
-
-`node --test some/dir/` does not search a directory. Pass a glob in quotes, for example `"some/dir/*.test.mjs"`, and Node expands it itself.
-
-📖 [Node.js test runner: running tests from the command line](https://nodejs.org/docs/latest/api/test.html#running-tests-from-the-command-line)
-</details>
-
-<details>
-<summary>Hint 4: lint fails on my change</summary>
+<summary>Hint 3: lint fails on my change</summary>
 
 That means the linter works. It rejects trailing spaces and files without a final newline. Read its annotations.
 </details>
