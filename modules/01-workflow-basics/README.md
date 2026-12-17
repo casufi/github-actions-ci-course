@@ -161,6 +161,20 @@ on:
       - '.github/workflows/ci.yml'   # re-run when the workflow itself changes
 ```
 
+Filters belong to **one event**: they sit under that event's key, and there is no shared filter for the whole `on:`. A workflow that should react to both pushes and pull requests repeats them under each event:
+
+```yaml
+on:
+  pull_request:
+    branches: [main]                 # PRs into main...
+    paths: ['src/**']                # ...that change src/
+  push:
+    branches: [main]                 # pushes to main...
+    paths: ['src/**']                # ...that change src/ (written again: push has its own filters)
+```
+
+An event listed without filters (`push:` with nothing under it) runs for every branch and every file, even when the other events are filtered. For `pull_request`, `branches` is the PR's **target** branch; for `push`, it is the branch pushed to.
+
 Use `paths` to skip expensive CI for docs-only changes. Be careful: if a path-filtered workflow is a **required** check, a skipped run leaves the PR waiting forever. Module 03 shows how required checks work.
 
 📖 [Branch filters](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpull_requestpull_request_targetbranchesbranches-ignore), [Path filters](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onpushpull_requestpull_request_targetpathspaths-ignore)
