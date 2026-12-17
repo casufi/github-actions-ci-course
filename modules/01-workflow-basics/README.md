@@ -404,4 +404,4 @@ The practice questions above earn no points. For points, take the module quiz: 8
 npm run quiz -- 01
 ```
 
-At the end it shows your score with explanations and offers to open the PR `[01.quiz] Quiz` into `results`, which may change only `progress/quiz/01.json`. Merge it once course-check is green. Retake it as often as you like; the best attempt counts.
+Run it in your copy with `gh` logged in, on whatever branch you are on (uncommitted changes are fine). You do **not** create a branch or switch to one: at the end the command shows your score with explanations and asks whether to submit (Enter = yes). Then it creates its own branch `quiz/01-<time>` from `origin/results` in a temporary folder, writes `progress/quiz/01.json`, pushes it and opens the PR `[01.quiz] Quiz` into `results`, and prints the PR link. Your folder and branches stay as they are. Merge the PR once course-check is green. Retake it as often as you like; the best attempt counts. `npm run quiz -- 01 --practice` tries it without submitting, and `npm run quiz -- 01 --submit` resends your last answers if the push or the PR failed. Details: [Points and levels](../../README.md#points-and-levels).
