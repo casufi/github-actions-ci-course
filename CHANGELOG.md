@@ -12,6 +12,12 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.4.2] - 2026-12-17
+
+### Added
+
+- `.editorconfig`: UTF-8, LF line endings, tab indentation shown 2 wide (spaces in YAML and Markdown), a final newline and no trailing spaces, lines up to 120 characters. JetBrains IDEs read it on their own; in VS Code install the [EditorConfig for VS Code](https://marketplace.visualstudio.com/items?itemName=EditorConfig.EditorConfig) extension. Existing files keep their spaces until you format them. Nothing a task asks for or checks has changed.
+
 ## [1.4.1] - 2026-12-17
 
 ### Changed
