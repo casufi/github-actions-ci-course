@@ -33,9 +33,7 @@
 | `push` | The commit you pushed: the one you see at the top of `git log` on that branch. |
 | `pull_request` | **Not** the last commit of your PR branch. GitHub makes a temporary merge commit, "your PR branch merged into the target branch", and the run tests that, so you see the result as it will be **after** the merge (module 01, section 3). This commit exists only on GitHub, under `refs/pull/<PR number>/merge`; you never created it, so it is not in your local `git log`. |
 
-When you need the commit you actually pushed to the PR (to show it, compare it with your `git log`, or link to it), use `github.event.pull_request.head.sha`: the newest commit of the branch you want to merge, the one at the top of `git log` on your task branch.
-
-The temporary merge commit is only for testing. It is never added to the base branch, whichever merge method you choose: when you merge the PR, GitHub writes **new** commits to the base branch (a merge commit, one squashed commit, or rebased copies of your commits), and their SHAs differ from both the test commit and your branch's commits (with rebase, too, because the copies get a new parent and committer).
+To get the latest commit you pushed to the PR (the newest commit on the branch you want to merge, shown at the top of `git log` on that branch), use `github.event.pull_request.head.sha`. This is not the merge commit: whether you later merge, squash or rebase, the base branch gets new commits with different SHAs. The temporary test commit itself is never added to the base branch.
 
 📖 [`pull_request` event: `GITHUB_SHA` and `GITHUB_REF`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request), [`push` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push)
 
