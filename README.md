@@ -8,7 +8,7 @@ It is written for developers who already know git and JavaScript/TypeScript well
 
 - **Eight modules** in [`modules/`](modules/). Each has theory with links to the exact section of the official docs, 2 to 4 practical tasks, practice questions and an optional quiz for bonus points (`npm run quiz -- <module>`).
 - **You take the course in your own copy** of this repository (see [Getting started](#getting-started)). This repository is the course template: it stays clean and is never used for solving tasks.
-- **You submit every task as a pull request** into the `results` branch of your copy. A workflow called **course-check** grades it: it reads your workflow files, runs tests, and, where it matters, waits for your workflow to actually run and pass.
+- **You submit tasks as pull requests** into the `results` branch of your copy: one task per PR, several tasks of a module, or a whole module in one PR (see [How points are credited](#how-points-are-credited)). A workflow called **course-check** grades it: it reads your workflow files, runs tests, and, where it matters, waits for your workflow to actually run and pass.
 - **Each module has a `playground/` folder**: a small sample project (code, tests, sample data) that the module's workflows run on. In early modules you only point workflows at it; from module 04 on you also write code there. The **Playground** line at the top of each module says which. It is the only part of `modules/` you may change, so it is also a safe place to experiment: break a test to watch your workflow go red, then fix it before you submit.
 - **No solutions in this repository.** Hints are hidden in `<details>` blocks. Try first, open a hint when stuck. Your own solutions live only in your copy.
 - **A bot tracks your progress.** After every merge it rebuilds [`PROGRESS.md`](PROGRESS.md): points, level and what you need for the next level. In module 06 you take that bot apart. To take a module again with a clean score, run `npm run reset -- <module>` ([Redoing a module](#redoing-a-module)).
@@ -36,7 +36,7 @@ Your **copy** has two branches:
 ```text
 upstream/main ──► main (untouched course) ──[course-sync PR]──► results (default branch, your work)
                                                                    ▲
-                                            task/01.1-hello ───────┘  PR titled "[01.1] ..."
+                                            task/01.1-hello ───────┘  PR titled "[01.1] ..." (or "[01] ...")
 ```
 
 Task PRs never go into `main`.
@@ -306,6 +306,25 @@ course-check grades your work. If you also want mentor-style feedback on your PR
 ## Points and levels
 
 Tasks are worth ⭐ Easy 10, ⭐⭐ Medium 20 or ⭐⭐⭐ Hard 35 points. Levels are reached with tasks alone.
+
+### How points are credited
+
+The tag at the start of the PR title says which tasks the PR is for. Choose whichever way of working suits you:
+
+| PR title | Graded and credited |
+| --- | --- |
+| `[01.1] Hello` | task 01.1 |
+| `[01.1, 01.3] Hello and pipeline` | tasks 01.1 and 01.3 (tasks of **one** module, separated by commas) |
+| `[01] Module 01` | every task of module 01 |
+
+The rules:
+
+1. The PR goes into `results`, and **course-check** must be green when you merge it. course-check runs the checks of every task the title names, and it is green only if **all** of them pass. If one task is not ready, finish it or take it out of the title: editing the title re-runs course-check.
+2. After the merge, the progress bot credits each task the title names. A PR merged with a red course-check counts for nothing.
+3. A task counts once, from the first merged PR that names it. Naming it again later changes nothing, so a module PR after single-task PRs only adds the tasks still to do.
+4. The PR may not change the course itself (`course/`, the `course-*` workflows, module READMEs, this README and the other course files); course-check's Integrity step names any such file. Your workflows, `playground/` folders and other files of your own are fine.
+5. A few tasks (06.4, 08.3, 08.4) are confirmed after the merge, because what they build acts on the merge itself. `PROGRESS.md` shows them as pending until then.
+
 
 The quizzes are optional bonus points. `npm run quiz -- 03` asks 8 questions picked at random from the module's bank of 12. Each question can have one or more correct answers: every correct option you pick is +1, every wrong one −1, and a question never goes below 0. The module's score is that total scaled to 8. Your answers go into `progress/quiz/03.json` in a `[03.quiz] Quiz` PR; course-check and the progress bot compute the score from them, and your best attempt counts. You can retake a quiz as often as you like, and `--practice` lets you try without submitting. The practice questions at the end of each module are for you alone and earn no points. The answer keys in `course/quiz/` are hashed only to keep them out of sight: looking them up is possible, and pointless.
 

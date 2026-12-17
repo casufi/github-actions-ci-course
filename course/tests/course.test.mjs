@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { allTasks, loadCourse, parsePrTitle } from '../lib/course.mjs';
+import { allTasks, loadCourse, parsePrTitle, prTasks } from '../lib/course.mjs';
 
 const course = loadCourse();
 
@@ -25,4 +25,30 @@ test('parsePrTitle rejects bad titles', () => {
   for (const title of ['Add workflow', '[01.9] Nope', '[99.quiz] Nope', '[01.1]', '', undefined]) {
     assert.equal(parsePrTitle(title, course).kind, 'invalid', String(title));
   }
+});
+
+test('one PR can be for several tasks of a module, or for the whole module', () => {
+  assert.deepEqual(parsePrTitle('[01.1, 01.3] Hello and pipeline', course), { kind: 'task', task: '01.1', tasks: ['01.1', '01.3'], module: '01' });
+  assert.deepEqual(parsePrTitle('[01.2,01.1] Two', course).tasks, ['01.2', '01.1']);
+  const whole = parsePrTitle('[01] Module 01', course);
+  assert.deepEqual(whole, { kind: 'task', task: '01.1', tasks: ['01.1', '01.2', '01.3'], module: '01' });
+  assert.deepEqual(prTasks(whole), ['01.1', '01.2', '01.3']);
+  assert.deepEqual(prTasks(parsePrTitle('[01.2] One', course)), ['01.2']);
+  assert.deepEqual(prTasks(parsePrTitle('[course] Sync', course)), []);
+
+  assert.match(parsePrTitle('[01.1, 02.1] Mixed', course).reason, /mixes modules/);
+  assert.match(parsePrTitle('[01.1, 01.1] Twice', course).reason, /listed twice/);
+  assert.match(parsePrTitle('[01.1, 01.9] Unknown', course).reason, /Unknown task "01\.9"/);
+  assert.match(parsePrTitle('[42] Unknown', course).reason, /Unknown module "42"/);
+});
+
+test('a module PR leaves out retired tasks, and a list with a retired task is refused', () => {
+  const c = structuredClone(course);
+  c.modules[0].tasks[1].status = 'retired';
+  assert.deepEqual(parsePrTitle('[01] Module', c).tasks, ['01.1', '01.3']);
+  const listed = parsePrTitle('[01.1, 01.2] Old', c);
+  assert.equal(listed.retired, true);
+  assert.equal(listed.task, '01.2');
+  c.modules[0].status = 'retired';
+  assert.match(parsePrTitle('[01] Module', c).reason, /Module 01 is retired/);
 });

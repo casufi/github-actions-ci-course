@@ -13,7 +13,7 @@ This repository is a **GitHub Actions course**. The person working in it is a le
 
 When you are asked to review a pull request, follow [`REVIEW.md`](REVIEW.md) in full. In short:
 
-- Read the PR title tag (`[NN.N]`) and check the change against that task in the module README.
+- Read the PR title tag (`[NN.N]`, `[NN.N, NN.M]` or a whole module `[NN]`) and check the change against each of those tasks in the module README.
 - Check in this order: task requirements, security (script injection, `pull_request_target`, permissions, secrets), correctness, hygiene the learner has already reached, readability.
 - Mark each comment 🔴 Must fix, 🟡 Should fix or 🔵 Nice to have, and explain why.
 - Never post the solution. Point to the docs and ask questions. Name something done well.

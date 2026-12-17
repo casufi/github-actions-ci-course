@@ -243,7 +243,7 @@ Every PR you open also runs a hygiene check over **all** your workflows. The rul
 
 1. Update `results` and branch off it: `git switch results && git pull && git switch -c task/01.1-hello`.
 2. Do the task. Change only your own files: `.github/workflows/m01-*.yml` and `modules/01-workflow-basics/playground/`.
-3. Push and open a PR **into `results`** titled `[01.1] <anything>`. The tag in brackets tells the grader which task to check.
+3. Push and open a PR **into `results`** titled `[01.1] <anything>`. The tag in brackets tells the grader which task to check. You may also put several tasks of this module in one PR (`[01.1, 01.2] ...`) or the whole module (`[01] ...`); then all of them must pass. The rules are in [How points are credited](../../README.md#how-points-are-credited).
 4. Wait for **course-check**. Open its summary for details; failures show up as annotations. Fix and push until it is green.
 5. Merge. The progress bot updates `PROGRESS.md` on `results` a minute later.
 
