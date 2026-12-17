@@ -12,6 +12,12 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.4.1] - 2026-12-17
+
+### Changed
+
+- `.gitignore` now ignores editor and OS files: JetBrains/WebStorm (`.idea/`, `*.iml`), VS Code (`.vscode/`, `*.code-workspace`), Vim/Emacs swap files, `.DS_Store`, `Thumbs.db`, and local `.env` files. If you already committed `.idea/` or `.vscode/` in your copy, untrack them once: `git rm -r --cached .idea .vscode`, then commit.
+
 ## [1.4.0] - 2026-12-17
 
 ### Added
