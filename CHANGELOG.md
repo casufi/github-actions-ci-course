@@ -12,6 +12,13 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-17
+
+### Added
+
+- One PR can be for several tasks of a module (`[01.1, 01.3] ...`) or for a whole module (`[01] ...`). course-check runs the checks of every task named and is green only if all pass; after the merge each task is credited on its own. One task per PR (`[01.1] ...`) works as before.
+- README: [How points are credited](README.md#how-points-are-credited) lists the rules in one place.
+
 ## [1.2.2] - 2026-12-16
 
 ### Fixed

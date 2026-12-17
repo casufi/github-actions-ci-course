@@ -36,6 +36,8 @@ export function findModule(course, id) {
 
 // A PR title must start with a tag in square brackets:
 //   [01.2] Add a manual workflow   -> a task
+//   [01.1, 01.3] Two tasks         -> several tasks of one module
+//   [01] Module 01                 -> every active task of module 01
 //   [01.quiz] Quiz                 -> quiz answers, scored by course-check (optional bonus)
 //   [03.reset] Redo module 03      -> start module 03 again (its tasks go back to To do)
 //   [all.reset] Start over         -> the same for every module
@@ -45,7 +47,7 @@ const TITLE_RE = /^\s*\[(?<tag>[^\]]+)\]\s*\S/;
 export function parsePrTitle(title, course) {
   const match = TITLE_RE.exec(title ?? '');
   if (!match) {
-    return { kind: 'invalid', reason: 'The PR title must start with a tag such as "[01.1]", "[01.quiz]", "[01.reset]", "[deps]" or "[course]".' };
+    return { kind: 'invalid', reason: 'The PR title must start with a tag such as "[01.1]", "[01.1, 01.2]", "[01]", "[01.quiz]", "[01.reset]", "[deps]" or "[course]".' };
   }
   const tag = match.groups.tag.trim().toLowerCase();
 
@@ -72,13 +74,35 @@ export function parsePrTitle(title, course) {
       : { kind: 'quiz', module: module.id };
   }
 
-  if (/^\d{2}\.\d+$/.test(tag)) {
-    const task = findTask(course, tag);
-    if (!task) return { kind: 'invalid', reason: `Unknown task "${tag}".` };
+  // A whole module: every task it still has.
+  if (/^\d{2}$/.test(tag)) {
+    const module = findModule(course, tag);
+    if (!module) return { kind: 'invalid', reason: `Unknown module "${tag}".` };
+    if (module.status === 'retired') {
+      const instead = module.replacedBy ? ` Do module ${module.replacedBy} instead.` : '';
+      return { kind: 'invalid', reason: `Module ${module.id} is retired: the course no longer accepts new PRs for it.${instead}` };
+    }
+    const tasks = activeTasks(course).filter((t) => t.module === module.id).map((t) => t.id);
+    return { kind: 'task', task: tasks[0], tasks, module: module.id };
+  }
+
+  // One task, or several tasks of one module separated by commas.
+  const ids = tag.split(',').map((t) => t.trim());
+  if (ids.every((id) => /^\d{2}\.\d+$/.test(id))) {
+    if (new Set(ids).size !== ids.length) return { kind: 'invalid', reason: `Task listed twice in "[${tag}]".` };
+    const tasks = [];
+    for (const id of ids) {
+      const task = findTask(course, id);
+      if (!task) return { kind: 'invalid', reason: `Unknown task "${id}".` };
+      tasks.push(task);
+    }
+    if (new Set(tasks.map((t) => t.module)).size > 1) {
+      return { kind: 'invalid', reason: `"[${tag}]" mixes modules: put the tasks of one module in a PR, or use one PR per module.` };
+    }
     // The progress bot still counts old PRs for a retired task; course-check rejects new ones.
-    return task.retired
-      ? { kind: 'task', task: task.id, module: task.module, retired: true, replacedBy: replacementOf(course, task) }
-      : { kind: 'task', task: task.id, module: task.module };
+    const retired = tasks.find((t) => t.retired);
+    const base = { kind: 'task', task: tasks[0].id, ...(tasks.length > 1 ? { tasks: tasks.map((t) => t.id) } : {}), module: tasks[0].module };
+    return retired ? { ...base, task: retired.id, retired: true, replacedBy: replacementOf(course, retired) } : base;
   }
 
   return { kind: 'invalid', reason: `Unknown tag "[${tag}]".` };
@@ -103,4 +127,10 @@ export function retiredReason(parsed) {
   const what = parsed.kind === 'quiz' ? `The module ${parsed.module} quiz` : `Task ${parsed.task}`;
   const instead = parsed.replacedBy ? ` Do ${parsed.replacedBy} instead.` : '';
   return `${what} is retired: the course no longer accepts new PRs for it. If you already completed it, you keep its points.${instead}`;
+}
+
+// The tasks a task PR is graded and credited for: one, several, or a whole module.
+export function prTasks(parsed) {
+  if (parsed.kind !== 'task') return [];
+  return parsed.tasks ?? [parsed.task];
 }

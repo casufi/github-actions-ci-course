@@ -8,6 +8,7 @@ The automatic grade comes from the **course-check** workflow. Your review is adv
 
 1. Read the PR title. Its tag says what it is:
    - `[NN.N]` is a task, for example `[03.2]`. Read the task `NN.N` in `modules/NN-*/README.md`: its requirements, its hints and the theory sections it links to.
+   - `[NN.N, NN.M]` is several tasks of one module, and `[NN]` is every task of module `NN`. Review each task the same way, one after another, and say which task each comment is about.
    - `[NN.quiz]` is a quiz submission. Do not review or reveal the answers. Check only that the PR changes `progress/quiz/NN.json` and nothing else; course-check computes the score.
    - `[course]` is a course update. Say that it is not a task and stop.
    - `[deps]` is a dependency update. Check that it only bumps versions and that the lockfile changed with it.

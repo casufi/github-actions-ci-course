@@ -83,7 +83,7 @@ jobs:
       - name: Task checks
         if: steps.identify.outputs.kind == 'task'
         env:
-          TASK: ${{ steps.identify.outputs.task }}
+          TASKS: ${{ steps.identify.outputs.tasks }}
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
           GITHUB_TOKEN: ${{ github.token }}
@@ -91,9 +91,26 @@ jobs:
           HAS_BOT_CLIENT_ID: ${{ vars.COURSE_BOT_CLIENT_ID != '' }}
           HAS_BOT_PRIVATE_KEY: ${{ secrets.COURSE_BOT_PRIVATE_KEY != '' }}
         run: |
-          file="course/checks/${TASK}.test.mjs"
-          if [ ! -f "$file" ]; then
-            echo "::error title=Task checks::No checks published for task ${TASK} yet."
+          # One task, several tasks or a whole module: check each, then fail if any failed.
+          failed=""
+          read -r -a tasks <<< "$TASKS"
+          for task in "${tasks[@]}"; do
+            file="course/checks/${task}.test.mjs"
+            if [ ! -f "$file" ]; then
+              echo "::error title=Task checks::No checks published for task ${task} yet."
+              failed="$failed $task"
+              continue
+            fi
+            echo "::group::Task ${task}"
+            if node --test --test-reporter=spec "$file"; then
+              echo "- ✅ ${task}" >> "$GITHUB_STEP_SUMMARY"
+            else
+              echo "- ❌ ${task}" >> "$GITHUB_STEP_SUMMARY"
+              failed="$failed $task"
+            fi
+            echo "::endgroup::"
+          done
+          if [ -n "$failed" ]; then
+            echo "::error title=Task checks::Failed:${failed}. Fix them, or take them out of the PR title (editing the title re-runs this check)."
             exit 1
           fi
-          node --test --test-reporter=spec "$file"

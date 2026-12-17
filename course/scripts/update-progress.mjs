@@ -10,7 +10,7 @@
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 import { summary } from '../lib/actions.mjs';
-import { loadCourse, parsePrTitle } from '../lib/course.mjs';
+import { loadCourse, parsePrTitle, prTasks } from '../lib/course.mjs';
 import { githubClient } from '../lib/github.mjs';
 import { SELFTESTS_FILE } from '../lib/integrity.mjs';
 import { renderProgress } from '../lib/progress.mjs';
@@ -74,18 +74,23 @@ for (const pr of merged) {
     if (score !== null) ledger.quiz(parsed.module, score, info);
     continue;
   }
-  if (action !== 'task' || ledger.isDone(parsed.task)) continue;
+  if (action !== 'task') continue;
+  // One PR can be for several tasks ([01.1, 01.2] or [01]); each counts on its own.
+  const todo = prTasks(parsed).filter((task) => !ledger.isDone(task));
+  if (!todo.length) continue;
   const check = await gh.latestCheckRun(pr.head.sha, course.checkName);
   if (check?.conclusion !== 'success') {
-    skipped.push(`#${pr.number} (${parsed.task}): ${course.checkName} was ${check?.conclusion ?? 'missing'}`);
+    skipped.push(`#${pr.number} (${todo.join(', ')}): ${course.checkName} was ${check?.conclusion ?? 'missing'}`);
     continue;
   }
-  const post = await postMerge(parsed.task, pr);
-  if (!post.ok) {
-    ledger.pend(parsed.task, { ...info, reason: post.reason });
-    continue;
+  for (const task of todo) {
+    const post = await postMerge(task, pr);
+    if (!post.ok) {
+      ledger.pend(task, { ...info, reason: post.reason });
+      continue;
+    }
+    ledger.complete(task, info);
   }
-  ledger.complete(parsed.task, info);
 }
 
 let legacy = {};
