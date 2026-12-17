@@ -12,6 +12,12 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.4.4] - 2026-12-17
+
+### Changed
+
+- Module 02, section 5: the matrix example makes 3 jobs (1 OS × 2 Node.js versions, plus 1 from `include`), not 4 as the text said. The text now counts them and explains when `include` adds a combination and when it extends one.
+
 ## [1.4.3] - 2026-12-17
 
 ### Changed
