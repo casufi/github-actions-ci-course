@@ -1,0 +1,24 @@
+# EditorConfig: the same basic formatting in every editor. https://editorconfig.org
+# Built into JetBrains IDEs (WebStorm, IntelliJ IDEA); VS Code needs the "EditorConfig for VS Code" extension.
+root = true
+
+[*]
+charset = utf-8
+end_of_line = lf
+indent_style = space
+indent_size = 2
+tab_width = 2
+insert_final_newline = true
+trim_trailing_whitespace = true
+max_line_length = 120
+
+[*.md]
+# Two trailing spaces are a line break in Markdown.
+trim_trailing_whitespace = false
+
+[*.{js,mjs,cjs}]
+# JetBrains: the course code style (single quotes, semicolons, spaces inside { }).
+ij_javascript_use_double_quotes = false
+ij_javascript_force_quote_style = true
+ij_javascript_use_semicolon_after_statement = true
+ij_javascript_spaces_within_object_literal_braces = true
