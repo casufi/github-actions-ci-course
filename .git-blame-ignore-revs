@@ -1,0 +1,5 @@
+# Formatting-only commits that git blame should skip.
+# GitHub uses this file on its own; locally: git config blame.ignoreRevsFile .git-blame-ignore-revs
+
+# Indent JavaScript and JSON with tabs
+e61c564196205191ab86ec2d1a7f1302439c0282b6a400b6b8b0b7f17e90caff
