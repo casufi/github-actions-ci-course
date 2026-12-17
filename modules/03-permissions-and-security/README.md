@@ -8,7 +8,7 @@
 
 **Playground:** [`playground/`](playground/) holds `slug.mjs` with tests. You write no code there: task 03.3 runs the tests, and the `paths:` filters of 03.1 and 03.3 point at this folder. The only file you add is `ruleset.json` (task 03.4).
 
-> From this module on, the CI hygiene check enforces three new rules on **all** your workflows, including the ones from modules 01 and 02. Your first PR here will need to update them. That is intended: in a real codebase, a new security standard applies to old code too.
+> From this module on, the CI hygiene check enforces three new rules (section 6) on **all** your workflows, including the ones from modules 01 and 02. Your first PR here will need to update them. That is intended: in a real codebase, a new security standard applies to old code too.
 
 ---
 
@@ -17,7 +17,7 @@
 A CI system is attractive to attackers because it holds **credentials** (tokens, secrets, cloud keys) and **runs code** from many people. Almost every real-world CI compromise is one of these:
 
 1. **Script injection:** text an attacker controls (a PR title, a branch name) is pasted into a shell script and executed.
-2. **Pwn request:** a privileged workflow runs code from an untrusted PR.
+2. **Pwn request:** a privileged workflow runs code from an untrusted PR (section 4).
 3. **Over-privileged token:** a token that can write everything turns a small bug into a full repository takeover.
 4. **Compromised dependency:** a third-party action or npm package is hijacked (module 07).
 
@@ -153,7 +153,7 @@ jobs:
 
 The attacker edits `package.json` so that `npm install` runs their script. Game over. This pattern has compromised large open-source projects; it is called a **pwn request**.
 
-Since v7, `actions/checkout` refuses to check out fork PR code in `pull_request_target` and `workflow_run` unless you set `allow-unsafe-pr-checkout: true`. That is a seatbelt, not a design: same-repository PRs, `git fetch`, or a downloaded tarball bypass it.
+Since v7, `actions/checkout` refuses to check out fork PR code in `pull_request_target` and `workflow_run` unless you set `allow-unsafe-pr-checkout: true`. Treat it as a safety net, not as the fix: it does not stop PRs from branches of the same repository, or PR code fetched another way (`git fetch`, a downloaded tarball).
 
 ### The safe design: split privileged and unprivileged work
 
@@ -193,7 +193,7 @@ Two practical traps:
 - **Required checks and path filters:** a required check whose workflow is skipped by `paths` never reports, and the PR waits forever. Required checks should always run (filter inside the job instead), or be skipped by `if`, which reports success.
 - **Bots:** once direct pushes are forbidden, a bot that pushes with `GITHUB_TOKEN` is blocked too. The clean fix is a **GitHub App** on the bypass list: the bot authenticates as the App. The course's progress bot supports exactly that, and task 03.4 sets it up. Module 06 explains the App token in depth.
 
-A bypass actor has a **bypass mode**: `always` (any push, any deletion), `pull_request` (only when merging a PR), or `exempt` (rules are skipped silently). Give people `pull_request` where you can. With `always`, an admin's "Automatically delete head branches" setting can delete a protected branch that was the head of a merged PR. Bots that push directly, like the progress bot, need `always`.
+A bypass actor has a **bypass mode**: `always` (any push, any deletion), `pull_request` (only when merging a PR), or `exempt` (rules are skipped silently). Give people `pull_request` where you can. `always` also lets that actor delete the branch, and that can happen by accident: if the repository setting **Automatically delete head branches** is on and the actor merges a PR whose source branch is the protected one, GitHub deletes it. Bots that push directly, like the progress bot, need `always`.
 
 Rulesets can be exported as JSON and imported again, so you can review them like code.
 
@@ -280,12 +280,14 @@ The script receives a `context` object; `context.payload` is the event payload. 
 **`.github/workflows/m03-pr-comment.yml`**:
 
 - `workflow_run` for the tests workflow (by its `name`), `types: [completed]`;
-- top-level permissions without write; one job with `actions: read` and `pull-requests: write`, running only if the triggering run came from a `pull_request` (or check its conclusion);
+- top-level permissions without any write scope;
+- one job with `actions: read` and `pull-requests: write`;
+- a job-level `if` on the run that triggered it: that it came from a `pull_request` (`github.event.workflow_run.event`), or that it finished in a certain way (`github.event.workflow_run.conclusion`);
 - **no checkout**;
 - downloads the artifact with `actions/download-artifact@v8` (`run-id` and `github-token` are needed to reach another run's artifacts);
 - validates the PR number (digits only) and the result before using them, then comments.
 
-The grader checks both files and that the tests workflow passed. The comment workflow starts working after you merge (see section 4): your 03.4 PR adds `playground/ruleset.json`, so you will see the comment there. PRs of later modules do not match the `paths`, so they get no comment from it.
+The grader checks both files and that the tests workflow passed. The comment workflow starts working after you merge (see section 4). Your 03.4 PR adds `playground/ruleset.json`; that file is in the playground, so the tests workflow runs on that PR, and the comment appears there. PRs of later modules do not match the `paths`, so they get no comment from it.
 
 <details>
 <summary>Hint 1: reading the artifact</summary>
@@ -303,9 +305,14 @@ Workflow A ran attacker-controlled code, so the attacker could have written anyt
 
 Make `course-check` actually required, without breaking the progress bot.
 
-1. **Create a GitHub App** for the bot: Settings (your account) → Developer settings → GitHub Apps → New. No webhook. Repository permissions: **Contents: Read and write**. Install it on this repository only (Hint 1 walks through the form).
-2. Store its **Client ID** as a repository **variable** `COURSE_BOT_CLIENT_ID`, and generate a **private key** and store the whole PEM as a repository **secret** `COURSE_BOT_PRIVATE_KEY`. The progress workflow picks them up automatically.
-3. **Create a branch ruleset** for `results`, enforcement **Active**, with: restrict deletions, block force pushes, require a pull request (0 approvals), require the status check `course-check`. Add your App to the **bypass list**.
+1. **Create a GitHub App** for the bot. This is in your **account** settings, not the repository's: your profile picture → **Settings** → **Developer settings** → **GitHub Apps** → **New GitHub App**. No webhook. Repository permissions: **Contents: Read and write**. Install it on this repository only (Hint 1 walks through the form).
+2. On the App's settings page (**General**), copy its **Client ID**, and under **Private keys** click **Generate a private key**: the browser downloads a `.pem` file. Store them in this repository, in your copy's folder:
+   ```bash
+   gh variable set COURSE_BOT_CLIENT_ID --body "<Client ID>"
+   gh secret set COURSE_BOT_PRIVATE_KEY < path/to/downloaded-key.pem
+   ```
+   (or **Settings → Secrets and variables → Actions**, pasting the whole PEM file, including the `BEGIN` and `END` lines). The progress workflow picks them up automatically. Delete the downloaded file afterwards.
+3. **Create a branch ruleset** for `results`: repository **Settings** → **Rules** → **Rulesets** → **New ruleset** → **New branch ruleset**. Enforcement **Active**; under **Target branches**, **Add target** → **Include by pattern** → `results`. Rules: restrict deletions, block force pushes, require a pull request (0 approvals), require the status check `course-check`. Under **Bypass list**, **Add bypass** and pick your App.
 4. **Export** the ruleset (Settings → Rules → Rulesets → ⋯ → Export) and save it as [`playground/ruleset.json`](playground/) in your PR.
 
 The grader checks the exported JSON, that the rules are live on `results`, and that the App variable and secret exist. After merging, check that `PROGRESS.md` still updates.

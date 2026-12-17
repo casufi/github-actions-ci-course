@@ -19,7 +19,7 @@ This is the second half of the capstone's machinery: module 08's changelog bot i
 A runner is a fresh machine with a clone of your repository. To commit, the job needs three things:
 
 1. **Write access:** `permissions: contents: write` for `GITHUB_TOKEN`, or another token (section 3).
-2. **A branch to push to.** On `pull_request`, `actions/checkout` checks out a *merge commit* in detached HEAD state; you cannot push that back. Check out the PR branch instead: `ref: ${{ github.head_ref }}`.
+2. **A branch to push to.** On `pull_request`, `actions/checkout` checks out the temporary *merge commit* (module 01) in "detached HEAD" state, which means no branch is checked out, only a commit; there is nothing to push that back to. Check out the PR branch instead: `ref: ${{ github.head_ref }}`.
 3. **An identity.** The runner has no git user. Set one; the usual bot identity is:
 
 ```yaml
@@ -156,7 +156,7 @@ New rule from this module, applied to all your workflows:
 
 ## Tasks
 
-The [`playground/`](playground/) has `data/*.json`, a deterministic `generate.mjs` that writes `generated/contributors.md`, an empty `scripts/` folder and `MERGED.md`.
+The [`playground/`](playground/) has `data/*.json`, a deterministic `generate.mjs` that writes `generated/contributors.md`, an empty `scripts/` folder and `MERGED.md`. In the tasks, `playground/` means `modules/06-committing-bots/playground/`.
 
 Submit each task as a PR into `results` titled `[06.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[06.3, 06.4] ...`); see [How points are credited](../../README.md#how-points-are-credited). **Exception: 06.1 and 06.2 need separate PRs, 06.1 first**, so a whole-module `[06]` PR cannot pass here. 06.2 rewrites the 06.1 workflow, and the 06.1 checks look for the first version (`GITHUB_TOKEN`, no App token).
 
@@ -164,11 +164,11 @@ Submit each task as a PR into `results` titled `[06.N] ...`, as in [module 01](.
 
 Create `.github/workflows/m06-autofix.yml`:
 
-- on `pull_request` to `results`, only when `playground/data/**` or `playground/generate.mjs` change (full paths from the repository root);
+- on `pull_request` to `results`, only when `modules/06-committing-bots/playground/data/**` or `modules/06-committing-bots/playground/generate.mjs` change;
 - one job with the id `regenerate`, skipped for PRs from forks, with `contents: write`;
-- checks out the PR branch, runs `generate.mjs`, and commits and pushes `generated/contributors.md` **only if it changed**, as `github-actions[bot]`, with `GITHUB_TOKEN`.
+- checks out the PR branch, runs `node modules/06-committing-bots/playground/generate.mjs` (it finds its files by itself, from any folder), and commits and pushes `generated/contributors.md` **only if it changed**, as `github-actions[bot]`, with `GITHUB_TOKEN`.
 
-In your PR, add a contributor in `data/` **without** running the generator. The bot should commit the regenerated file to your branch.
+In your PR, add a contributor **without** running the generator: a new file such as `data/linus.json` with `{ "name": "Linus", "commits": 12 }`. The bot should commit the regenerated file to your branch.
 
 Then watch what happens to the checks on the bot's commit (section 2). Close and reopen the PR to get `course-check` to run (on the PR page, or `gh pr close <number> && gh pr reopen <number>`).
 
@@ -218,7 +218,8 @@ Write `playground/scripts/push-with-retry.mjs` (built-ins only):
 
 Then create `.github/workflows/m06-race.yml` that proves it:
 
-- a setup job that creates (or resets) the branch `bot/race-<PR number>` from the PR's code;
+- on `pull_request` for `results`. A `paths:` filter on `modules/06-committing-bots/playground/scripts/**` and the workflow file itself is a good idea, so later PRs do not start the race;
+- a setup job that creates (or resets) the branch `bot/race-<PR number>` from the commit the run checked out;
 - a matrix job with three cells (`fail-fast: false`) that needs the setup job; each cell checks out the race branch, writes `playground/race/cell-<n>.txt`, commits and pushes with your script at the same moment as the others.
 
 The grader runs your script against real local git repositories: no race, a lost race, a real conflict, a remote that rejects every push (it counts your attempts), and bad usage. On GitHub it checks that all three cells landed their file.
@@ -247,7 +248,8 @@ Create `.github/workflows/m06-merged.yml` that records every merged PR in `playg
 
 - on `pull_request` `closed` to `results`; job id `record`, runs only if the PR was merged;
 - one fixed `concurrency` group for all runs, `cancel-in-progress: false`;
-- an App token; checkout `results` with it; `GITHUB_TOKEN` gets no write scope;
+- creates an App token, and checks out `results` with it (`ref: results`, `token:`);
+- `GITHUB_TOKEN` gets no write scope;
 - appends a line like `- #12 Title of the PR`, but **skips** if the PR is already recorded (re-runs must not duplicate it);
 - the title goes through `env` (module 03);
 - commits with `[skip ci]` and pushes with your `push-with-retry.mjs`.
