@@ -3,7 +3,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
-const dir = path.dirname(new URL(import.meta.url).pathname);
+const dir = import.meta.dirname;
 let problems = 0;
 
 for (const name of readdirSync(dir)) {

@@ -12,6 +12,22 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.4.5] - 2026-12-17
+
+### Fixed
+
+- Module 08 playground README: the import path of the module 05 validator is `../../../05-reading-pr-data/...` from `src/` and `scripts/` (it said `../../`), and the push helper is run from the repository root.
+- Module 05 quiz section: removed the outdated note that you must make the quiz PR's description pass your validator; `npm run quiz` writes a valid one.
+- Module 01 playground `lint.mjs` finds its folder with `import.meta.dirname`, so it also works in paths with spaces and on Windows.
+
+### Changed
+
+- 03.2 checks the PR title for `"` and `$(` in every PR that names it, `[03]` included; module 03 and README rule 7 now say so.
+- 03.3: the comment workflow's `if` should check the event; checking only for a successful run would drop the "failed" comment. The tests workflow records `failed` instead of failing.
+- 04.2 and 04.3 spell out their `paths:` filter instead of "as in 04.1"; 04.3 has a hint on coverage when tests import through `index.mjs`.
+- 07: the two "Run it again" bullets are one. 08.1 Hint 2 covers both ways to post the comment.
+- README: the quiz paragraph and the levels table have their own headings, "Quizzes" and "Levels".
+
 ## [1.4.4] - 2026-12-17
 
 ### Changed
