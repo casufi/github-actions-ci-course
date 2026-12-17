@@ -182,7 +182,8 @@ jobs:
             node: 24
 ```
 
-- The matrix runs one job for every combination of its lists (2 OSes × 2 Node.js versions = 4 jobs); each of these jobs is called a **cell**. `include` adds or extends combinations, `exclude` removes them.
+- The matrix runs one job for every combination of its lists; each of these jobs is called a **cell**. In the example, `os` has 1 value and `node` has 2, so 1 × 2 = 2 cells (Ubuntu with Node.js 22 and 24), and `include` adds a third: macOS with Node.js 24. Three jobs in total.
+- `include` adds a new combination when its values do not fit an existing one (as here), or adds extra keys to existing combinations when they do. `exclude` removes combinations.
 - `fail-fast: true` (the default) saves minutes but hides information: you see only the first failure. For test matrices, `false` is usually what you want.
 - `max-parallel` limits how many cells run at once.
 - Test the versions you promise to support (for example, every Node.js LTS line still in maintenance), not every version that exists.

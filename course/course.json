@@ -1,6 +1,6 @@
 {
 	"$comment": "Course registry. The progress bot and course-check read this file. Do not edit it in task PRs. Before changing it, read docs/changing-the-course.md: task and module ids are permanent, and a task that changes in substance is retired and replaced, never edited.",
-	"version": "1.4.3",
+	"version": "1.4.4",
 	"resultsBranch": "results",
 	"checkName": "course-check",
 	"quizMaxScore": 8,
