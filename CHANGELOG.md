@@ -12,6 +12,13 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-17
+
+### Changed
+
+- Module 01 quiz: the `pull_request_target` question now describes its scenario (the workflow is already on the default branch, and a fork's PR changes it). Same options and answer.
+- Module READMEs: how to submit tasks and quizzes, exact test commands for 02.3 and 03.3, and other practical steps (PRs #34, #35).
+
 ## [1.3.0] - 2026-12-17
 
 ### Added
