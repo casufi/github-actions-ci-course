@@ -1,193 +1,193 @@
 {
-  "$comment": "Quiz bank. Ids, options and correct keys are permanent: see docs/changing-the-course.md.",
-  "module": "01",
-  "pick": 8,
-  "questions": [
-    {
-      "id": "01-jobs-share",
-      "text": "Job `build` creates node_modules. Job `test` has `needs: build`. What does `test` find on its disk at the start?",
-      "options": [
-        "node_modules from build",
-        "An empty workspace: it runs on a fresh machine",
-        "Your repository already checked out",
-        "Whatever build left in its home folder"
-      ],
-      "correct": [
-        "sha256:edd5af4c7e47da2db2cce89bc3e2841e017e5b1cc367c52ea4d3eefff2a17535"
-      ],
-      "explain": "`needs` only orders jobs. Every job gets a brand-new runner; data moves between jobs only through outputs, artifacts or caches (module 02).",
-      "section": "#1-the-mental-model"
-    },
-    {
-      "id": "01-checkout-why",
-      "text": "Why does almost every job start with `uses: actions/checkout`?",
-      "options": [
-        "A runner starts without a copy of your code",
-        "It installs Node.js",
-        "It is required before any `run:` step can execute",
-        "It logs in to GitHub with your token"
-      ],
-      "correct": [
-        "sha256:865dfa5414679e03754b7a9b0e3674353c0dafe6760933559f71d327b0634257"
-      ],
-      "explain": "The runner is a clean VM. `actions/checkout` clones your repository into it; `run:` steps work without it, but there is no code to run.",
-      "section": "#2-anatomy-of-a-workflow-file"
-    },
-    {
-      "id": "01-yaml-traps",
-      "text": "Which of these lines break or change the meaning of a workflow?",
-      "options": [
-        "run: echo Note: done",
-        "An indentation made with a tab",
-        "run: |  followed by an indented script",
-        "name: CI"
-      ],
-      "correct": [
-        "sha256:3e54eb38ec6a8ef672eef17397e067ef458f88c9294a64cba9c6f6a2c29421ca",
-        "sha256:a51160b387bcf81380e3895f10dfdb0f6621186387c4e0c639685cbf3d7960bb"
-      ],
-      "explain": "A colon followed by a space inside an unquoted value breaks YAML parsing, and tabs are not valid YAML indentation. A block scalar (`run: |`) is the safe way to write scripts.",
-      "section": "#2-anatomy-of-a-workflow-file"
-    },
-    {
-      "id": "01-pr-merge-commit",
-      "text": "A PR from `feature` into `main` has a merge conflict. What happens to its `pull_request` workflow?",
-      "options": [
-        "It does not run",
-        "It runs on the feature branch instead",
-        "It runs and fails at checkout",
-        "It runs on main only"
-      ],
-      "correct": [
-        "sha256:89f4301335cffa9e0ab7b56e70838d69e2fe270ce5f485fb66bb1b784bf13479"
-      ],
-      "explain": "`pull_request` runs on the temporary merge commit refs/pull/N/merge. With a conflict there is no merge commit, so the workflow does not run.",
-      "section": "#pull_request"
-    },
-    {
-      "id": "01-pr-types",
-      "text": "With a plain `on: pull_request`, which of these start the workflow?",
-      "options": [
-        "Opening the PR",
-        "Pushing a new commit to the PR branch",
-        "Editing the PR title",
-        "Closing the PR"
-      ],
-      "correct": [
-        "sha256:7e6b3964902f93d83519ea548f56a676ee3ef101f63e1a453e2c20b8eb8666f4",
-        "sha256:07c27b0549acb266c042681610b5ecc0d622832a42ad0105bc8da664bfd13741"
-      ],
-      "explain": "The default activity types are opened, synchronize (new commits) and reopened. `edited` and `closed` need `types:`.",
-      "section": "#pull_request"
-    },
-    {
-      "id": "01-prt-which-code",
-      "text": "Your default branch already has `.github/workflows/label.yml`, triggered by `pull_request_target`. Someone opens a PR from a fork that also changes `label.yml`. Which version of `label.yml` does the run use?",
-      "options": [
-        "The version on the default branch of your repository",
-        "The version in the fork's PR branch",
-        "The version on the PR's target branch at the time of the merge",
-        "Whichever version is newest"
-      ],
-      "correct": [
-        "sha256:9ae55e335abb3bc5ae997d3938c1713443ed78ee000c21d3cab02e98760f6ece"
-      ],
-      "explain": "That is why it can safely get a write token and secrets: the PR cannot change the workflow that runs. (A workflow file that exists only in the PR, not yet on the default branch, does not run at all.) The danger starts when you check out and run the PR's code inside it (module 03).",
-      "section": "#pull_request_target"
-    },
-    {
-      "id": "01-dispatch-inputs",
-      "text": "Which of these are valid `type` values for a `workflow_dispatch` input?",
-      "options": [
-        "choice",
-        "boolean",
-        "environment",
-        "file"
-      ],
-      "correct": [
-        "sha256:b934b9d4331067faf5c7c03d5be265131ca5ab57ed0df6941af0e1ade73f6bc0",
-        "sha256:7550870bd3e817d9c833362ee1ee2dbc51d23e9b78c08698e2072d06d93abf77",
-        "sha256:8e6562c6ac8affe348c24c75c8455279689df6e13c7ebc14ed29accbf1d229d4"
-      ],
-      "explain": "Inputs can be string, boolean, choice, number or environment. There is no file input; read values from the `inputs` context.",
-      "section": "#workflow_dispatch"
-    },
-    {
-      "id": "01-schedule",
-      "text": "You add `schedule: - cron: '0 9 * * *'` on a feature branch. Which statements are true?",
-      "options": [
-        "It will not run until the file is on the default branch",
-        "9 means 09:00 UTC, not your local time",
-        "It is guaranteed to start exactly at 09:00",
-        "It keeps running forever even in an inactive public repository"
-      ],
-      "correct": [
-        "sha256:3f08923d78b83c5bb1b525e3f89580afd311c4965d9743254f61ed5a593eb21a",
-        "sha256:18ebc207989e5697570117c6202e1d2e7a2e354c36f6d312bb161ac8a2031560"
-      ],
-      "explain": "Scheduled workflows run from the default branch, in UTC, can be delayed or dropped at busy times, and are disabled after 60 days without activity in public repositories.",
-      "section": "#schedule"
-    },
-    {
-      "id": "01-env-not-paste",
-      "text": "Which way of using a workflow input in a script is safe from injection?",
-      "options": [
-        "env: REASON: ${{ inputs.reason }} and then run: echo \"$REASON\"",
-        "run: echo \"${{ inputs.reason }}\"",
-        "run: echo '${{ inputs.reason }}' with single quotes",
-        "run: echo ${{ toJSON(inputs.reason) }}"
-      ],
-      "correct": [
-        "sha256:23c3d45b2bfc2345810a191ccd4492cd20e096d05251fe108ae213b795da0695"
-      ],
-      "explain": "An expression inside `run:` is pasted into the script text before bash runs it, so quotes do not help. Through `env` the value reaches bash as data in a variable.",
-      "section": "#never-paste-values-into-scripts"
-    },
-    {
-      "id": "01-paths-required",
-      "text": "A workflow with `paths: ['src/**']` is a required check. A PR changes only README.md. What happens?",
-      "options": [
-        "The workflow is skipped and the PR waits for the check forever",
-        "The check passes automatically",
-        "The workflow runs anyway because it is required",
-        "GitHub ignores the paths filter for required checks"
-      ],
-      "correct": [
-        "sha256:e93bd7bb2ee7cf7ed6f6aae838d105c7a952dd2dba493a50a71fb97ddd29cc4f"
-      ],
-      "explain": "A path filter decides whether the workflow starts at all. A required check that never starts stays pending, which blocks the merge.",
-      "section": "#4-filters-branches-and-paths"
-    },
-    {
-      "id": "01-concurrency-group",
-      "text": "Which `concurrency.group` lets PR #1 and PR #2 of the same workflow run side by side, while a new push to one PR cancels its own older run?",
-      "options": [
-        "${{ github.workflow }}-${{ github.head_ref || github.ref }}",
-        "ci",
-        "${{ github.workflow }}",
-        "${{ github.run_id }}"
-      ],
-      "correct": [
-        "sha256:59497408c4caf0170e00723964675208dc103c510eb7b199ad23b8212d3e1330"
-      ],
-      "explain": "Including the workflow name and the branch puts each PR in its own group. A fixed string or only the workflow name makes PRs cancel each other; run_id is unique per run, so nothing is ever cancelled.",
-      "section": "#7-concurrency"
-    },
-    {
-      "id": "01-summary-annotations",
-      "text": "Which of these make a step's output appear in the GitHub UI beyond the raw log?",
-      "options": [
-        "echo '::error file=src/a.js,line=3::Missing semicolon'",
-        "echo '### Done' >> \"$GITHUB_STEP_SUMMARY\"",
-        "echo 'error' >&2",
-        "exit 0"
-      ],
-      "correct": [
-        "sha256:2f525996f8f64f2fb1e39c89857e83da2a984660e4e315b23f5b41a6de2003b5",
-        "sha256:5e6204b1e9797c9b63e042db1250ec306ba8478cb47eb098af9f0b01b2fe0d3b"
-      ],
-      "explain": "A workflow command line becomes an annotation (next to the line in the PR diff when it has file and line), and Markdown appended to the file in $GITHUB_STEP_SUMMARY shows on the run summary page. Plain stderr stays in the log.",
-      "section": "#8-reading-logs-and-debugging"
-    }
-  ]
+	"$comment": "Quiz bank. Ids, options and correct keys are permanent: see docs/changing-the-course.md.",
+	"module": "01",
+	"pick": 8,
+	"questions": [
+		{
+			"id": "01-jobs-share",
+			"text": "Job `build` creates node_modules. Job `test` has `needs: build`. What does `test` find on its disk at the start?",
+			"options": [
+				"node_modules from build",
+				"An empty workspace: it runs on a fresh machine",
+				"Your repository already checked out",
+				"Whatever build left in its home folder"
+			],
+			"correct": [
+				"sha256:edd5af4c7e47da2db2cce89bc3e2841e017e5b1cc367c52ea4d3eefff2a17535"
+			],
+			"explain": "`needs` only orders jobs. Every job gets a brand-new runner; data moves between jobs only through outputs, artifacts or caches (module 02).",
+			"section": "#1-the-mental-model"
+		},
+		{
+			"id": "01-checkout-why",
+			"text": "Why does almost every job start with `uses: actions/checkout`?",
+			"options": [
+				"A runner starts without a copy of your code",
+				"It installs Node.js",
+				"It is required before any `run:` step can execute",
+				"It logs in to GitHub with your token"
+			],
+			"correct": [
+				"sha256:865dfa5414679e03754b7a9b0e3674353c0dafe6760933559f71d327b0634257"
+			],
+			"explain": "The runner is a clean VM. `actions/checkout` clones your repository into it; `run:` steps work without it, but there is no code to run.",
+			"section": "#2-anatomy-of-a-workflow-file"
+		},
+		{
+			"id": "01-yaml-traps",
+			"text": "Which of these lines break or change the meaning of a workflow?",
+			"options": [
+				"run: echo Note: done",
+				"An indentation made with a tab",
+				"run: |  followed by an indented script",
+				"name: CI"
+			],
+			"correct": [
+				"sha256:3e54eb38ec6a8ef672eef17397e067ef458f88c9294a64cba9c6f6a2c29421ca",
+				"sha256:a51160b387bcf81380e3895f10dfdb0f6621186387c4e0c639685cbf3d7960bb"
+			],
+			"explain": "A colon followed by a space inside an unquoted value breaks YAML parsing, and tabs are not valid YAML indentation. A block scalar (`run: |`) is the safe way to write scripts.",
+			"section": "#2-anatomy-of-a-workflow-file"
+		},
+		{
+			"id": "01-pr-merge-commit",
+			"text": "A PR from `feature` into `main` has a merge conflict. What happens to its `pull_request` workflow?",
+			"options": [
+				"It does not run",
+				"It runs on the feature branch instead",
+				"It runs and fails at checkout",
+				"It runs on main only"
+			],
+			"correct": [
+				"sha256:89f4301335cffa9e0ab7b56e70838d69e2fe270ce5f485fb66bb1b784bf13479"
+			],
+			"explain": "`pull_request` runs on the temporary merge commit refs/pull/N/merge. With a conflict there is no merge commit, so the workflow does not run.",
+			"section": "#pull_request"
+		},
+		{
+			"id": "01-pr-types",
+			"text": "With a plain `on: pull_request`, which of these start the workflow?",
+			"options": [
+				"Opening the PR",
+				"Pushing a new commit to the PR branch",
+				"Editing the PR title",
+				"Closing the PR"
+			],
+			"correct": [
+				"sha256:7e6b3964902f93d83519ea548f56a676ee3ef101f63e1a453e2c20b8eb8666f4",
+				"sha256:07c27b0549acb266c042681610b5ecc0d622832a42ad0105bc8da664bfd13741"
+			],
+			"explain": "The default activity types are opened, synchronize (new commits) and reopened. `edited` and `closed` need `types:`.",
+			"section": "#pull_request"
+		},
+		{
+			"id": "01-prt-which-code",
+			"text": "Your default branch already has `.github/workflows/label.yml`, triggered by `pull_request_target`. Someone opens a PR from a fork that also changes `label.yml`. Which version of `label.yml` does the run use?",
+			"options": [
+				"The version on the default branch of your repository",
+				"The version in the fork's PR branch",
+				"The version on the PR's target branch at the time of the merge",
+				"Whichever version is newest"
+			],
+			"correct": [
+				"sha256:9ae55e335abb3bc5ae997d3938c1713443ed78ee000c21d3cab02e98760f6ece"
+			],
+			"explain": "That is why it can safely get a write token and secrets: the PR cannot change the workflow that runs. (A workflow file that exists only in the PR, not yet on the default branch, does not run at all.) The danger starts when you check out and run the PR's code inside it (module 03).",
+			"section": "#pull_request_target"
+		},
+		{
+			"id": "01-dispatch-inputs",
+			"text": "Which of these are valid `type` values for a `workflow_dispatch` input?",
+			"options": [
+				"choice",
+				"boolean",
+				"environment",
+				"file"
+			],
+			"correct": [
+				"sha256:b934b9d4331067faf5c7c03d5be265131ca5ab57ed0df6941af0e1ade73f6bc0",
+				"sha256:7550870bd3e817d9c833362ee1ee2dbc51d23e9b78c08698e2072d06d93abf77",
+				"sha256:8e6562c6ac8affe348c24c75c8455279689df6e13c7ebc14ed29accbf1d229d4"
+			],
+			"explain": "Inputs can be string, boolean, choice, number or environment. There is no file input; read values from the `inputs` context.",
+			"section": "#workflow_dispatch"
+		},
+		{
+			"id": "01-schedule",
+			"text": "You add `schedule: - cron: '0 9 * * *'` on a feature branch. Which statements are true?",
+			"options": [
+				"It will not run until the file is on the default branch",
+				"9 means 09:00 UTC, not your local time",
+				"It is guaranteed to start exactly at 09:00",
+				"It keeps running forever even in an inactive public repository"
+			],
+			"correct": [
+				"sha256:3f08923d78b83c5bb1b525e3f89580afd311c4965d9743254f61ed5a593eb21a",
+				"sha256:18ebc207989e5697570117c6202e1d2e7a2e354c36f6d312bb161ac8a2031560"
+			],
+			"explain": "Scheduled workflows run from the default branch, in UTC, can be delayed or dropped at busy times, and are disabled after 60 days without activity in public repositories.",
+			"section": "#schedule"
+		},
+		{
+			"id": "01-env-not-paste",
+			"text": "Which way of using a workflow input in a script is safe from injection?",
+			"options": [
+				"env: REASON: ${{ inputs.reason }} and then run: echo \"$REASON\"",
+				"run: echo \"${{ inputs.reason }}\"",
+				"run: echo '${{ inputs.reason }}' with single quotes",
+				"run: echo ${{ toJSON(inputs.reason) }}"
+			],
+			"correct": [
+				"sha256:23c3d45b2bfc2345810a191ccd4492cd20e096d05251fe108ae213b795da0695"
+			],
+			"explain": "An expression inside `run:` is pasted into the script text before bash runs it, so quotes do not help. Through `env` the value reaches bash as data in a variable.",
+			"section": "#never-paste-values-into-scripts"
+		},
+		{
+			"id": "01-paths-required",
+			"text": "A workflow with `paths: ['src/**']` is a required check. A PR changes only README.md. What happens?",
+			"options": [
+				"The workflow is skipped and the PR waits for the check forever",
+				"The check passes automatically",
+				"The workflow runs anyway because it is required",
+				"GitHub ignores the paths filter for required checks"
+			],
+			"correct": [
+				"sha256:e93bd7bb2ee7cf7ed6f6aae838d105c7a952dd2dba493a50a71fb97ddd29cc4f"
+			],
+			"explain": "A path filter decides whether the workflow starts at all. A required check that never starts stays pending, which blocks the merge.",
+			"section": "#4-filters-branches-and-paths"
+		},
+		{
+			"id": "01-concurrency-group",
+			"text": "Which `concurrency.group` lets PR #1 and PR #2 of the same workflow run side by side, while a new push to one PR cancels its own older run?",
+			"options": [
+				"${{ github.workflow }}-${{ github.head_ref || github.ref }}",
+				"ci",
+				"${{ github.workflow }}",
+				"${{ github.run_id }}"
+			],
+			"correct": [
+				"sha256:59497408c4caf0170e00723964675208dc103c510eb7b199ad23b8212d3e1330"
+			],
+			"explain": "Including the workflow name and the branch puts each PR in its own group. A fixed string or only the workflow name makes PRs cancel each other; run_id is unique per run, so nothing is ever cancelled.",
+			"section": "#7-concurrency"
+		},
+		{
+			"id": "01-summary-annotations",
+			"text": "Which of these make a step's output appear in the GitHub UI beyond the raw log?",
+			"options": [
+				"echo '::error file=src/a.js,line=3::Missing semicolon'",
+				"echo '### Done' >> \"$GITHUB_STEP_SUMMARY\"",
+				"echo 'error' >&2",
+				"exit 0"
+			],
+			"correct": [
+				"sha256:2f525996f8f64f2fb1e39c89857e83da2a984660e4e315b23f5b41a6de2003b5",
+				"sha256:5e6204b1e9797c9b63e042db1250ec306ba8478cb47eb098af9f0b01b2fe0d3b"
+			],
+			"explain": "A workflow command line becomes an annotation (next to the line in the PR diff when it has file and line), and Markdown appended to the file in $GITHUB_STEP_SUMMARY shows on the run summary page. Plain stderr stays in the log.",
+			"section": "#8-reading-logs-and-debugging"
+		}
+	]
 }

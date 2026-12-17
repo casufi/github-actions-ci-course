@@ -7,16 +7,16 @@ const course = loadCourse();
 const parsed = parsePrTitle(process.env.PR_TITLE, course);
 
 if (parsed.kind === 'invalid') {
-  annotate('error', parsed.reason, { title: 'PR title' });
-  summary(`### ❌ PR title\n\n${parsed.reason}`);
-  process.exit(1);
+	annotate('error', parsed.reason, { title: 'PR title' });
+	summary(`### ❌ PR title\n\n${parsed.reason}`);
+	process.exit(1);
 }
 
 if (parsed.retired) {
-  const reason = retiredReason(parsed);
-  annotate('error', reason, { title: 'Retired task' });
-  summary(`### ❌ Retired\n\n${reason}`);
-  process.exit(1);
+	const reason = retiredReason(parsed);
+	annotate('error', reason, { title: 'Retired task' });
+	summary(`### ❌ Retired\n\n${reason}`);
+	process.exit(1);
 }
 
 setOutput('kind', parsed.kind);
@@ -27,7 +27,7 @@ setOutput('task', parsed.task ?? '');
 setOutput('tasks', tasks.join(' '));
 const label = tasks.length ? tasks.join(', ') : ['quiz', 'reset'].includes(parsed.kind) ? `${parsed.module}.${parsed.kind}` : parsed.kind;
 summary(
-  tasks.length > 1
-    ? `### PR is for: \`${label}\`\n\nAll ${tasks.length} tasks must pass for course-check to be green. Once it is green and merged, each of them counts.`
-    : `### PR is for: \`${label}\``,
+	tasks.length > 1
+		? `### PR is for: \`${label}\`\n\nAll ${tasks.length} tasks must pass for course-check to be green. Once it is green and merged, each of them counts.`
+		: `### PR is for: \`${label}\``,
 );

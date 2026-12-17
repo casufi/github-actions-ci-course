@@ -1,200 +1,200 @@
 {
-  "$comment": "Quiz bank. Ids, options and correct keys are permanent: see docs/changing-the-course.md.",
-  "module": "08",
-  "pick": 8,
-  "questions": [
-    {
-      "id": "08-kac-order",
-      "text": "In Keep a Changelog, which statements are true?",
-      "options": [
-        "Newest release first, with ## [Unreleased] on top",
-        "Change types appear in the order Added, Changed, Deprecated, Removed, Fixed, Security",
-        "Link references at the bottom turn version headings into diff links",
-        "Entries are copied from the commit log"
-      ],
-      "correct": [
-        "sha256:6db432edbf68ec1bf9df9a01c124178fca929d6a67abd0e03136e71be9fe179f",
-        "sha256:b79c6fad26bad5db4dceefd757ed925d3e951cd72f97b47c4c610fb52cfde7e7",
-        "sha256:460cbf50aa47e38c630896efb289ed87944ab668409cc39a0c853b7530d13f0d"
-      ],
-      "explain": "Keep a Changelog is written for people, newest first and grouped by type. A dump of commit messages is exactly what it warns against.",
-      "section": "#2-keep-a-changelog"
-    },
-    {
-      "id": "08-semver",
-      "text": "The last release is 1.4.2. Unreleased holds one new feature and one bug fix, nothing breaking. Which version comes next?",
-      "options": [
-        "1.5.0",
-        "1.4.3",
-        "2.0.0",
-        "1.5.2"
-      ],
-      "correct": [
-        "sha256:5332877068dd9ad2d929104efdc1e8d620c84cebb7bf049bde0e005c81e1ca8a"
-      ],
-      "explain": "A feature bumps minor and resets patch. A breaking change would bump major.",
-      "section": "#2-keep-a-changelog"
-    },
-    {
-      "id": "08-template",
-      "text": "Which statements about the PR template in this design are true?",
-      "options": [
-        "Instructions go in HTML comments, so they vanish from the rendered description",
-        "An untouched template must fail the description check",
-        "It lives at .github/pull_request_template.md",
-        "It is applied to PRs that were opened before the file existed"
-      ],
-      "correct": [
-        "sha256:719d8d554d30b1a48ac8b6ee6a21ae4d0b728c3e93a977ef5dfec913701bab08",
-        "sha256:77d62c945ea15d99654ee620a54ed9a769eaa8c33a59512f4a09a9ab1e2d41a1",
-        "sha256:6788f8673169ac67d22631e484e8bbc601f1cd1e897cbbf267a9c712d25ca476"
-      ],
-      "explain": "The template only pre-fills new PRs. A validator that accepts the unfilled template lets people merge it as is.",
-      "section": "#3-pr-templates"
-    },
-    {
-      "id": "08-edit-last",
-      "text": "Two workflows both run `gh pr comment --edit-last --create-if-none` with GITHUB_TOKEN on the same PR. What happens?",
-      "options": [
-        "Whichever runs later edits the other's comment, because both write as github-actions[bot]",
-        "Each edits only its own comment, because it starts with a different marker",
-        "The second one fails with a permissions error",
-        "Both always create new comments"
-      ],
-      "correct": [
-        "sha256:1ebd723ef631a27c8ad49e5744f33bd6af1aab5f16975f9c9cee8c478036b8c2"
-      ],
-      "explain": "--edit-last matches by author, not by marker. Looking the comment up by its marker is what survives a second bot.",
-      "section": "#4-sticky-comments"
-    },
-    {
-      "id": "08-issue-comments",
-      "text": "Which REST path lists the comments of pull request 12?",
-      "options": [
-        "repos/OWNER/REPO/issues/12/comments",
-        "repos/OWNER/REPO/pulls/12/reviews",
-        "repos/OWNER/REPO/pulls/comments/12",
-        "repos/OWNER/REPO/actions/runs/12/comments"
-      ],
-      "correct": [
-        "sha256:93b3706e886a82bf26457db2e600f5ca871fabcf0f86d0b95434793da574e95c"
-      ],
-      "explain": "Conversation comments on a PR are issue comments in the API. The pulls endpoints hold reviews and comments on lines of code.",
-      "section": "#4-sticky-comments"
-    },
-    {
-      "id": "08-fail-later",
-      "text": "A job must post a comment even when the check step fails, and still end red. Which parts does the pattern need?",
-      "options": [
-        "continue-on-error: true on the check step",
-        "An id on the check step",
-        "A final step with if: steps.<id>.outcome == 'failure' that exits 1",
-        "if: steps.<id>.conclusion == 'failure' on the final step",
-        "timeout-minutes: 0 on the comment step"
-      ],
-      "correct": [
-        "sha256:17a1617595431159a962f2ea03318c0f122341796067dc6615c222d1df0c21b2",
-        "sha256:5c953355618058ca3cae878b47b5a425889100351f39317c5b10c22587b82e2c",
-        "sha256:01f05875514cc3022feb29b68a911c5f502dc940d16e8038a68ac41870d84194"
-      ],
-      "explain": "With continue-on-error the conclusion is always success, so only outcome shows the real result.",
-      "section": "#4-sticky-comments"
-    },
-    {
-      "id": "08-fork-comment",
-      "text": "A PR comes from a fork. What happens to the description check that comments with GITHUB_TOKEN?",
-      "options": [
-        "The check runs, but the comment cannot be posted because the token is read-only",
-        "The workflow does not run at all for forks",
-        "The comment is posted to the fork instead",
-        "The token gets write access once a maintainer approves the run"
-      ],
-      "correct": [
-        "sha256:81d5b1b71b3b99a2cee23f92776fd65bf4db4c5bd07260cb5803afc7faa97be0"
-      ],
-      "explain": "Fork PRs get a read-only token. Commenting on them needs the workflow_run pattern from module 03.",
-      "section": "#4-sticky-comments"
-    },
-    {
-      "id": "08-pure-lib",
-      "text": "Why is the changelog library written as pure functions (text in, text out)?",
-      "options": [
-        "The Markdown editing can be tested with plain strings",
-        "The CLIs that call it stay thin",
-        "Re-running with the same input can be checked to change nothing",
-        "Pure functions can push to git without a token"
-      ],
-      "correct": [
-        "sha256:947383e489d993d478e376a7fe4925f655c8df900f1c3c470e323ee2426062a4",
-        "sha256:56b4a687712539fd3a74e7ad1dbee6044cc2554022fc8395c1eb62eed098c5ae",
-        "sha256:fb5e436935c4d26c19a30ca8bec5c05a3990140e4a4c1ead6ffa0d5736df49b2"
-      ],
-      "explain": "Keeping file and git access out of the library makes the hard part testable, including idempotence.",
-      "section": "#5-the-changelog-library"
-    },
-    {
-      "id": "08-release-order",
-      "text": "Which order does the release workflow use?",
-      "options": [
-        "Edit CHANGELOG, commit and push, tag and push the tag, gh release create --verify-tag",
-        "gh release create, then tag, then edit CHANGELOG",
-        "Tag, edit CHANGELOG, commit, gh release create",
-        "Edit CHANGELOG, gh release create, then commit"
-      ],
-      "correct": [
-        "sha256:decb36f1aa2f0df3a2c4eade80080b62bfcf29c0fea2b4e81909276797f0ad09"
-      ],
-      "explain": "Each step depends on the previous one being on the remote, and --verify-tag refuses to invent a tag if tagging did not happen.",
-      "section": "#6-releases"
-    },
-    {
-      "id": "08-dispatch-input",
-      "text": "The release version comes from a workflow_dispatch input. How should the workflow treat it?",
-      "options": [
-        "Pass it to the script through env",
-        "Validate it as x.y.z and greater than the last version",
-        "Paste ${{ inputs.version }} into run, since only people with write access can start the workflow",
-        "Skip validation, because dispatch inputs are typed"
-      ],
-      "correct": [
-        "sha256:9ce654b93c1991c9c6df30bad7321317f23e4c9f857b6bd1ace308d3661f23c4",
-        "sha256:10320a5d9ec3aaeab7407d45c10fed11aa015fc33e4c55789862dc150c9c2886"
-      ],
-      "explain": "Inputs from trusted people are still input: keep them out of the script text and validate them.",
-      "section": "#6-releases"
-    },
-    {
-      "id": "08-environment",
-      "text": "What can an environment such as `environment: release` add to a release job?",
-      "options": [
-        "Required reviewers who must approve before the job runs",
-        "Secrets that the job sees only after approval",
-        "Secrets that every other workflow in the repository can also read",
-        "A guarantee that the job runs on a self-hosted runner"
-      ],
-      "correct": [
-        "sha256:641352b86273dfa8aff06fc0920b01e54634fbd62ab7f0bebda4cef51ecefecb",
-        "sha256:070cbbd957115ec4751ed812523b8abefb415004bb8ae25f998f7fd9618aff19"
-      ],
-      "explain": "Environment secrets are scoped to jobs that use that environment; other workflows never see them.",
-      "section": "#environments-and-oidc-secretless-publishing"
-    },
-    {
-      "id": "08-oidc",
-      "text": "Which statements about OIDC publishing are true?",
-      "options": [
-        "The job needs permissions: id-token: write",
-        "The registry or cloud exchanges GitHub's token for its own short-lived credential",
-        "With npm trusted publishing, npm publish needs no NPM_TOKEN",
-        "The OIDC token is a long-lived secret you store in repository secrets"
-      ],
-      "correct": [
-        "sha256:69c69f5fd57979d743ab797cc5b07f103a90828aa6b2ebd4337878ca7313f453",
-        "sha256:fe92c7b3e04f013be9ed83a4f9288af7afa4be2d66e0f4b1e8170db04d45cd8f",
-        "sha256:b02781bf755bf10526a7a58663e8d93af16868dd1dc517ba99dbe367ecb90697"
-      ],
-      "explain": "The token is minted per job and expires quickly; nothing long-lived is stored.",
-      "section": "#environments-and-oidc-secretless-publishing"
-    }
-  ]
+	"$comment": "Quiz bank. Ids, options and correct keys are permanent: see docs/changing-the-course.md.",
+	"module": "08",
+	"pick": 8,
+	"questions": [
+		{
+			"id": "08-kac-order",
+			"text": "In Keep a Changelog, which statements are true?",
+			"options": [
+				"Newest release first, with ## [Unreleased] on top",
+				"Change types appear in the order Added, Changed, Deprecated, Removed, Fixed, Security",
+				"Link references at the bottom turn version headings into diff links",
+				"Entries are copied from the commit log"
+			],
+			"correct": [
+				"sha256:6db432edbf68ec1bf9df9a01c124178fca929d6a67abd0e03136e71be9fe179f",
+				"sha256:b79c6fad26bad5db4dceefd757ed925d3e951cd72f97b47c4c610fb52cfde7e7",
+				"sha256:460cbf50aa47e38c630896efb289ed87944ab668409cc39a0c853b7530d13f0d"
+			],
+			"explain": "Keep a Changelog is written for people, newest first and grouped by type. A dump of commit messages is exactly what it warns against.",
+			"section": "#2-keep-a-changelog"
+		},
+		{
+			"id": "08-semver",
+			"text": "The last release is 1.4.2. Unreleased holds one new feature and one bug fix, nothing breaking. Which version comes next?",
+			"options": [
+				"1.5.0",
+				"1.4.3",
+				"2.0.0",
+				"1.5.2"
+			],
+			"correct": [
+				"sha256:5332877068dd9ad2d929104efdc1e8d620c84cebb7bf049bde0e005c81e1ca8a"
+			],
+			"explain": "A feature bumps minor and resets patch. A breaking change would bump major.",
+			"section": "#2-keep-a-changelog"
+		},
+		{
+			"id": "08-template",
+			"text": "Which statements about the PR template in this design are true?",
+			"options": [
+				"Instructions go in HTML comments, so they vanish from the rendered description",
+				"An untouched template must fail the description check",
+				"It lives at .github/pull_request_template.md",
+				"It is applied to PRs that were opened before the file existed"
+			],
+			"correct": [
+				"sha256:719d8d554d30b1a48ac8b6ee6a21ae4d0b728c3e93a977ef5dfec913701bab08",
+				"sha256:77d62c945ea15d99654ee620a54ed9a769eaa8c33a59512f4a09a9ab1e2d41a1",
+				"sha256:6788f8673169ac67d22631e484e8bbc601f1cd1e897cbbf267a9c712d25ca476"
+			],
+			"explain": "The template only pre-fills new PRs. A validator that accepts the unfilled template lets people merge it as is.",
+			"section": "#3-pr-templates"
+		},
+		{
+			"id": "08-edit-last",
+			"text": "Two workflows both run `gh pr comment --edit-last --create-if-none` with GITHUB_TOKEN on the same PR. What happens?",
+			"options": [
+				"Whichever runs later edits the other's comment, because both write as github-actions[bot]",
+				"Each edits only its own comment, because it starts with a different marker",
+				"The second one fails with a permissions error",
+				"Both always create new comments"
+			],
+			"correct": [
+				"sha256:1ebd723ef631a27c8ad49e5744f33bd6af1aab5f16975f9c9cee8c478036b8c2"
+			],
+			"explain": "--edit-last matches by author, not by marker. Looking the comment up by its marker is what survives a second bot.",
+			"section": "#4-sticky-comments"
+		},
+		{
+			"id": "08-issue-comments",
+			"text": "Which REST path lists the comments of pull request 12?",
+			"options": [
+				"repos/OWNER/REPO/issues/12/comments",
+				"repos/OWNER/REPO/pulls/12/reviews",
+				"repos/OWNER/REPO/pulls/comments/12",
+				"repos/OWNER/REPO/actions/runs/12/comments"
+			],
+			"correct": [
+				"sha256:93b3706e886a82bf26457db2e600f5ca871fabcf0f86d0b95434793da574e95c"
+			],
+			"explain": "Conversation comments on a PR are issue comments in the API. The pulls endpoints hold reviews and comments on lines of code.",
+			"section": "#4-sticky-comments"
+		},
+		{
+			"id": "08-fail-later",
+			"text": "A job must post a comment even when the check step fails, and still end red. Which parts does the pattern need?",
+			"options": [
+				"continue-on-error: true on the check step",
+				"An id on the check step",
+				"A final step with if: steps.<id>.outcome == 'failure' that exits 1",
+				"if: steps.<id>.conclusion == 'failure' on the final step",
+				"timeout-minutes: 0 on the comment step"
+			],
+			"correct": [
+				"sha256:17a1617595431159a962f2ea03318c0f122341796067dc6615c222d1df0c21b2",
+				"sha256:5c953355618058ca3cae878b47b5a425889100351f39317c5b10c22587b82e2c",
+				"sha256:01f05875514cc3022feb29b68a911c5f502dc940d16e8038a68ac41870d84194"
+			],
+			"explain": "With continue-on-error the conclusion is always success, so only outcome shows the real result.",
+			"section": "#4-sticky-comments"
+		},
+		{
+			"id": "08-fork-comment",
+			"text": "A PR comes from a fork. What happens to the description check that comments with GITHUB_TOKEN?",
+			"options": [
+				"The check runs, but the comment cannot be posted because the token is read-only",
+				"The workflow does not run at all for forks",
+				"The comment is posted to the fork instead",
+				"The token gets write access once a maintainer approves the run"
+			],
+			"correct": [
+				"sha256:81d5b1b71b3b99a2cee23f92776fd65bf4db4c5bd07260cb5803afc7faa97be0"
+			],
+			"explain": "Fork PRs get a read-only token. Commenting on them needs the workflow_run pattern from module 03.",
+			"section": "#4-sticky-comments"
+		},
+		{
+			"id": "08-pure-lib",
+			"text": "Why is the changelog library written as pure functions (text in, text out)?",
+			"options": [
+				"The Markdown editing can be tested with plain strings",
+				"The CLIs that call it stay thin",
+				"Re-running with the same input can be checked to change nothing",
+				"Pure functions can push to git without a token"
+			],
+			"correct": [
+				"sha256:947383e489d993d478e376a7fe4925f655c8df900f1c3c470e323ee2426062a4",
+				"sha256:56b4a687712539fd3a74e7ad1dbee6044cc2554022fc8395c1eb62eed098c5ae",
+				"sha256:fb5e436935c4d26c19a30ca8bec5c05a3990140e4a4c1ead6ffa0d5736df49b2"
+			],
+			"explain": "Keeping file and git access out of the library makes the hard part testable, including idempotence.",
+			"section": "#5-the-changelog-library"
+		},
+		{
+			"id": "08-release-order",
+			"text": "Which order does the release workflow use?",
+			"options": [
+				"Edit CHANGELOG, commit and push, tag and push the tag, gh release create --verify-tag",
+				"gh release create, then tag, then edit CHANGELOG",
+				"Tag, edit CHANGELOG, commit, gh release create",
+				"Edit CHANGELOG, gh release create, then commit"
+			],
+			"correct": [
+				"sha256:decb36f1aa2f0df3a2c4eade80080b62bfcf29c0fea2b4e81909276797f0ad09"
+			],
+			"explain": "Each step depends on the previous one being on the remote, and --verify-tag refuses to invent a tag if tagging did not happen.",
+			"section": "#6-releases"
+		},
+		{
+			"id": "08-dispatch-input",
+			"text": "The release version comes from a workflow_dispatch input. How should the workflow treat it?",
+			"options": [
+				"Pass it to the script through env",
+				"Validate it as x.y.z and greater than the last version",
+				"Paste ${{ inputs.version }} into run, since only people with write access can start the workflow",
+				"Skip validation, because dispatch inputs are typed"
+			],
+			"correct": [
+				"sha256:9ce654b93c1991c9c6df30bad7321317f23e4c9f857b6bd1ace308d3661f23c4",
+				"sha256:10320a5d9ec3aaeab7407d45c10fed11aa015fc33e4c55789862dc150c9c2886"
+			],
+			"explain": "Inputs from trusted people are still input: keep them out of the script text and validate them.",
+			"section": "#6-releases"
+		},
+		{
+			"id": "08-environment",
+			"text": "What can an environment such as `environment: release` add to a release job?",
+			"options": [
+				"Required reviewers who must approve before the job runs",
+				"Secrets that the job sees only after approval",
+				"Secrets that every other workflow in the repository can also read",
+				"A guarantee that the job runs on a self-hosted runner"
+			],
+			"correct": [
+				"sha256:641352b86273dfa8aff06fc0920b01e54634fbd62ab7f0bebda4cef51ecefecb",
+				"sha256:070cbbd957115ec4751ed812523b8abefb415004bb8ae25f998f7fd9618aff19"
+			],
+			"explain": "Environment secrets are scoped to jobs that use that environment; other workflows never see them.",
+			"section": "#environments-and-oidc-secretless-publishing"
+		},
+		{
+			"id": "08-oidc",
+			"text": "Which statements about OIDC publishing are true?",
+			"options": [
+				"The job needs permissions: id-token: write",
+				"The registry or cloud exchanges GitHub's token for its own short-lived credential",
+				"With npm trusted publishing, npm publish needs no NPM_TOKEN",
+				"The OIDC token is a long-lived secret you store in repository secrets"
+			],
+			"correct": [
+				"sha256:69c69f5fd57979d743ab797cc5b07f103a90828aa6b2ebd4337878ca7313f453",
+				"sha256:fe92c7b3e04f013be9ed83a4f9288af7afa4be2d66e0f4b1e8170db04d45cd8f",
+				"sha256:b02781bf755bf10526a7a58663e8d93af16868dd1dc517ba99dbe367ecb90697"
+			],
+			"explain": "The token is minted per job and expires quickly; nothing long-lived is stored.",
+			"section": "#environments-and-oidc-secretless-publishing"
+		}
+	]
 }

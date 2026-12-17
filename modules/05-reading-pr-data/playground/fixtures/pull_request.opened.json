@@ -1,20 +1,20 @@
 {
-  "action": "opened",
-  "number": 42,
-  "pull_request": {
-    "number": 42,
-    "title": "Add the release workflow",
-    "body": "## Summary\r\n\r\nAdds a release workflow.\r\n\r\n## Changelog\r\n\r\n- Added: release workflow that moves Unreleased into a version\r\n",
-    "draft": false,
-    "state": "open",
-    "html_url": "https://github.com/octo-org/octo-repo/pull/42",
-    "user": { "login": "octocat", "type": "User" },
-    "labels": [{ "name": "ci" }, { "name": "enhancement" }],
-    "head": { "ref": "feature/release", "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e", "repo": { "full_name": "octo-org/octo-repo" } },
-    "base": { "ref": "main", "sha": "9049f1265b7d61be4a8904a9a27120d2064dab3b", "repo": { "full_name": "octo-org/octo-repo" } },
-    "merged": false,
-    "changed_files": 3
-  },
-  "repository": { "full_name": "octo-org/octo-repo", "default_branch": "main" },
-  "sender": { "login": "octocat", "type": "User" }
+	"action": "opened",
+	"number": 42,
+	"pull_request": {
+		"number": 42,
+		"title": "Add the release workflow",
+		"body": "## Summary\r\n\r\nAdds a release workflow.\r\n\r\n## Changelog\r\n\r\n- Added: release workflow that moves Unreleased into a version\r\n",
+		"draft": false,
+		"state": "open",
+		"html_url": "https://github.com/octo-org/octo-repo/pull/42",
+		"user": { "login": "octocat", "type": "User" },
+		"labels": [{ "name": "ci" }, { "name": "enhancement" }],
+		"head": { "ref": "feature/release", "sha": "6dcb09b5b57875f334f61aebed695e2e4193db5e", "repo": { "full_name": "octo-org/octo-repo" } },
+		"base": { "ref": "main", "sha": "9049f1265b7d61be4a8904a9a27120d2064dab3b", "repo": { "full_name": "octo-org/octo-repo" } },
+		"merged": false,
+		"changed_files": 3
+	},
+	"repository": { "full_name": "octo-org/octo-repo", "default_branch": "main" },
+	"sender": { "login": "octocat", "type": "User" }
 }

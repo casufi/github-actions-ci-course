@@ -1,196 +1,196 @@
 {
-  "$comment": "Quiz bank. Ids, options and correct keys are permanent: see docs/changing-the-course.md.",
-  "module": "02",
-  "pick": 8,
-  "questions": [
-    {
-      "id": "02-sha-pr",
-      "text": "In a `pull_request` run, which value is the latest commit of the PR branch?",
-      "options": [
-        "github.event.pull_request.head.sha",
-        "github.sha",
-        "$GITHUB_SHA",
-        "github.ref"
-      ],
-      "correct": [
-        "sha256:19218ab1e0f85b73e0c4c808865e0d1f6ccfd2adb8d1a6cdb4fe43db0919198b"
-      ],
-      "explain": "On pull_request, github.sha and $GITHUB_SHA are the temporary merge commit (refs/pull/N/merge), which is not in your git log. The PR branch's own commit is in the event payload.",
-      "section": "#1-expressions-and-contexts"
-    },
-    {
-      "id": "02-context-where",
-      "text": "Which of these are NOT allowed?",
-      "options": [
-        "secrets in a step's if:",
-        "steps in a job's runs-on:",
-        "github in a step's if:",
-        "matrix in a job's runs-on:"
-      ],
-      "correct": [
-        "sha256:13f39ded00717ce5afb6250099fd4dd066687781cb38f49a378bbaaea6fc2ab6",
-        "sha256:4e774db07850ecde822f0b672e08f2f5e91e9ab5a0afe654aa09e3f67d51128d"
-      ],
-      "explain": "Not every context works everywhere: secrets are not allowed in if:, and steps (outputs of the same job) do not exist yet when runs-on is decided. github and matrix are fine there.",
-      "section": "#1-expressions-and-contexts"
-    },
-    {
-      "id": "02-string-compare",
-      "text": "What is true about comparing strings in expressions?",
-      "options": [
-        "Strings are written in single quotes",
-        "github.ref == 'REFS/HEADS/MAIN' is true on main",
-        "Strings are written in double quotes",
-        "String comparison is case-sensitive"
-      ],
-      "correct": [
-        "sha256:94db6fb63a182baca96a56aa188fe585a092f05b7928d7a95b64a55813a800cd",
-        "sha256:e867ef5526571e8d61812e0d7ac8dc460321ab3a0c0f5ca60ecdd657cf9b15eb"
-      ],
-      "explain": "Expression literals use single quotes, and string comparisons ignore case.",
-      "section": "#operators-and-functions"
-    },
-    {
-      "id": "02-falsy",
-      "text": "Which values make `a || b` return b?",
-      "options": [
-        "An empty string",
-        "0",
-        "false",
-        "The string 'false'"
-      ],
-      "correct": [
-        "sha256:2ee9248204e4834a1fcc35e2730eb372b619324c3fdd0a4b2c960594cf09ecd6",
-        "sha256:269a0513e1f20279da03de60078e79e1d395ca4db7df8b4216096af5b35968b1",
-        "sha256:8f4776077ebb3f0600b16a7c3ad1c1aa07905f7eb89332d161dc66e9db456f2c"
-      ],
-      "explain": "Empty string, 0, null and false are falsy. The string 'false' is a non-empty string, so it is truthy.",
-      "section": "#operators-and-functions"
-    },
-    {
-      "id": "02-fromjson",
-      "text": "A step output holds the text `[\"22\",\"24\"]`. Which function turns it into a list you can use as a matrix?",
-      "options": [
-        "fromJSON",
-        "toJSON",
-        "format",
-        "join"
-      ],
-      "correct": [
-        "sha256:05985d02b0a23a6d0169cbb9184ccc033f8cbecf041069e1ffb6627f0ecd7519"
-      ],
-      "explain": "Outputs are strings. fromJSON parses a JSON string into an object, list, number or boolean; toJSON goes the other way.",
-      "section": "#operators-and-functions"
-    },
-    {
-      "id": "02-if-bang",
-      "text": "Which of these `if:` lines work as intended?",
-      "options": [
-        "if: ${{ !cancelled() }}",
-        "if: github.event_name == 'push'",
-        "if: !cancelled()",
-        "if: ${{ github.event_name == 'push' }}"
-      ],
-      "correct": [
-        "sha256:71f6f4778c5b4696fd3e964bb938446ef8cb0d8ed1606721e65c6c4d5a84cec6",
-        "sha256:b5d5445b21a82907beeb44471f4cdfe03c41f3612bbdfd3bdf8621cc88460b53",
-        "sha256:df78d59071e3bfaa5c53e2195c0347888fe62e9d9fd716c2b2372ed4a13dc7d6"
-      ],
-      "explain": "if: is always an expression, so ${{ }} is optional, except before a leading !: YAML reads `!` at the start of a value as a tag. Wrap it in ${{ }}.",
-      "section": "#2-if-running-jobs-and-steps-conditionally"
-    },
-    {
-      "id": "02-always-cancel",
-      "text": "You press Cancel while the tests run. Which later steps still run?",
-      "options": [
-        "A step with if: always()",
-        "A step with if: cancelled()",
-        "A step with if: failure()",
-        "A step with no if"
-      ],
-      "correct": [
-        "sha256:42aff25ed5ad67794d8bb914002168b0336f478a735a1421a6bdbece547fe779",
-        "sha256:565df406deec49dc870a0eaa306d31fa4ea453b81bbaa716a44fcabdfd5a77c1"
-      ],
-      "explain": "always() runs even after a cancel, and cancelled() runs only then. failure() and the default success() do not run on a cancelled run.",
-      "section": "#status-check-functions"
-    },
-    {
-      "id": "02-skipped-required",
-      "text": "A required job has `if: github.event.pull_request.draft == false`. A draft PR is opened. What happens to the required check?",
-      "options": [
-        "The job is skipped, which counts as success",
-        "The PR is blocked until the draft is marked ready",
-        "The check fails",
-        "The workflow errors because if: cannot read the event"
-      ],
-      "correct": [
-        "sha256:9c8f571c96eb279cb1ac24c7341354422c110acf2af4fbd844b54afeada7bc09"
-      ],
-      "explain": "A job skipped by its own if counts as success for required checks. That is how you skip drafts without blocking them.",
-      "section": "#status-check-functions"
-    },
-    {
-      "id": "02-output-id",
-      "text": "A step runs `echo \"version=1.2.3\" >> \"$GITHUB_OUTPUT\"`. What else does it need so that later steps can read `steps.meta.outputs.version`?",
-      "options": [
-        "id: meta",
-        "name: meta",
-        "outputs: version under the step",
-        "Nothing: every step's outputs are global"
-      ],
-      "correct": [
-        "sha256:bf12170fadb046d1e608cbc75d94e9175a59e01a1243e09124a533b761849001"
-      ],
-      "explain": "Step outputs are addressed by the step's id. The name is only a label in the log.",
-      "section": "#between-steps-github_output-and-github_env"
-    },
-    {
-      "id": "02-job-outputs",
-      "text": "Which statements about job outputs are true?",
-      "options": [
-        "They are strings",
-        "A job must list them under outputs: to publish step outputs",
-        "An output that contains a secret is dropped",
-        "They are the right way to pass a 50 MB build folder"
-      ],
-      "correct": [
-        "sha256:46a90457a7df472696b2b90a2a46e1a60330278c61b8f9e7887462baa4cea83a",
-        "sha256:6d8aa11f202d8a0a8c950051bdbd6ead72372a980d6d3df6ae91c6f9d84b4728",
-        "sha256:bd2f25c2eefb7844608762de0a47d9335d69a8e259850cfde57ea9bbe857d365"
-      ],
-      "explain": "Job outputs are strings (up to 1 MB per job), published explicitly from step outputs, and dropped if they contain a secret. Files go through artifacts.",
-      "section": "#between-jobs-job-outputs-and-needs"
-    },
-    {
-      "id": "02-mask",
-      "text": "A step computes a temporary password at runtime. How do you keep it out of the logs?",
-      "options": [
-        "echo \"::add-mask::$PASSWORD\" before using it",
-        "Nothing: GitHub masks every sensitive value automatically",
-        "Store it in vars",
-        "Print it base64-encoded"
-      ],
-      "correct": [
-        "sha256:7afd8b33a8a85cd188caa0efc31f77d24a9ba8b8cc98f216348700fe2efeef1d"
-      ],
-      "explain": "Only registered secrets are masked automatically, and transformed values (base64, split) are not recognised. A value generated at runtime must be masked with add-mask.",
-      "section": "#4-env-variables-and-secrets"
-    },
-    {
-      "id": "02-matrix-count",
-      "text": "`os: [ubuntu-latest, windows-latest]`, `node: [22, 24]`, plus `exclude: - os: windows-latest node: 22`. How many jobs run?",
-      "options": [
-        "3",
-        "4",
-        "2",
-        "5"
-      ],
-      "correct": [
-        "sha256:1bd62ec9a8ce75134005b3b34f73d8715a696d3b87469c37b34358098d138ba5"
-      ],
-      "explain": "The cross product is 4 combinations; exclude removes one, leaving 3.",
-      "section": "#5-matrix-builds"
-    }
-  ]
+	"$comment": "Quiz bank. Ids, options and correct keys are permanent: see docs/changing-the-course.md.",
+	"module": "02",
+	"pick": 8,
+	"questions": [
+		{
+			"id": "02-sha-pr",
+			"text": "In a `pull_request` run, which value is the latest commit of the PR branch?",
+			"options": [
+				"github.event.pull_request.head.sha",
+				"github.sha",
+				"$GITHUB_SHA",
+				"github.ref"
+			],
+			"correct": [
+				"sha256:19218ab1e0f85b73e0c4c808865e0d1f6ccfd2adb8d1a6cdb4fe43db0919198b"
+			],
+			"explain": "On pull_request, github.sha and $GITHUB_SHA are the temporary merge commit (refs/pull/N/merge), which is not in your git log. The PR branch's own commit is in the event payload.",
+			"section": "#1-expressions-and-contexts"
+		},
+		{
+			"id": "02-context-where",
+			"text": "Which of these are NOT allowed?",
+			"options": [
+				"secrets in a step's if:",
+				"steps in a job's runs-on:",
+				"github in a step's if:",
+				"matrix in a job's runs-on:"
+			],
+			"correct": [
+				"sha256:13f39ded00717ce5afb6250099fd4dd066687781cb38f49a378bbaaea6fc2ab6",
+				"sha256:4e774db07850ecde822f0b672e08f2f5e91e9ab5a0afe654aa09e3f67d51128d"
+			],
+			"explain": "Not every context works everywhere: secrets are not allowed in if:, and steps (outputs of the same job) do not exist yet when runs-on is decided. github and matrix are fine there.",
+			"section": "#1-expressions-and-contexts"
+		},
+		{
+			"id": "02-string-compare",
+			"text": "What is true about comparing strings in expressions?",
+			"options": [
+				"Strings are written in single quotes",
+				"github.ref == 'REFS/HEADS/MAIN' is true on main",
+				"Strings are written in double quotes",
+				"String comparison is case-sensitive"
+			],
+			"correct": [
+				"sha256:94db6fb63a182baca96a56aa188fe585a092f05b7928d7a95b64a55813a800cd",
+				"sha256:e867ef5526571e8d61812e0d7ac8dc460321ab3a0c0f5ca60ecdd657cf9b15eb"
+			],
+			"explain": "Expression literals use single quotes, and string comparisons ignore case.",
+			"section": "#operators-and-functions"
+		},
+		{
+			"id": "02-falsy",
+			"text": "Which values make `a || b` return b?",
+			"options": [
+				"An empty string",
+				"0",
+				"false",
+				"The string 'false'"
+			],
+			"correct": [
+				"sha256:2ee9248204e4834a1fcc35e2730eb372b619324c3fdd0a4b2c960594cf09ecd6",
+				"sha256:269a0513e1f20279da03de60078e79e1d395ca4db7df8b4216096af5b35968b1",
+				"sha256:8f4776077ebb3f0600b16a7c3ad1c1aa07905f7eb89332d161dc66e9db456f2c"
+			],
+			"explain": "Empty string, 0, null and false are falsy. The string 'false' is a non-empty string, so it is truthy.",
+			"section": "#operators-and-functions"
+		},
+		{
+			"id": "02-fromjson",
+			"text": "A step output holds the text `[\"22\",\"24\"]`. Which function turns it into a list you can use as a matrix?",
+			"options": [
+				"fromJSON",
+				"toJSON",
+				"format",
+				"join"
+			],
+			"correct": [
+				"sha256:05985d02b0a23a6d0169cbb9184ccc033f8cbecf041069e1ffb6627f0ecd7519"
+			],
+			"explain": "Outputs are strings. fromJSON parses a JSON string into an object, list, number or boolean; toJSON goes the other way.",
+			"section": "#operators-and-functions"
+		},
+		{
+			"id": "02-if-bang",
+			"text": "Which of these `if:` lines work as intended?",
+			"options": [
+				"if: ${{ !cancelled() }}",
+				"if: github.event_name == 'push'",
+				"if: !cancelled()",
+				"if: ${{ github.event_name == 'push' }}"
+			],
+			"correct": [
+				"sha256:71f6f4778c5b4696fd3e964bb938446ef8cb0d8ed1606721e65c6c4d5a84cec6",
+				"sha256:b5d5445b21a82907beeb44471f4cdfe03c41f3612bbdfd3bdf8621cc88460b53",
+				"sha256:df78d59071e3bfaa5c53e2195c0347888fe62e9d9fd716c2b2372ed4a13dc7d6"
+			],
+			"explain": "if: is always an expression, so ${{ }} is optional, except before a leading !: YAML reads `!` at the start of a value as a tag. Wrap it in ${{ }}.",
+			"section": "#2-if-running-jobs-and-steps-conditionally"
+		},
+		{
+			"id": "02-always-cancel",
+			"text": "You press Cancel while the tests run. Which later steps still run?",
+			"options": [
+				"A step with if: always()",
+				"A step with if: cancelled()",
+				"A step with if: failure()",
+				"A step with no if"
+			],
+			"correct": [
+				"sha256:42aff25ed5ad67794d8bb914002168b0336f478a735a1421a6bdbece547fe779",
+				"sha256:565df406deec49dc870a0eaa306d31fa4ea453b81bbaa716a44fcabdfd5a77c1"
+			],
+			"explain": "always() runs even after a cancel, and cancelled() runs only then. failure() and the default success() do not run on a cancelled run.",
+			"section": "#status-check-functions"
+		},
+		{
+			"id": "02-skipped-required",
+			"text": "A required job has `if: github.event.pull_request.draft == false`. A draft PR is opened. What happens to the required check?",
+			"options": [
+				"The job is skipped, which counts as success",
+				"The PR is blocked until the draft is marked ready",
+				"The check fails",
+				"The workflow errors because if: cannot read the event"
+			],
+			"correct": [
+				"sha256:9c8f571c96eb279cb1ac24c7341354422c110acf2af4fbd844b54afeada7bc09"
+			],
+			"explain": "A job skipped by its own if counts as success for required checks. That is how you skip drafts without blocking them.",
+			"section": "#status-check-functions"
+		},
+		{
+			"id": "02-output-id",
+			"text": "A step runs `echo \"version=1.2.3\" >> \"$GITHUB_OUTPUT\"`. What else does it need so that later steps can read `steps.meta.outputs.version`?",
+			"options": [
+				"id: meta",
+				"name: meta",
+				"outputs: version under the step",
+				"Nothing: every step's outputs are global"
+			],
+			"correct": [
+				"sha256:bf12170fadb046d1e608cbc75d94e9175a59e01a1243e09124a533b761849001"
+			],
+			"explain": "Step outputs are addressed by the step's id. The name is only a label in the log.",
+			"section": "#between-steps-github_output-and-github_env"
+		},
+		{
+			"id": "02-job-outputs",
+			"text": "Which statements about job outputs are true?",
+			"options": [
+				"They are strings",
+				"A job must list them under outputs: to publish step outputs",
+				"An output that contains a secret is dropped",
+				"They are the right way to pass a 50 MB build folder"
+			],
+			"correct": [
+				"sha256:46a90457a7df472696b2b90a2a46e1a60330278c61b8f9e7887462baa4cea83a",
+				"sha256:6d8aa11f202d8a0a8c950051bdbd6ead72372a980d6d3df6ae91c6f9d84b4728",
+				"sha256:bd2f25c2eefb7844608762de0a47d9335d69a8e259850cfde57ea9bbe857d365"
+			],
+			"explain": "Job outputs are strings (up to 1 MB per job), published explicitly from step outputs, and dropped if they contain a secret. Files go through artifacts.",
+			"section": "#between-jobs-job-outputs-and-needs"
+		},
+		{
+			"id": "02-mask",
+			"text": "A step computes a temporary password at runtime. How do you keep it out of the logs?",
+			"options": [
+				"echo \"::add-mask::$PASSWORD\" before using it",
+				"Nothing: GitHub masks every sensitive value automatically",
+				"Store it in vars",
+				"Print it base64-encoded"
+			],
+			"correct": [
+				"sha256:7afd8b33a8a85cd188caa0efc31f77d24a9ba8b8cc98f216348700fe2efeef1d"
+			],
+			"explain": "Only registered secrets are masked automatically, and transformed values (base64, split) are not recognised. A value generated at runtime must be masked with add-mask.",
+			"section": "#4-env-variables-and-secrets"
+		},
+		{
+			"id": "02-matrix-count",
+			"text": "`os: [ubuntu-latest, windows-latest]`, `node: [22, 24]`, plus `exclude: - os: windows-latest node: 22`. How many jobs run?",
+			"options": [
+				"3",
+				"4",
+				"2",
+				"5"
+			],
+			"correct": [
+				"sha256:1bd62ec9a8ce75134005b3b34f73d8715a696d3b87469c37b34358098d138ba5"
+			],
+			"explain": "The cross product is 4 combinations; exclude removes one, leaving 3.",
+			"section": "#5-matrix-builds"
+		}
+	]
 }
