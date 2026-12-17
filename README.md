@@ -174,9 +174,51 @@ When this course template changes, the update travels into your copy in two pull
 upstream/main ──► course-update ──[PR 1]──► your main ──► course-sync ──[PR 2]──► your results
 ```
 
-The temporary branches are created **directly on GitHub** by `git push`, from a commit you already have. You do not create or switch to them locally, and your working tree is not touched.
+Two commands do the work. Run them in your copy's folder, **on any branch**: on a task branch in the middle of a module too. They only read, fetch and create branches on GitHub; they never touch your working tree, your uncommitted changes or your local branches.
 
-**Check first whether there is an update.** Your `main` is the course as you last took it, so compare it with the template's `main`:
+**1. See what changed:**
+
+```bash
+npm run update:check
+```
+
+It fetches the template and your copy and shows:
+
+- your course version (your `main`) and the template's;
+- the template pull requests you do not have yet (each `Merge pull request #N` line; open it on GitHub to read why);
+- the CHANGELOG entries of the newer versions;
+- the changed files.
+
+If it says your main has every course change, there is nothing to do. To read one file's changes in full:
+
+```bash
+npm run update:check -- modules/03-permissions-and-security/README.md
+```
+
+**2. Apply the update:**
+
+```bash
+npm run update
+```
+
+Run it once per step. Each time it tells you what it did and what to do next:
+
+1. The first run opens **PR 1**, `[course] Course update`, from `course-update` into your `main`. Merge it on GitHub (your `main` is protected, so a PR is the only way in).
+2. The second run opens **PR 2**, `[course] Sync course updates`, from `course-sync` into `results`. Wait for course-check (a `[course]` PR skips the task checks) and merge it.
+3. The third run confirms that your copy is up to date, and says how to update your local branches. If you are on a task branch, bring the update into it with `git merge origin/results` and push.
+
+Running it again while a PR is still open does not open a second one: it moves that PR up to the latest course commit and prints its link. The command needs `gh` logged in (`gh auth login`) and the `upstream` remote from step 1 of Getting started; if that remote is missing, it prints the command to add it.
+
+To be notified of updates instead of checking, open the template's GitHub page and choose **Watch** → **Custom** → **Pull requests**: every course change arrives there as a pull request into `main`.
+
+**What changed for you.** Each course update raises the course version, which `PROGRESS.md` shows at the top. [`CHANGELOG.md`](CHANGELOG.md) lists what each version changed. Updates never take away points you have earned: a task that changes in substance is retired and replaced by a new task, and a retired task you already completed still counts (see [Changing the course](docs/changing-the-course.md)).
+
+<details>
+<summary>The same steps by hand (and for a copy older than course 1.4.0, which has no <code>npm run update</code> yet)</summary>
+
+A copy older than 1.4.0 gets these commands only with the update itself, so do that first update by hand. Every command here works on any branch.
+
+**Check:**
 
 ```bash
 git fetch upstream                                  # the course template's latest state
@@ -187,9 +229,7 @@ git diff --stat origin/main upstream/main           # which files they change
 git diff origin/main upstream/main -- modules/03-permissions-and-security/README.md   # one file in full
 ```
 
-`--no-pager` matters: some shell setups (Oh My Zsh, for one) set `LESS=-R`, and then git's pager clears the screen when it closes, so the list flashes by and looks empty. If the count is 0, your copy is up to date and there is nothing to do. Otherwise each `Merge pull request #N` line names the template pull request behind a change; open it on GitHub to read what changed and why. To be notified instead of checking, open the template's GitHub page and choose **Watch** → **Custom** → **Pull requests**: every course change arrives there as a pull request into `main`.
-
-**In the middle of a task?** The check above only reads, so run it on any branch. Applying the update (steps 1 and 2) also works from any branch, because it happens on GitHub and does not touch your working tree. Simplest is to merge your current task PR first. If you apply the update while a task branch is open, bring it into that branch afterwards: `git fetch origin && git merge origin/results`, and push.
+`--no-pager` matters: some shell setups (Oh My Zsh, for one) set `LESS=-R`, and then git's pager clears the screen when it closes, so the list flashes by and looks empty.
 
 **Step 1: bring the update into your `main`.**
 
@@ -212,11 +252,11 @@ gh pr create --base results --head course-sync \
   --title "[course] Sync course updates" --body $'## Summary\n\nCourse update.\n\n## Changelog\n\n- none'   # PR 2: course-sync -> results
 ```
 
-Wait for course-check (a `[course]` PR skips the task checks) and merge PR 2. Then update your local branches: `git switch results && git pull`.
-
-**What changed for you.** Each course update raises the course version, which `PROGRESS.md` shows at the top. [`CHANGELOG.md`](CHANGELOG.md) lists what each version changed. Updates never take away points you have earned: a task that changes in substance is retired and replaced by a new task, and a retired task you already completed still counts (see [Changing the course](docs/changing-the-course.md)).
+Wait for course-check and merge PR 2. Then update your local branches: `git switch results && git pull`, and on a task branch `git fetch origin && git merge origin/results`.
 
 A `course-update` or `course-sync` left over from an earlier attempt is no problem: the course only moves forward, so the push simply moves the old branch forward to the new commit.
+
+</details>
 
 Why the temporary branches? Never open a pull request with `main` itself as the head branch. If your repository has *Automatically delete head branches* turned on (Settings → General), GitHub deletes the head branch after the merge, and that would be your `main`. A temporary branch is deleted instead, which is exactly what you want.
 

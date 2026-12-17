@@ -12,6 +12,13 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-17
+
+### Added
+
+- `npm run update:check` shows what changed in the course template since your copy took it: the new course version, the template PRs behind it, the matching CHANGELOG entries and the changed files. `npm run update:check -- <file>` shows one file's full diff.
+- `npm run update` does the next step of a course update: it opens PR 1 (`course-update` → `main`), and after you merge it, PR 2 (`course-sync` → `results`). It works from any branch, a task branch included, and never touches your working tree. README: [Course updates](README.md#course-updates) now uses these commands; the manual steps are kept below them.
+
 ## [1.3.2] - 2026-12-17
 
 ### Changed
