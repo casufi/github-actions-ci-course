@@ -339,7 +339,7 @@ The folder [`playground/`](playground/) holds a tiny module (`sum.mjs`), its tes
 - triggers: `pull_request` and `push`, both only for `results`, and only when files under `modules/01-workflow-basics/playground/**` or the workflow file itself change;
 - workflow-level `concurrency`: one run per workflow **and** PR/branch; cancel in-progress runs **only** for pull requests;
 - job `lint` runs `node modules/01-workflow-basics/playground/lint.mjs`;
-- job `test` starts only after `lint` succeeds and runs **only the playground tests** with Node's test runner. Careful: `node --test` with no arguments searches the **whole repository** for test files, so it also picks up the course's own checks in `course/checks/`, which fail in this job. Find out from the [Node test runner docs](https://nodejs.org/api/test.html#running-tests-from-the-command-line) how to tell it which files to run;
+- job `test` starts only after `lint` succeeds and runs only the playground tests: `node --test "modules/01-workflow-basics/playground/*.test.mjs"`. Keep the quotes, so Node expands the pattern itself. A bare `node --test` searches the **whole repository** and also picks up the course's own checks in `course/checks/`, which fail in this job ([Node test runner docs](https://nodejs.org/api/test.html#running-tests-from-the-command-line));
 - both jobs have `timeout-minutes` between 1 and 10.
 
 Because the workflow file itself is in `paths`, the PR that adds it triggers the pipeline. The grader waits for it to pass. Then try the filter: a later PR that changes only `README`-type files outside `playground/` should not start the pipeline at all.
@@ -361,15 +361,7 @@ Experiment: push two commits quickly and watch the first run get cancelled in th
 </details>
 
 <details>
-<summary>Hint 3: node --test and globs</summary>
-
-`node --test some/dir/` does not search a directory. Pass a glob in quotes, for example `"some/dir/*.test.mjs"`, and Node expands it itself.
-
-📖 [Node.js test runner: running tests from the command line](https://nodejs.org/docs/latest/api/test.html#running-tests-from-the-command-line)
-</details>
-
-<details>
-<summary>Hint 4: lint fails on my change</summary>
+<summary>Hint 3: lint fails on my change</summary>
 
 That means the linter works. It rejects trailing spaces and files without a final newline. Read its annotations.
 </details>
