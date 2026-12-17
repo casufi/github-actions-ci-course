@@ -1,194 +1,194 @@
 {
-  "$comment": "Quiz bank. Ids, options and correct keys are permanent: see docs/changing-the-course.md.",
-  "module": "03",
-  "pick": 8,
-  "questions": [
-    {
-      "id": "03-job-permissions-replace",
-      "text": "Top level: `permissions: { contents: read }`. Job `comment`: `permissions: { pull-requests: write }`. What can job `comment`'s token do?",
-      "options": [
-        "Write pull requests only; it cannot read contents",
-        "Read contents and write pull requests",
-        "Everything the repository default allows",
-        "Nothing: job-level permissions are ignored when top-level ones exist"
-      ],
-      "correct": [
-        "sha256:8bc6fe55f1545e80459c234c9dde9a635a2407c45affd8bd20ee0a8465a6a0ed"
-      ],
-      "explain": "Job-level permissions replace the top-level ones for that job; they do not merge. Unlisted scopes become none (metadata stays readable).",
-      "section": "#permissions"
-    },
-    {
-      "id": "03-fork-token",
-      "text": "A PR from a fork triggers a `pull_request` workflow that asks for `contents: write`. What does its GITHUB_TOKEN get?",
-      "options": [
-        "Read-only access",
-        "contents: write",
-        "No token at all",
-        "Whatever the repository default is"
-      ],
-      "correct": [
-        "sha256:3b820da03638b4eca282fff0b2ec709c6c529b918ddd9befbdb7fdf637fa4013"
-      ],
-      "explain": "For PRs from forks the token is read-only no matter what the workflow asks for.",
-      "section": "#permissions"
-    },
-    {
-      "id": "03-repo-default",
-      "text": "Which statements about the repository's Workflow permissions setting are true?",
-      "options": [
-        "It applies only to workflows that set no permissions:",
-        "A permissions: block in YAML overrides it, up or down",
-        "In an organization, a read-only organization setting caps what a repository can choose",
-        "It also decides which secrets a workflow can read"
-      ],
-      "correct": [
-        "sha256:5e79bd403be4c5f3b171e903b923f21589374ede1556aa3e4a51e090fdc7894d",
-        "sha256:0b5373e5e9040098c3afc2db962763144eee301886b6d81fbb5811d3fe5b5964",
-        "sha256:7b489e6dd77140067fae6d23c5cd91f76f5b676a9abbf18e3dd04574d13997fe"
-      ],
-      "explain": "The setting is only the default for the token. YAML permissions override it, and organization or enterprise settings can cap it. Secrets are a separate matter.",
-      "section": "#the-repository-default-workflow-permissions"
-    },
-    {
-      "id": "03-approve-prs",
-      "text": "Why leave \"Allow GitHub Actions to create and approve pull requests\" off?",
-      "options": [
-        "With it on, a workflow could approve a PR and satisfy a required review without a human",
-        "It makes every workflow run slower",
-        "It disables required status checks",
-        "It gives fork PRs a write token"
-      ],
-      "correct": [
-        "sha256:5985b553aae302d6bcdf451b1fb67f4ee4be9ba26ddef50331754972d3f20d43"
-      ],
-      "explain": "The checkbox lets the token open PRs and submit approving reviews. Off is the default; turn it on only when a workflow really must open PRs.",
-      "section": "#the-repository-default-workflow-permissions"
-    },
-    {
-      "id": "03-persist-credentials",
-      "text": "What does `persist-credentials: false` on actions/checkout protect against?",
-      "options": [
-        "Later steps, such as npm install scripts, reading the token from .git/config",
-        "Fork PRs getting secrets",
-        "Script injection through the PR title",
-        "The token expiring during the job"
-      ],
-      "correct": [
-        "sha256:b1fb708b3c99f2b6420f4ab489b41554c0b7b81de13a841407fc84d8b1bcea30"
-      ],
-      "explain": "By default checkout stores the token in the clone's git config so that git push works. Every later step can read it there. Turn it off when the job does not push.",
-      "section": "#dont-leave-the-token-on-disk-persist-credentials"
-    },
-    {
-      "id": "03-token-no-trigger",
-      "text": "A workflow pushes a commit using GITHUB_TOKEN. Which statements are true?",
-      "options": [
-        "Your push-triggered workflows do not run on that commit",
-        "This prevents infinite loops of bots triggering themselves",
-        "The commit is still checked by CI as usual",
-        "workflow_dispatch triggered with GITHUB_TOKEN also does nothing"
-      ],
-      "correct": [
-        "sha256:5bd6f16138b4930422d8e8787c0bfa71b852bb26ff45330a1863622208e27849",
-        "sha256:6e7730e8dfd0e3d44712047df74b1800b5d3cd34318687aea46a7fd591ffee3d"
-      ],
-      "explain": "Events caused by GITHUB_TOKEN do not start new runs, except workflow_dispatch and repository_dispatch. The price: such pushes are never checked (module 06).",
-      "section": "#what-the-token-cannot-do"
-    },
-    {
-      "id": "03-untrusted",
-      "text": "Which of these can a person without write access control, so must never be pasted into `run:`?",
-      "options": [
-        "github.head_ref",
-        "github.event.pull_request.title",
-        "github.event.head_commit.message",
-        "github.event.pull_request.number"
-      ],
-      "correct": [
-        "sha256:3ffa2974ce3ae7611c9feaa77a91d359f88e17dd30a6dad4462b9be8c4326ef4",
-        "sha256:2fc8b9e99f425d924670792bf76fa4b0bb8a4444810b6adea11b76d9e8ef93b1",
-        "sha256:98c7f152dbe064c14802ee1f941bc934a3f2f40922b39057e222b897e30d5759"
-      ],
-      "explain": "Branch names, titles, bodies, commit messages and author names are attacker-controlled text. Numbers and SHAs are safe.",
-      "section": "#3-script-injection"
-    },
-    {
-      "id": "03-github-script",
-      "text": "In `actions/github-script`, how do you read the PR title safely?",
-      "options": [
-        "context.payload.pull_request.title",
-        "process.env.TITLE with env: TITLE: ${{ github.event.pull_request.title }}",
-        "\"${{ github.event.pull_request.title }}\" inside script:",
-        "`${{ github.event.pull_request.title }}` in a template literal"
-      ],
-      "correct": [
-        "sha256:c5826746409305ff0362e7c83051087eb80d33e05b5b583442e0e06a2e77a0af",
-        "sha256:159403d5f5ebbeea72aa7da9c83ab508b3fa3d73fd4d46eb15d4adc1cbeeedfb"
-      ],
-      "explain": "script: is JavaScript source; an expression inside it is pasted in before the code runs, which is JavaScript injection. Read the payload or an environment variable instead.",
-      "section": "#3-script-injection"
-    },
-    {
-      "id": "03-env-files",
-      "text": "Why must untrusted text never be written to $GITHUB_ENV?",
-      "options": [
-        "A newline in it can add a second variable, such as NODE_OPTIONS, that every later step uses",
-        "$GITHUB_ENV is public on the run page",
-        "Values in it are limited to 10 characters",
-        "It makes the job fail"
-      ],
-      "correct": [
-        "sha256:1daf944631d6f2ca3fed9a5b6b446f319784fb45199d6b058fac18b38097aaf7"
-      ],
-      "explain": "Environment files are plain NAME=value lines. An attacker's newline adds their own line. For multiline output values, use a random delimiter.",
-      "section": "#environment-files-are-an-injection-point-too"
-    },
-    {
-      "id": "03-pwn-request",
-      "text": "Which `pull_request_target` workflows are a pwn request?",
-      "options": [
-        "Checks out github.event.pull_request.head.sha and runs npm install",
-        "Adds a label based on the PR's changed file count, without checkout",
-        "Posts a welcome comment to first-time contributors",
-        "Checks out the PR head and runs only a linter over it"
-      ],
-      "correct": [
-        "sha256:3d90a27d63722109c0bc9aaba36dd8ad12e8d677ceb5f87b729190943a700cd9",
-        "sha256:8334d6aa97509c17979b448594c5583857e3025a118dcddf7981d505701d9be8"
-      ],
-      "explain": "Any run of PR code, including a linter with its config and plugins, with a write token and secrets is the danger. Jobs that never touch PR code are fine.",
-      "section": "#4-pull_request_target-and-pwn-requests"
-    },
-    {
-      "id": "03-workflow-run-pr-number",
-      "text": "In the two-workflow design, why does workflow A put the PR number into its artifact?",
-      "options": [
-        "github.event.workflow_run.pull_requests is empty for PRs from forks",
-        "workflow_run has no access to the API",
-        "The artifact is the only way to pass the head SHA",
-        "Workflow B cannot read github.event at all"
-      ],
-      "correct": [
-        "sha256:54e6d24a2440302c4c63add78b33dfa55e02240355d632b92072f60729cf6354"
-      ],
-      "explain": "workflow_run has no github.event.pull_request, and its pull_requests list is empty for forks. B reads the number from the artifact and validates it like any untrusted data.",
-      "section": "#the-safe-design-split-privileged-and-unprivileged-work"
-    },
-    {
-      "id": "03-bypass-mode",
-      "text": "Which bypass mode should a human admin usually get on a ruleset that requires pull requests?",
-      "options": [
-        "pull_request",
-        "always",
-        "exempt",
-        "none: admins bypass automatically"
-      ],
-      "correct": [
-        "sha256:db0ad1730cf26fdc9eb748cdd44f81a5d7a1b6a43bd094c5ccee804390fe9b7f"
-      ],
-      "explain": "pull_request lets the admin bypass only when merging a PR. always also allows direct pushes and deletions; bots that push directly need it.",
-      "section": "#5-protecting-branches-with-rulesets"
-    }
-  ]
+	"$comment": "Quiz bank. Ids, options and correct keys are permanent: see docs/changing-the-course.md.",
+	"module": "03",
+	"pick": 8,
+	"questions": [
+		{
+			"id": "03-job-permissions-replace",
+			"text": "Top level: `permissions: { contents: read }`. Job `comment`: `permissions: { pull-requests: write }`. What can job `comment`'s token do?",
+			"options": [
+				"Write pull requests only; it cannot read contents",
+				"Read contents and write pull requests",
+				"Everything the repository default allows",
+				"Nothing: job-level permissions are ignored when top-level ones exist"
+			],
+			"correct": [
+				"sha256:8bc6fe55f1545e80459c234c9dde9a635a2407c45affd8bd20ee0a8465a6a0ed"
+			],
+			"explain": "Job-level permissions replace the top-level ones for that job; they do not merge. Unlisted scopes become none (metadata stays readable).",
+			"section": "#permissions"
+		},
+		{
+			"id": "03-fork-token",
+			"text": "A PR from a fork triggers a `pull_request` workflow that asks for `contents: write`. What does its GITHUB_TOKEN get?",
+			"options": [
+				"Read-only access",
+				"contents: write",
+				"No token at all",
+				"Whatever the repository default is"
+			],
+			"correct": [
+				"sha256:3b820da03638b4eca282fff0b2ec709c6c529b918ddd9befbdb7fdf637fa4013"
+			],
+			"explain": "For PRs from forks the token is read-only no matter what the workflow asks for.",
+			"section": "#permissions"
+		},
+		{
+			"id": "03-repo-default",
+			"text": "Which statements about the repository's Workflow permissions setting are true?",
+			"options": [
+				"It applies only to workflows that set no permissions:",
+				"A permissions: block in YAML overrides it, up or down",
+				"In an organization, a read-only organization setting caps what a repository can choose",
+				"It also decides which secrets a workflow can read"
+			],
+			"correct": [
+				"sha256:5e79bd403be4c5f3b171e903b923f21589374ede1556aa3e4a51e090fdc7894d",
+				"sha256:0b5373e5e9040098c3afc2db962763144eee301886b6d81fbb5811d3fe5b5964",
+				"sha256:7b489e6dd77140067fae6d23c5cd91f76f5b676a9abbf18e3dd04574d13997fe"
+			],
+			"explain": "The setting is only the default for the token. YAML permissions override it, and organization or enterprise settings can cap it. Secrets are a separate matter.",
+			"section": "#the-repository-default-workflow-permissions"
+		},
+		{
+			"id": "03-approve-prs",
+			"text": "Why leave \"Allow GitHub Actions to create and approve pull requests\" off?",
+			"options": [
+				"With it on, a workflow could approve a PR and satisfy a required review without a human",
+				"It makes every workflow run slower",
+				"It disables required status checks",
+				"It gives fork PRs a write token"
+			],
+			"correct": [
+				"sha256:5985b553aae302d6bcdf451b1fb67f4ee4be9ba26ddef50331754972d3f20d43"
+			],
+			"explain": "The checkbox lets the token open PRs and submit approving reviews. Off is the default; turn it on only when a workflow really must open PRs.",
+			"section": "#the-repository-default-workflow-permissions"
+		},
+		{
+			"id": "03-persist-credentials",
+			"text": "What does `persist-credentials: false` on actions/checkout protect against?",
+			"options": [
+				"Later steps, such as npm install scripts, reading the token from .git/config",
+				"Fork PRs getting secrets",
+				"Script injection through the PR title",
+				"The token expiring during the job"
+			],
+			"correct": [
+				"sha256:b1fb708b3c99f2b6420f4ab489b41554c0b7b81de13a841407fc84d8b1bcea30"
+			],
+			"explain": "By default checkout stores the token in the clone's git config so that git push works. Every later step can read it there. Turn it off when the job does not push.",
+			"section": "#dont-leave-the-token-on-disk-persist-credentials"
+		},
+		{
+			"id": "03-token-no-trigger",
+			"text": "A workflow pushes a commit using GITHUB_TOKEN. Which statements are true?",
+			"options": [
+				"Your push-triggered workflows do not run on that commit",
+				"This prevents infinite loops of bots triggering themselves",
+				"The commit is still checked by CI as usual",
+				"workflow_dispatch triggered with GITHUB_TOKEN also does nothing"
+			],
+			"correct": [
+				"sha256:5bd6f16138b4930422d8e8787c0bfa71b852bb26ff45330a1863622208e27849",
+				"sha256:6e7730e8dfd0e3d44712047df74b1800b5d3cd34318687aea46a7fd591ffee3d"
+			],
+			"explain": "Events caused by GITHUB_TOKEN do not start new runs, except workflow_dispatch and repository_dispatch. The price: such pushes are never checked (module 06).",
+			"section": "#what-the-token-cannot-do"
+		},
+		{
+			"id": "03-untrusted",
+			"text": "Which of these can a person without write access control, so must never be pasted into `run:`?",
+			"options": [
+				"github.head_ref",
+				"github.event.pull_request.title",
+				"github.event.head_commit.message",
+				"github.event.pull_request.number"
+			],
+			"correct": [
+				"sha256:3ffa2974ce3ae7611c9feaa77a91d359f88e17dd30a6dad4462b9be8c4326ef4",
+				"sha256:2fc8b9e99f425d924670792bf76fa4b0bb8a4444810b6adea11b76d9e8ef93b1",
+				"sha256:98c7f152dbe064c14802ee1f941bc934a3f2f40922b39057e222b897e30d5759"
+			],
+			"explain": "Branch names, titles, bodies, commit messages and author names are attacker-controlled text. Numbers and SHAs are safe.",
+			"section": "#3-script-injection"
+		},
+		{
+			"id": "03-github-script",
+			"text": "In `actions/github-script`, how do you read the PR title safely?",
+			"options": [
+				"context.payload.pull_request.title",
+				"process.env.TITLE with env: TITLE: ${{ github.event.pull_request.title }}",
+				"\"${{ github.event.pull_request.title }}\" inside script:",
+				"`${{ github.event.pull_request.title }}` in a template literal"
+			],
+			"correct": [
+				"sha256:c5826746409305ff0362e7c83051087eb80d33e05b5b583442e0e06a2e77a0af",
+				"sha256:159403d5f5ebbeea72aa7da9c83ab508b3fa3d73fd4d46eb15d4adc1cbeeedfb"
+			],
+			"explain": "script: is JavaScript source; an expression inside it is pasted in before the code runs, which is JavaScript injection. Read the payload or an environment variable instead.",
+			"section": "#3-script-injection"
+		},
+		{
+			"id": "03-env-files",
+			"text": "Why must untrusted text never be written to $GITHUB_ENV?",
+			"options": [
+				"A newline in it can add a second variable, such as NODE_OPTIONS, that every later step uses",
+				"$GITHUB_ENV is public on the run page",
+				"Values in it are limited to 10 characters",
+				"It makes the job fail"
+			],
+			"correct": [
+				"sha256:1daf944631d6f2ca3fed9a5b6b446f319784fb45199d6b058fac18b38097aaf7"
+			],
+			"explain": "Environment files are plain NAME=value lines. An attacker's newline adds their own line. For multiline output values, use a random delimiter.",
+			"section": "#environment-files-are-an-injection-point-too"
+		},
+		{
+			"id": "03-pwn-request",
+			"text": "Which `pull_request_target` workflows are a pwn request?",
+			"options": [
+				"Checks out github.event.pull_request.head.sha and runs npm install",
+				"Adds a label based on the PR's changed file count, without checkout",
+				"Posts a welcome comment to first-time contributors",
+				"Checks out the PR head and runs only a linter over it"
+			],
+			"correct": [
+				"sha256:3d90a27d63722109c0bc9aaba36dd8ad12e8d677ceb5f87b729190943a700cd9",
+				"sha256:8334d6aa97509c17979b448594c5583857e3025a118dcddf7981d505701d9be8"
+			],
+			"explain": "Any run of PR code, including a linter with its config and plugins, with a write token and secrets is the danger. Jobs that never touch PR code are fine.",
+			"section": "#4-pull_request_target-and-pwn-requests"
+		},
+		{
+			"id": "03-workflow-run-pr-number",
+			"text": "In the two-workflow design, why does workflow A put the PR number into its artifact?",
+			"options": [
+				"github.event.workflow_run.pull_requests is empty for PRs from forks",
+				"workflow_run has no access to the API",
+				"The artifact is the only way to pass the head SHA",
+				"Workflow B cannot read github.event at all"
+			],
+			"correct": [
+				"sha256:54e6d24a2440302c4c63add78b33dfa55e02240355d632b92072f60729cf6354"
+			],
+			"explain": "workflow_run has no github.event.pull_request, and its pull_requests list is empty for forks. B reads the number from the artifact and validates it like any untrusted data.",
+			"section": "#the-safe-design-split-privileged-and-unprivileged-work"
+		},
+		{
+			"id": "03-bypass-mode",
+			"text": "Which bypass mode should a human admin usually get on a ruleset that requires pull requests?",
+			"options": [
+				"pull_request",
+				"always",
+				"exempt",
+				"none: admins bypass automatically"
+			],
+			"correct": [
+				"sha256:db0ad1730cf26fdc9eb748cdd44f81a5d7a1b6a43bd094c5ccee804390fe9b7f"
+			],
+			"explain": "pull_request lets the admin bypass only when merging a PR. always also allows direct pushes and deletions; bots that push directly need it.",
+			"section": "#5-protecting-branches-with-rulesets"
+		}
+	]
 }

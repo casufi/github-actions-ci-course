@@ -10,13 +10,13 @@ export const LIB = path.join(PG, 'src/changelog.mjs');
 export const REL_PG = 'modules/08-capstone-changelog/playground';
 
 export async function changelogLib() {
-  assert.ok(existsSync(LIB), `create ${REL_PG}/src/changelog.mjs`);
-  ensureInstalled(PG);
-  const m = await import(pathToFileURL(LIB).href);
-  for (const name of ['addEntries', 'releaseVersion', 'latestVersion', 'unreleasedEntries']) {
-    assert.equal(typeof m[name], 'function', `export ${name}`);
-  }
-  return m;
+	assert.ok(existsSync(LIB), `create ${REL_PG}/src/changelog.mjs`);
+	ensureInstalled(PG);
+	const m = await import(pathToFileURL(LIB).href);
+	for (const name of ['addEntries', 'releaseVersion', 'latestVersion', 'unreleasedEntries']) {
+		assert.equal(typeof m[name], 'function', `export ${name}`);
+	}
+	return m;
 }
 
 export const SAMPLE = `# Changelog

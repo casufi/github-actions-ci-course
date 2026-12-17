@@ -15,8 +15,8 @@ const problems = checkResetResult(course, modules, listFiles(process.env.MAIN_RE
 
 for (const p of problems) annotate('error', p, { title: 'Reset' });
 summary(
-  problems.length
-    ? `### ❌ Reset\n\n${problems.map((p) => `- ${p}`).join('\n')}`
-    : `### ✅ Reset\n\nModule ${modules.join(', ')} matches the course. After the merge its tasks are To do again.`,
+	problems.length
+		? `### ❌ Reset\n\n${problems.map((p) => `- ${p}`).join('\n')}`
+		: `### ✅ Reset\n\nModule ${modules.join(', ')} matches the course. After the merge its tasks are To do again.`,
 );
 process.exit(problems.length ? 1 : 0);

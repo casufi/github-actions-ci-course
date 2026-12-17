@@ -1,6 +1,6 @@
 {
-  "name": "m02-playground",
-  "version": "1.4.2",
-  "private": true,
-  "type": "module"
+	"name": "m02-playground",
+	"version": "1.4.2",
+	"private": true,
+	"type": "module"
 }

@@ -1,161 +1,161 @@
 {
-  "$comment": "Course registry. The progress bot and course-check read this file. Do not edit it in task PRs. Before changing it, read docs/changing-the-course.md: task and module ids are permanent, and a task that changes in substance is retired and replaced, never edited.",
-  "version": "1.4.2",
-  "resultsBranch": "results",
-  "checkName": "course-check",
-  "quizMaxScore": 8,
-  "difficulties": {
-    "easy": { "label": "Easy", "stars": "⭐" },
-    "medium": { "label": "Medium", "stars": "⭐⭐" },
-    "hard": { "label": "Hard", "stars": "⭐⭐⭐" }
-  },
-  "modules": [
-    {
-      "id": "01",
-      "slug": "01-workflow-basics",
-      "title": "Workflow basics",
-      "tasks": [
-        { "id": "01.1", "title": "Hello, CI", "difficulty": "easy", "points": 10 },
-        { "id": "01.2", "title": "Manual runs with inputs", "difficulty": "easy", "points": 10 },
-        { "id": "01.3", "title": "A pipeline: needs, path filters, concurrency", "difficulty": "medium", "points": 20 }
-      ]
-    },
-    {
-      "id": "02",
-      "slug": "02-contexts-and-expressions",
-      "title": "Contexts, expressions and data flow",
-      "tasks": [
-        { "id": "02.1", "title": "Conditions with if", "difficulty": "easy", "points": 10 },
-        { "id": "02.2", "title": "Outputs between steps and jobs", "difficulty": "medium", "points": 20 },
-        { "id": "02.3", "title": "Matrix builds", "difficulty": "medium", "points": 20 }
-      ]
-    },
-    {
-      "id": "03",
-      "slug": "03-permissions-and-security",
-      "title": "Permissions and security",
-      "reset": {
-        "notes": [
-          "The ruleset and the GitHub App you set up in 03.4 stay as they are.",
-          "If you completed 08.1: redoing 03.1 brings back .github/workflows/m03-token.yml. Delete it again when you are done, or the next module 08 PR fails."
-        ]
-      },
-      "tasks": [
-        { "id": "03.1", "title": "Least-privilege GITHUB_TOKEN", "difficulty": "easy", "points": 10 },
-        { "id": "03.2", "title": "Fix a script injection", "difficulty": "hard", "points": 35 },
-        { "id": "03.3", "title": "Fix a pwn request (pull_request_target)", "difficulty": "hard", "points": 35 },
-        { "id": "03.4", "title": "Protect results with a ruleset", "difficulty": "medium", "points": 20 }
-      ]
-    },
-    {
-      "id": "04",
-      "slug": "04-node-in-ci",
-      "title": "Node.js in CI",
-      "tasks": [
-        { "id": "04.1", "title": "setup-node, .nvmrc and the npm cache", "difficulty": "easy", "points": 10 },
-        { "id": "04.2", "title": "A CI script: exit codes and annotations", "difficulty": "medium", "points": 20 },
-        { "id": "04.3", "title": "node:test with a coverage gate", "difficulty": "medium", "points": 20 }
-      ]
-    },
-    {
-      "id": "05",
-      "slug": "05-reading-pr-data",
-      "title": "Reading pull request data",
-      "reset": {
-        "notes": [
-          "If you completed 08.1: redoing 05.3 brings back .github/workflows/m05-description.yml. Delete it again when you are done, or the next module 08 PR fails."
-        ]
-      },
-      "tasks": [
-        { "id": "05.1", "title": "Read the event payload", "difficulty": "medium", "points": 20 },
-        { "id": "05.2", "title": "Query pull requests with gh and REST", "difficulty": "medium", "points": 20 },
-        { "id": "05.3", "title": "PR description validator", "difficulty": "hard", "points": 35 }
-      ]
-    },
-    {
-      "id": "06",
-      "slug": "06-committing-bots",
-      "title": "Bots that commit",
-      "reset": {
-        "notes": ["The GitHub App and its secrets from 06.4 stay as they are."]
-      },
-      "tasks": [
-        { "id": "06.1", "title": "Commit from a workflow", "difficulty": "medium", "points": 20 },
-        { "id": "06.2", "title": "A loop-safe bot", "difficulty": "hard", "points": 35 },
-        { "id": "06.3", "title": "Queues and push-race retries", "difficulty": "hard", "points": 35 },
-        { "id": "06.4", "title": "A bot with a GitHub App token", "difficulty": "hard", "points": 35 }
-      ]
-    },
-    {
-      "id": "07",
-      "slug": "07-organizing-ci",
-      "title": "Organizing CI at scale",
-      "reset": {
-        "paths": [
-          ".github/actions",
-          ".github/CODEOWNERS",
-          ".github/dependabot.yml",
-          ".github/workflows/actions.lock",
-          ".github/actionlint.yaml"
-        ],
-        "notes": [
-          "This also removes the workflow lockfile from 07.3. If you completed module 08, its PRs need the lockfile again once you redo 07.3."
-        ]
-      },
-      "tasks": [
-        { "id": "07.1", "title": "A composite action", "difficulty": "medium", "points": 20 },
-        { "id": "07.2", "title": "A reusable workflow", "difficulty": "medium", "points": 20 },
-        { "id": "07.3", "title": "Lockfile, Dependabot and CODEOWNERS", "difficulty": "medium", "points": 20 }
-      ]
-    },
-    {
-      "id": "08",
-      "slug": "08-capstone-changelog",
-      "title": "Capstone: a changelog system",
-      "reset": {
-        "paths": [".github/pull_request_template.md"],
-        "notes": ["Releases and tags from 08.4 stay. When you redo 08.4, release a new version number."]
-      },
-      "tasks": [
-        { "id": "08.1", "title": "PR template and description check", "difficulty": "medium", "points": 20 },
-        { "id": "08.2", "title": "Changelog library with tests", "difficulty": "hard", "points": 35 },
-        { "id": "08.3", "title": "Post-merge Unreleased bot", "difficulty": "hard", "points": 35 },
-        { "id": "08.4", "title": "Release workflow", "difficulty": "hard", "points": 35 }
-      ]
-    }
-  ],
-  "levels": [
-    {
-      "id": "beginner",
-      "title": "Beginner",
-      "summary": "You have started the course.",
-      "requires": {}
-    },
-    {
-      "id": "junior",
-      "title": "Junior",
-      "summary": "You write workflows for the right events, control when jobs run and pass data between jobs.",
-      "requires": { "modules": ["01", "02"], "minPoints": 80 }
-    },
-    {
-      "id": "middle",
-      "title": "Middle",
-      "summary": "You set token permissions on purpose, spot injection and pwn-request risks, and write tested Node.js scripts that read PR data.",
-      "requires": {
-        "modules": ["01", "02", "03", "04", "05"],
-        "minPoints": 280,
-        "tasks": ["03.2", "03.3", "05.3"]
-      }
-    },
-    {
-      "id": "strong-middle",
-      "title": "Strong Middle",
-      "summary": "You build PR description checks, tested parsers, loop-safe commit bots and release automation on your own.",
-      "requires": {
-        "modules": ["01", "02", "03", "04", "05", "06", "07", "08"],
-        "minPoints": 560,
-        "allHardTasks": true
-      }
-    }
-  ]
+	"$comment": "Course registry. The progress bot and course-check read this file. Do not edit it in task PRs. Before changing it, read docs/changing-the-course.md: task and module ids are permanent, and a task that changes in substance is retired and replaced, never edited.",
+	"version": "1.4.3",
+	"resultsBranch": "results",
+	"checkName": "course-check",
+	"quizMaxScore": 8,
+	"difficulties": {
+		"easy": { "label": "Easy", "stars": "⭐" },
+		"medium": { "label": "Medium", "stars": "⭐⭐" },
+		"hard": { "label": "Hard", "stars": "⭐⭐⭐" }
+	},
+	"modules": [
+		{
+			"id": "01",
+			"slug": "01-workflow-basics",
+			"title": "Workflow basics",
+			"tasks": [
+				{ "id": "01.1", "title": "Hello, CI", "difficulty": "easy", "points": 10 },
+				{ "id": "01.2", "title": "Manual runs with inputs", "difficulty": "easy", "points": 10 },
+				{ "id": "01.3", "title": "A pipeline: needs, path filters, concurrency", "difficulty": "medium", "points": 20 }
+			]
+		},
+		{
+			"id": "02",
+			"slug": "02-contexts-and-expressions",
+			"title": "Contexts, expressions and data flow",
+			"tasks": [
+				{ "id": "02.1", "title": "Conditions with if", "difficulty": "easy", "points": 10 },
+				{ "id": "02.2", "title": "Outputs between steps and jobs", "difficulty": "medium", "points": 20 },
+				{ "id": "02.3", "title": "Matrix builds", "difficulty": "medium", "points": 20 }
+			]
+		},
+		{
+			"id": "03",
+			"slug": "03-permissions-and-security",
+			"title": "Permissions and security",
+			"reset": {
+				"notes": [
+					"The ruleset and the GitHub App you set up in 03.4 stay as they are.",
+					"If you completed 08.1: redoing 03.1 brings back .github/workflows/m03-token.yml. Delete it again when you are done, or the next module 08 PR fails."
+				]
+			},
+			"tasks": [
+				{ "id": "03.1", "title": "Least-privilege GITHUB_TOKEN", "difficulty": "easy", "points": 10 },
+				{ "id": "03.2", "title": "Fix a script injection", "difficulty": "hard", "points": 35 },
+				{ "id": "03.3", "title": "Fix a pwn request (pull_request_target)", "difficulty": "hard", "points": 35 },
+				{ "id": "03.4", "title": "Protect results with a ruleset", "difficulty": "medium", "points": 20 }
+			]
+		},
+		{
+			"id": "04",
+			"slug": "04-node-in-ci",
+			"title": "Node.js in CI",
+			"tasks": [
+				{ "id": "04.1", "title": "setup-node, .nvmrc and the npm cache", "difficulty": "easy", "points": 10 },
+				{ "id": "04.2", "title": "A CI script: exit codes and annotations", "difficulty": "medium", "points": 20 },
+				{ "id": "04.3", "title": "node:test with a coverage gate", "difficulty": "medium", "points": 20 }
+			]
+		},
+		{
+			"id": "05",
+			"slug": "05-reading-pr-data",
+			"title": "Reading pull request data",
+			"reset": {
+				"notes": [
+					"If you completed 08.1: redoing 05.3 brings back .github/workflows/m05-description.yml. Delete it again when you are done, or the next module 08 PR fails."
+				]
+			},
+			"tasks": [
+				{ "id": "05.1", "title": "Read the event payload", "difficulty": "medium", "points": 20 },
+				{ "id": "05.2", "title": "Query pull requests with gh and REST", "difficulty": "medium", "points": 20 },
+				{ "id": "05.3", "title": "PR description validator", "difficulty": "hard", "points": 35 }
+			]
+		},
+		{
+			"id": "06",
+			"slug": "06-committing-bots",
+			"title": "Bots that commit",
+			"reset": {
+				"notes": ["The GitHub App and its secrets from 06.4 stay as they are."]
+			},
+			"tasks": [
+				{ "id": "06.1", "title": "Commit from a workflow", "difficulty": "medium", "points": 20 },
+				{ "id": "06.2", "title": "A loop-safe bot", "difficulty": "hard", "points": 35 },
+				{ "id": "06.3", "title": "Queues and push-race retries", "difficulty": "hard", "points": 35 },
+				{ "id": "06.4", "title": "A bot with a GitHub App token", "difficulty": "hard", "points": 35 }
+			]
+		},
+		{
+			"id": "07",
+			"slug": "07-organizing-ci",
+			"title": "Organizing CI at scale",
+			"reset": {
+				"paths": [
+					".github/actions",
+					".github/CODEOWNERS",
+					".github/dependabot.yml",
+					".github/workflows/actions.lock",
+					".github/actionlint.yaml"
+				],
+				"notes": [
+					"This also removes the workflow lockfile from 07.3. If you completed module 08, its PRs need the lockfile again once you redo 07.3."
+				]
+			},
+			"tasks": [
+				{ "id": "07.1", "title": "A composite action", "difficulty": "medium", "points": 20 },
+				{ "id": "07.2", "title": "A reusable workflow", "difficulty": "medium", "points": 20 },
+				{ "id": "07.3", "title": "Lockfile, Dependabot and CODEOWNERS", "difficulty": "medium", "points": 20 }
+			]
+		},
+		{
+			"id": "08",
+			"slug": "08-capstone-changelog",
+			"title": "Capstone: a changelog system",
+			"reset": {
+				"paths": [".github/pull_request_template.md"],
+				"notes": ["Releases and tags from 08.4 stay. When you redo 08.4, release a new version number."]
+			},
+			"tasks": [
+				{ "id": "08.1", "title": "PR template and description check", "difficulty": "medium", "points": 20 },
+				{ "id": "08.2", "title": "Changelog library with tests", "difficulty": "hard", "points": 35 },
+				{ "id": "08.3", "title": "Post-merge Unreleased bot", "difficulty": "hard", "points": 35 },
+				{ "id": "08.4", "title": "Release workflow", "difficulty": "hard", "points": 35 }
+			]
+		}
+	],
+	"levels": [
+		{
+			"id": "beginner",
+			"title": "Beginner",
+			"summary": "You have started the course.",
+			"requires": {}
+		},
+		{
+			"id": "junior",
+			"title": "Junior",
+			"summary": "You write workflows for the right events, control when jobs run and pass data between jobs.",
+			"requires": { "modules": ["01", "02"], "minPoints": 80 }
+		},
+		{
+			"id": "middle",
+			"title": "Middle",
+			"summary": "You set token permissions on purpose, spot injection and pwn-request risks, and write tested Node.js scripts that read PR data.",
+			"requires": {
+				"modules": ["01", "02", "03", "04", "05"],
+				"minPoints": 280,
+				"tasks": ["03.2", "03.3", "05.3"]
+			}
+		},
+		{
+			"id": "strong-middle",
+			"title": "Strong Middle",
+			"summary": "You build PR description checks, tested parsers, loop-safe commit bots and release automation on your own.",
+			"requires": {
+				"modules": ["01", "02", "03", "04", "05", "06", "07", "08"],
+				"minPoints": 560,
+				"allHardTasks": true
+			}
+		}
+	]
 }

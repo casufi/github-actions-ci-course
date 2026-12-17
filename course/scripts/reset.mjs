@@ -22,13 +22,13 @@ import { SELFTESTS_FILE } from '../lib/integrity.mjs';
 import { planReset, resetModules, scoreModules } from '../lib/reset.mjs';
 
 const { values, positionals } = parseArgs({
-  allowPositionals: true,
-  options: { yes: { type: 'boolean', short: 'y' }, 'dry-run': { type: 'boolean' } },
+	allowPositionals: true,
+	options: { yes: { type: 'boolean', short: 'y' }, 'dry-run': { type: 'boolean' } },
 });
 
 const fail = (msg) => {
-  console.error(`✖ ${msg}`);
-  process.exit(1);
+	console.error(`✖ ${msg}`);
+	process.exit(1);
 };
 
 const course = loadCourse();
@@ -43,9 +43,9 @@ const tag = `[${target}.reset]`;
 
 console.log(`Fetching origin/main and origin/${results}...`);
 try {
-  git(['fetch', '--no-tags', 'origin', 'main', results]);
+	git(['fetch', '--no-tags', 'origin', 'main', results]);
 } catch (err) {
-  fail(`Could not fetch main and ${results} from origin. Run this in your course copy. (${err.stderr?.trim() ?? err.message})`);
+	fail(`Could not fetch main and ${results} from origin. Run this in your course copy. (${err.stderr?.trim() ?? err.message})`);
 }
 const mainRef = 'origin/main';
 const resultsRef = `origin/${results}`;
@@ -54,10 +54,10 @@ const plan = planReset(course, modules, listFiles(mainRef), listFiles(resultsRef
 // The score you are giving up, read from PROGRESS.md on results.
 const progress = showFile(resultsRef, 'PROGRESS.md') ?? '';
 const done = progress
-  .split('\n')
-  .filter((line) => line.includes('✅') && modules.some((id) => line.startsWith(`| ${id}.`)))
-  .map((line) => line.split('|').map((c) => c.trim()))
-  .map((cells) => `${cells[1]} (${cells[4]} points)`);
+	.split('\n')
+	.filter((line) => line.includes('✅') && modules.some((id) => line.startsWith(`| ${id}.`)))
+	.map((line) => line.split('|').map((c) => c.trim()))
+	.map((cells) => `${cells[1]} (${cells[4]} points)`);
 const quizText = showFile(resultsRef, SELFTESTS_FILE);
 const quiz = quizText ? JSON.parse(quizText) : null;
 const scoreIds = scoreModules(course, target);
@@ -78,20 +78,20 @@ console.log('  - Earlier attempts stay listed under "Redone modules" in PROGRESS
 for (const n of notes) console.log(`  - ${n}`);
 
 if (values['dry-run']) {
-  console.log('\nDry run: nothing changed.');
-  process.exit(0);
+	console.log('\nDry run: nothing changed.');
+	process.exit(0);
 }
 // gh must be installed and logged in before we push anything.
 try {
-  execFileSync('gh', ['auth', 'status'], { stdio: 'ignore' });
+	execFileSync('gh', ['auth', 'status'], { stdio: 'ignore' });
 } catch {
-  fail('gh is not installed or not logged in. Run "gh auth login" first.');
+	fail('gh is not installed or not logged in. Run "gh auth login" first.');
 }
 if (!values.yes) {
-  const rl = createInterface({ input: process.stdin, output: process.stdout });
-  const answer = (await rl.question(`\nType ${target} to confirm: `)).trim().toLowerCase();
-  rl.close();
-  if (answer !== target) fail('Not confirmed. Nothing changed.');
+	const rl = createInterface({ input: process.stdin, output: process.stdout });
+	const answer = (await rl.question(`\nType ${target} to confirm: `)).trim().toLowerCase();
+	rl.close();
+	if (answer !== target) fail('Not confirmed. Nothing changed.');
 }
 
 const stamp = new Date().toISOString().replace(/[-:]/g, '').replace('T', '-').slice(0, 15);
@@ -100,41 +100,41 @@ const dir = mkdtempSync(join(tmpdir(), 'course-reset-'));
 const inTree = { cwd: dir };
 git(['worktree', 'add', '--quiet', '-b', branch, dir, resultsRef]);
 try {
-  if (plan.restore.length) git(['checkout', mainRef, '--', ...plan.restore], inTree);
-  if (plan.remove.length) git(['rm', '--quiet', '--', ...plan.remove], inTree);
-  if (quizScores.length) {
-    const file = join(dir, SELFTESTS_FILE);
-    const data = JSON.parse(readFileSync(file, 'utf8'));
-    for (const id of scoreIds) if (id in data) data[id] = null;
-    writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
-    git(['add', '--', SELFTESTS_FILE], inTree);
-  }
-  const title = `${tag} Redo ${label}`;
-  // --allow-empty: a module you never started has nothing to put back, but the reset still counts.
-  git(['commit', '--quiet', '--allow-empty', '-m', title], inTree);
-  git(['push', '--quiet', 'origin', `${branch}:refs/heads/${branch}`]);
-  // "## Summary" and "## Changelog" so that the module 05/08 description check passes too.
-  const body = [
-    '## Summary',
-    '',
-    `Start ${label} again: the files are back as the course ships them, and after the merge the tasks are To do.`,
-    `Restored: ${plan.restore.length} file(s). Deleted: ${plan.remove.length} file(s).`,
-    '',
-    '## Changelog',
-    '',
-    '- none',
-  ].join('\n');
-  const url = execFileSync('gh', ['pr', 'create', '--base', results, '--head', branch, '--title', title, '--body', body], {
-    encoding: 'utf8',
-  }).trim();
-  console.log(`\n✔ Opened ${url}`);
-  console.log('Wait for course-check, merge it, then start the module again with a new task PR.');
+	if (plan.restore.length) git(['checkout', mainRef, '--', ...plan.restore], inTree);
+	if (plan.remove.length) git(['rm', '--quiet', '--', ...plan.remove], inTree);
+	if (quizScores.length) {
+		const file = join(dir, SELFTESTS_FILE);
+		const data = JSON.parse(readFileSync(file, 'utf8'));
+		for (const id of scoreIds) if (id in data) data[id] = null;
+		writeFileSync(file, `${JSON.stringify(data, null, 2)}\n`);
+		git(['add', '--', SELFTESTS_FILE], inTree);
+	}
+	const title = `${tag} Redo ${label}`;
+	// --allow-empty: a module you never started has nothing to put back, but the reset still counts.
+	git(['commit', '--quiet', '--allow-empty', '-m', title], inTree);
+	git(['push', '--quiet', 'origin', `${branch}:refs/heads/${branch}`]);
+	// "## Summary" and "## Changelog" so that the module 05/08 description check passes too.
+	const body = [
+		'## Summary',
+		'',
+		`Start ${label} again: the files are back as the course ships them, and after the merge the tasks are To do.`,
+		`Restored: ${plan.restore.length} file(s). Deleted: ${plan.remove.length} file(s).`,
+		'',
+		'## Changelog',
+		'',
+		'- none',
+	].join('\n');
+	const url = execFileSync('gh', ['pr', 'create', '--base', results, '--head', branch, '--title', title, '--body', body], {
+		encoding: 'utf8',
+	}).trim();
+	console.log(`\n✔ Opened ${url}`);
+	console.log('Wait for course-check, merge it, then start the module again with a new task PR.');
 } finally {
-  git(['worktree', 'remove', '--force', dir]);
-  // The branch lives on GitHub now; drop the local copy so your branches stay as they were.
-  try {
-    git(['branch', '-D', branch]);
-  } catch {
-    // Already gone.
-  }
+	git(['worktree', 'remove', '--force', dir]);
+	// The branch lives on GitHub now; drop the local copy so your branches stay as they were.
+	try {
+		git(['branch', '-D', branch]);
+	} catch {
+		// Already gone.
+	}
 }

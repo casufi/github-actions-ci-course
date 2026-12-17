@@ -12,6 +12,12 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.4.3] - 2026-12-17
+
+### Changed
+
+- JavaScript and JSON files are indented with tabs, as `.editorconfig` says (YAML and Markdown keep spaces; `package-lock.json` files stay as npm writes them). Only leading indentation changed: no code, text or check behaves differently. If you changed a playground file in your copy, the course-sync PR may show a conflict on it; keep your version, or resolve it with `git merge -X ignore-space-change`.
+
 ## [1.4.2] - 2026-12-17
 
 ### Added
