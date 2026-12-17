@@ -26,7 +26,16 @@
 | `matrix` | The current matrix combination | `matrix.node` |
 | `runner` | The machine: OS, temp dir | `runner.os` |
 
-**Which commit is `github.sha`?** On `push` it is the pushed commit. On `pull_request` it is a temporary **merge commit** of the PR into its base (`refs/pull/N/merge`), so it matches nothing in your local `git log`; the PR branch's latest commit is `github.event.pull_request.head.sha`. `$GITHUB_SHA` is the same value as `github.sha`.
+**Which commit is `github.sha`?** It depends on the event that started the run:
+
+| Event | `github.sha` (and `$GITHUB_SHA`, the same value as an environment variable) |
+| --- | --- |
+| `push` | The commit you pushed: the one you see at the top of `git log` on that branch. |
+| `pull_request` | **Not** the last commit of your PR branch. GitHub makes a temporary merge commit, "your PR branch merged into the target branch", and the run tests that, so you see the result as it will be **after** the merge (module 01, section 3). This commit exists only on GitHub, under `refs/pull/<PR number>/merge`; you never created it, so it is not in your local `git log`. |
+
+To get the latest commit you pushed to the PR (the newest commit on the branch you want to merge, shown at the top of `git log` on that branch), use `github.event.pull_request.head.sha`. This is not the merge commit: whether you later merge, squash or rebase, the base branch gets new commits with different SHAs. The temporary test commit itself is never added to the base branch.
+
+📖 [`pull_request` event: `GITHUB_SHA` and `GITHUB_REF`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request), [`push` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push)
 
 Not every context is available everywhere. For example `secrets` is not allowed in `if:`, and `steps` is not allowed in a job's `runs-on`. The docs have a table of where each context works.
 
@@ -315,4 +324,4 @@ The practice questions above earn no points. For points, take the module quiz: 8
 npm run quiz -- 02
 ```
 
-Run it in your copy with `gh` logged in, on whatever branch you are on (uncommitted changes are fine). You do **not** create a branch or switch to one: at the end the command shows your score with explanations and asks whether to submit (Enter = yes). Then it creates its own branch `quiz/02-<time>` from `origin/results` in a temporary folder, writes `progress/quiz/02.json`, pushes it and opens the PR `[02.quiz] Quiz` into `results`, and prints the PR link. Your folder and branches stay as they are. Merge the PR once course-check is green. Retake it as often as you like; the best attempt counts. `npm run quiz -- 02 --practice` tries it without submitting, and `npm run quiz -- 02 --submit` resends your last answers if the push or the PR failed. Details: [Points and levels](../../README.md#points-and-levels).
+Run it in your copy with `gh` logged in, on whatever branch you are on (uncommitted changes are fine). You do **not** create a branch or switch to one: at the end the command shows your score with explanations and asks "Open a PR with these answers? (Y/n)" (Enter = yes). Then it creates its own branch `quiz/02-<time>` from `origin/results` in a temporary folder, writes `progress/quiz/02.json`, pushes it and opens the PR `[02.quiz] Quiz` into `results`, and prints the PR link. Your folder and branches stay as they are. Merge the PR once course-check is green. Retake it as often as you like; the best attempt counts. `npm run quiz -- 02 --practice` tries it without submitting, and `npm run quiz -- 02 --submit` sends your last saved answers: after you answered **n** to "Open a PR with these answers?" (nothing is sent or scored until then), or if the push or the PR failed. Taking the quiz again replaces the saved answers. Details: [Points and levels](../../README.md#points-and-levels).

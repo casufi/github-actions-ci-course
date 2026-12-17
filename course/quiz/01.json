@@ -82,7 +82,7 @@
     },
     {
       "id": "01-prt-which-code",
-      "text": "Which workflow file does a `pull_request_target` run use when a fork opens a PR?",
+      "text": "Your default branch already has `.github/workflows/label.yml`, triggered by `pull_request_target`. Someone opens a PR from a fork that also changes `label.yml`. Which version of `label.yml` does the run use?",
       "options": [
         "The version on the default branch of your repository",
         "The version in the fork's PR branch",
@@ -92,7 +92,7 @@
       "correct": [
         "sha256:9ae55e335abb3bc5ae997d3938c1713443ed78ee000c21d3cab02e98760f6ece"
       ],
-      "explain": "That is why it can safely get a write token and secrets: the attacker cannot change the workflow. The danger starts when you check out and run the PR's code inside it (module 03).",
+      "explain": "That is why it can safely get a write token and secrets: the PR cannot change the workflow that runs. (A workflow file that exists only in the PR, not yet on the default branch, does not run at all.) The danger starts when you check out and run the PR's code inside it (module 03).",
       "section": "#pull_request_target"
     },
     {
