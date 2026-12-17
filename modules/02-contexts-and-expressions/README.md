@@ -26,7 +26,16 @@
 | `matrix` | The current matrix combination | `matrix.node` |
 | `runner` | The machine: OS, temp dir | `runner.os` |
 
-**Which commit is `github.sha`?** On `push` it is the pushed commit. On `pull_request` it is a temporary **merge commit** of the PR into its base (`refs/pull/N/merge`), so it matches nothing in your local `git log`; the PR branch's latest commit is `github.event.pull_request.head.sha`. `$GITHUB_SHA` is the same value as `github.sha`.
+**Which commit is `github.sha`?** It depends on the event that started the run:
+
+| Event | `github.sha` (and `$GITHUB_SHA`, the same value as an environment variable) |
+| --- | --- |
+| `push` | The commit you pushed: the one you see at the top of `git log` on that branch. |
+| `pull_request` | **Not** the last commit of your PR branch. GitHub makes a temporary merge commit, "your PR branch merged into the target branch", and the run tests that, so you see the result as it will be **after** the merge (module 01, section 3). This commit exists only on GitHub, under `refs/pull/<PR number>/merge`; you never created it, so it is not in your local `git log`. |
+
+When you need the commit you actually pushed to the PR (to show it, compare it with your `git log`, or link to it), use `github.event.pull_request.head.sha`: the latest commit of the PR branch.
+
+📖 [`pull_request` event: `GITHUB_SHA` and `GITHUB_REF`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request), [`push` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push)
 
 Not every context is available everywhere. For example `secrets` is not allowed in `if:`, and `steps` is not allowed in a job's `runs-on`. The docs have a table of where each context works.
 
