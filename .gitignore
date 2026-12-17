@@ -1,3 +1,34 @@
+# Dependencies and generated output
 node_modules/
 coverage/
+*.log
+npm-debug.log*
+
+# actionlint downloaded into the repository root (README, "Check workflows locally")
 /actionlint
+
+# Editors and IDEs
+# JetBrains (WebStorm, IntelliJ IDEA, ...)
+.idea/
+*.iml
+*.iws
+# VS Code: settings stay local; share a file on purpose with `git add -f`
+.vscode/
+*.code-workspace
+.history/
+# Vim, Emacs
+*.swp
+*.swo
+*~
+\#*\#
+
+# Operating systems
+.DS_Store
+._*
+Thumbs.db
+desktop.ini
+
+# Local environment files
+.env
+.env.*
+!.env.example
