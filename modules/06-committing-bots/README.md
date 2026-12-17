@@ -140,7 +140,8 @@ When you run git from Node.js, use `execFileSync('git', [...args])` or `spawnSyn
 
 Open [`.github/workflows/course-progress.yml`](../../.github/workflows/course-progress.yml), the bot that updates your `PROGRESS.md`. You can now read every line:
 
-- `pull_request` `closed` on `results`, and `if:` merged: runs after merges only.
+- `pull_request` `closed` on `results`, and `if:` merged: runs after merges, not after a PR is closed unmerged.
+- `release` `published`: runs when a release is published (the proof of 08.4); `workflow_dispatch`: you can run it by hand.
 - `concurrency: course-progress`, `cancel-in-progress: false`: one at a time, never cancelled; a replaced pending run is fine because the script **rebuilds** the whole file from all merged PRs.
 - App token when configured, `GITHUB_TOKEN` otherwise: the App can bypass the `results` ruleset you added in 03.4.
 - `package-manager-cache: false`: a privileged job does not restore a cache that a less trusted run could have written.
@@ -254,7 +255,7 @@ Create `.github/workflows/m06-merged.yml` that records every merged PR in `playg
 - the title goes through `env` (module 03);
 - commits with `[skip ci]` and pushes with your `push-with-retry.mjs`.
 
-This task is proven **after** the merge: `PROGRESS.md` shows it as pending until your bot has recorded the PR's own number in `MERGED.md`.
+This task is proven **after** the merge: `PROGRESS.md` shows it as pending until your bot has recorded the PR's own number in `MERGED.md`. The progress bot waits up to 4 minutes for it. If your bot took longer, run **Actions → Course progress → Run workflow** on `results` (or `gh workflow run course-progress.yml --ref results`).
 
 <details>
 <summary>Hint 1: the push is rejected by the ruleset</summary>

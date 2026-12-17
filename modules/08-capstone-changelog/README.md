@@ -257,7 +257,7 @@ Split the file into three parts: lines before `## [Unreleased]`, the Unreleased 
    - commits **only if `changed` is `true`**, with `[skip ci]` in the message, and pushes with `push-with-retry.mjs`;
    - `GITHUB_TOKEN` gets no write scope.
 
-This task is proven after the merge: the PR you merge for 08.3 needs at least one changelog entry, and `PROGRESS.md` shows the task as pending until `(#<its number>)` is in `CHANGELOG.md` on `results`.
+This task is proven after the merge: the PR you merge for 08.3 needs at least one changelog entry, and `PROGRESS.md` shows the task as pending until `(#<its number>)` is in `CHANGELOG.md` on `results`. The progress bot waits up to 4 minutes for it. If your bot took longer, run **Actions → Course progress → Run workflow** on `results` (or `gh workflow run course-progress.yml --ref results`).
 
 <details>
 <summary>Hint 1: two bots, one branch</summary>
@@ -287,7 +287,7 @@ This job holds a token that can push to a protected branch. Do not restore an np
    - runs `gh release create ... --notes-file ... --verify-tag` with the App token as `GH_TOKEN`;
    - `GITHUB_TOKEN` gets no write scope.
 
-After merging, run the workflow from the Actions tab (or `gh workflow run m08-release.yml -f version=0.2.0`). The task is proven when a published release matches a version in `CHANGELOG.md` on `results`.
+After merging, run the workflow from the Actions tab (or `gh workflow run m08-release.yml -f version=0.2.0`). The task is proven when a published release matches a version in `CHANGELOG.md` on `results`. Publishing the release starts the progress bot. If the task is still pending, run **Actions → Course progress → Run workflow** on `results` (or `gh workflow run course-progress.yml --ref results`).
 
 <details>
 <summary>Hint 1: the tag must be on the release commit</summary>
