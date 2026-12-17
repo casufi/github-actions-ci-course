@@ -162,6 +162,8 @@ New rule from this module, applied to all your workflows:
 
 The [`playground/`](playground/) has `CHANGELOG.md` (replace `OWNER/REPO` in its links with your repository), a `package.json` with `semver`, and empty `src/`, `scripts/` and `test/` folders. Import the module 05 validator from `../../05-reading-pr-data/playground/src/pr-description.mjs` and use the module 06 push script.
 
+Submit each task as a PR into `results` titled `[08.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[08.1, 08.2] ...`), or the whole module (`[08] ...`); see [How points are credited](../../README.md#how-points-are-credited).
+
 ### 08.1 ⭐⭐ PR template and changelog preview (20 points)
 
 1. Create `.github/pull_request_template.md` with `## Summary` and `## Changelog`, and HTML comments that explain the six types and `- none`. Unfilled, it must fail your validator; filled in, it must pass.

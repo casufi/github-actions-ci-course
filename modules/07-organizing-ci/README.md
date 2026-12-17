@@ -248,6 +248,8 @@ No new rule in this module. Module 08 adds `workflow-locked`.
 
 The [`playground/`](playground/) has two small npm packages in `packages/versions` and `packages/tags`, each with its own lockfile and tests.
 
+Submit each task as a PR into `results` titled `[07.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[07.1, 07.2] ...`), or the whole module (`[07] ...`); see [How points are credited](../../README.md#how-points-are-credited).
+
 ### 07.1 ⭐⭐ A composite action (20 points)
 
 Create `.github/actions/node-project/action.yml`:

@@ -158,6 +158,8 @@ New rule from this module, applied to all your workflows:
 
 The [`playground/`](playground/) has `data/*.json`, a deterministic `generate.mjs` that writes `generated/contributors.md`, an empty `scripts/` folder and `MERGED.md`.
 
+Submit each task as a PR into `results` titled `[06.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[06.3, 06.4] ...`); see [How points are credited](../../README.md#how-points-are-credited). **Exception: 06.1 and 06.2 need separate PRs, 06.1 first**, so a whole-module `[06]` PR cannot pass here. 06.2 rewrites the 06.1 workflow, and the 06.1 checks look for the first version (`GITHUB_TOKEN`, no App token).
+
 ### 06.1 ⭐⭐ Commit from a workflow (20 points)
 
 Create `.github/workflows/m06-autofix.yml`:
@@ -168,7 +170,7 @@ Create `.github/workflows/m06-autofix.yml`:
 
 In your PR, add a contributor in `data/` **without** running the generator. The bot should commit the regenerated file to your branch.
 
-Then watch what happens to the checks on the bot's commit (section 2). Close and reopen the PR to get `course-check` to run.
+Then watch what happens to the checks on the bot's commit (section 2). Close and reopen the PR to get `course-check` to run (on the PR page, or `gh pr close <number> && gh pr reopen <number>`).
 
 <details>
 <summary>Hint 1: the hygiene check fails</summary>

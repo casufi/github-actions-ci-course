@@ -211,6 +211,8 @@ Rulesets can be exported as JSON and imported again, so you can review them like
 
 ## Tasks
 
+Submit each task as a PR into `results` titled `[03.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[03.1, 03.2] ...`), or the whole module (`[03] ...`); see [How points are credited](../../README.md#how-points-are-credited).
+
 ### 03.1 ⭐ Least-privilege GITHUB_TOKEN (10 points)
 
 1. Add top-level `permissions` to **every** workflow from modules 01 and 02. Most need only `contents: read`; `m01-manual.yml` does not even need that.
@@ -272,7 +274,7 @@ The script receives a `context` object; `context.payload` is the event payload. 
 **`.github/workflows/m03-pr-tests.yml`** (give it a `name`, for example `PR tests`):
 
 - only `pull_request` for `results`, read-only permissions, with a `paths:` filter on `modules/03-permissions-and-security/playground/**` and `.github/workflows/m03-pr-*.yml` (so the tests, and the comment after them, run only for module 03);
-- runs `node --test` on [`playground/`](playground/);
+- runs only the playground tests: `node --test "modules/03-permissions-and-security/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
 - writes the PR number and `passed`/`failed` to a file (JSON is fine) and uploads it with `actions/upload-artifact@v7`.
 
 **`.github/workflows/m03-pr-comment.yml`**:
