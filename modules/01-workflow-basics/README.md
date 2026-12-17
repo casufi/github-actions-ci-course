@@ -84,7 +84,7 @@ on:
 
 Runs when a PR is opened, gets new commits (`synchronize`) or is reopened. Other activity types, such as `edited` or `closed`, need `types:`.
 
-The important detail: the workflow does **not** run on your branch. It runs on a temporary **merge commit** (`refs/pull/N/merge`): your branch merged into the target branch. You test what `main` would look like after the merge. If the PR has a merge conflict, the workflow does not run at all.
+The important detail: the workflow does **not** run on your branch. It runs on a temporary **merge commit** (`refs/pull/N/merge`, where N is the PR number): your branch merged into the target branch. You test what the target branch would look like after the merge. If the PR has a merge conflict, the workflow does not run at all.
 
 For PRs from forks, GitHub gives the workflow a read-only token and no secrets, so a stranger's code cannot steal anything. This is the safe default for CI.
 
@@ -92,7 +92,7 @@ For PRs from forks, GitHub gives the workflow a read-only token and no secrets, 
 
 ### `pull_request_target`
 
-Looks like `pull_request`, but runs the workflow **as defined on the default branch**, with a token that can write and with access to secrets, even for fork PRs. It exists for jobs like labelling PRs that need write access.
+Looks like `pull_request`, but runs the workflow file **as it is on the default branch** (not the version in the PR), with a token that can write and with access to secrets, even for fork PRs. It exists for jobs like labelling PRs that need write access.
 
 It is dangerous because a common mistake is to check out the PR's code inside it, which hands the attacker's code your write token and secrets. Module 03 is about exactly that. For now: **use `pull_request` unless you can explain why you need `pull_request_target`.**
 
@@ -218,7 +218,7 @@ concurrency:
 
 - **`group`** is any string. Include `github.workflow`, or workflow A will cancel workflow B. Include the PR branch (`github.head_ref`, only set on PRs) with a fallback (`github.ref`), or PR #1 will cancel PR #2.
 - **`cancel-in-progress: true`** cancels the running one when a new one arrives. Great for PRs, where only the latest commit matters. **Bad for `main`**, where you usually want every commit checked, or for deploys and bots, where cancelling halfway can leave things broken. That is why the expression above cancels only on `pull_request`.
-- Without `cancel-in-progress`, a new run waits as `pending`. By default only one run can wait: a newer pending run replaces an older one. Module 06 shows how to queue all of them (`queue: max`) for bots that must not skip anything.
+- Without `cancel-in-progress`, a new run waits as `pending` until the running one finishes. Only one run can wait: when another run arrives, the waiting one is cancelled and the newest one waits instead. Module 06 shows how to queue all of them (`queue: max`) for bots that must not skip anything.
 
 📖 [Concurrency concept](https://docs.github.com/en/actions/concepts/workflows-and-actions/concurrency), [Control workflow concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), [`concurrency`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency)
 
@@ -336,13 +336,13 @@ YAML has real booleans: `default: true` is a boolean, `default: 'true'` is a str
 
 The folder [`playground/`](playground/) holds a tiny module (`sum.mjs`), its tests and a toy linter (`lint.mjs`). Build a real pipeline for it in `.github/workflows/m01-pipeline.yml`:
 
-- triggers: `pull_request` and `push`, both only for `results`, and only when files under `modules/01-workflow-basics/playground/**` or the workflow file itself change;
-- workflow-level `concurrency`: one run per workflow **and** PR/branch; cancel in-progress runs **only** for pull requests;
+- triggers: `pull_request` and `push`, both only for `results`, and only when files under `modules/01-workflow-basics/playground/**` or the workflow file itself (`.github/workflows/m01-pipeline.yml`) change;
+- workflow-level `concurrency`: the group name combines the workflow name with the PR branch (or, for a push, the pushed branch), so runs of different workflows or different PRs never cancel each other; cancel in-progress runs **only** for pull requests;
 - job `lint` runs `node modules/01-workflow-basics/playground/lint.mjs`;
 - job `test` starts only after `lint` succeeds and runs only the playground tests: `node --test "modules/01-workflow-basics/playground/*.test.mjs"`. Keep the quotes, so Node expands the pattern itself. A bare `node --test` searches the **whole repository** and also picks up the course's own checks in `course/checks/`, which fail in this job ([Node test runner docs](https://nodejs.org/api/test.html#running-tests-from-the-command-line));
 - both jobs have `timeout-minutes` between 1 and 10.
 
-Because the workflow file itself is in `paths`, the PR that adds it triggers the pipeline. The grader waits for it to pass. Then try the filter: a later PR that changes only `README`-type files outside `playground/` should not start the pipeline at all.
+Because the workflow file itself is in `paths`, the PR that adds it triggers the pipeline. The grader waits for it to pass. Then try the filter: a later PR that changes only files outside `playground/` (a README, for example) should not start the pipeline at all.
 
 Experiment: push two commits quickly and watch the first run get cancelled in the Actions tab.
 

@@ -6,7 +6,7 @@
 
 **Tasks:** 08.1 ⭐⭐ (20), 08.2 ⭐⭐⭐ (35), 08.3 ⭐⭐⭐ (35), 08.4 ⭐⭐⭐ (35), then an optional quiz (up to 8 bonus points).
 
-**Playground:** [`playground/`](playground/) has `CHANGELOG.md` (replace `OWNER/REPO` in its links with your repository), a `package.json` with `semver`, and empty `src/`, `scripts/` and `test/` folders. Here you write the changelog library, its tests and the bots' scripts; your bots then update `CHANGELOG.md`. It reuses your module 05 validator and module 06 push script.
+**Playground:** [`playground/`](playground/) has `CHANGELOG.md` (in your first module 08 PR, replace `OWNER/REPO` in its links with your copy's owner and name, for example `octocat/my-ci-course`), a `package.json` with `semver`, and empty `src/`, `scripts/` and `test/` folders. Here you write the changelog library, its tests and the bots' scripts; your bots then update `CHANGELOG.md`. It reuses your module 05 validator and module 06 push script.
 
 ---
 
@@ -116,7 +116,7 @@ A release here is four steps, in this order, by the App:
 3. `git tag vx.y.z` on that commit and push the tag;
 4. `gh release create vx.y.z --notes-file notes.md --verify-tag`.
 
-`--verify-tag` makes step 4 fail instead of silently creating a tag on the default branch's head when step 3 did not happen. If step 4 fails after step 3, re-running it is safe; if step 2 fails, nothing was published.
+Without `--verify-tag`, if the tag from step 3 is missing, `gh release create` quietly creates the tag itself, on the latest commit of the default branch, which may be the wrong commit. With it, step 4 fails instead. If step 4 fails after step 3, re-running it is safe; if step 2 fails, nothing was published.
 
 `workflow_dispatch` takes the version as input. Inputs are set by people with write access, but treat them like any input: through `env`, and validated (your library rejects anything that is not `x.y.z` and greater than the last version).
 
@@ -160,15 +160,32 @@ New rule from this module, applied to all your workflows:
 
 ## Tasks
 
-The [`playground/`](playground/) has `CHANGELOG.md` (replace `OWNER/REPO` in its links with your repository), a `package.json` with `semver`, and empty `src/`, `scripts/` and `test/` folders. Import the module 05 validator from `../../05-reading-pr-data/playground/src/pr-description.mjs` and use the module 06 push script.
+The [`playground/`](playground/) has `CHANGELOG.md` (replace `OWNER/REPO` in its links with your copy's owner and name), a `package.json` with `semver`, and empty `src/`, `scripts/` and `test/` folders. In the tasks, `playground/` means `modules/08-capstone-changelog/playground/`.
+
+Reuse your earlier code instead of copying it:
+
+- the module 05 validator: from a file in `playground/src/` or `playground/scripts/`, import it as `../../../05-reading-pr-data/playground/src/pr-description.mjs`;
+- the module 06 push script: `node modules/06-committing-bots/playground/scripts/push-with-retry.mjs ...`.
 
 Submit each task as a PR into `results` titled `[08.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[08.1, 08.2] ...`), or the whole module (`[08] ...`); see [How points are credited](../../README.md#how-points-are-credited).
 
 ### 08.1 ⭐⭐ PR template and changelog preview (20 points)
 
 1. Create `.github/pull_request_template.md` with `## Summary` and `## Changelog`, and HTML comments that explain the six types and `- none`. Unfilled, it must fail your validator; filled in, it must pass.
-2. Write `playground/scripts/changelog-preview.mjs <out-file>`, reading `PR_BODY` and `PR_NUMBER`: it writes a Markdown comment that starts with `<!-- changelog-preview -->` and shows either the entries as they will appear (type, text, `#<number>`), a note that there is no user-visible change, or the errors. Exit `0` if valid, `1` if not, `2` without a numeric `PR_NUMBER`.
-3. Create `.github/workflows/m08-description.yml` on `pull_request` (`opened`, `edited`, `synchronize`, `reopened`) to `results`: run the script (with an `id`, `continue-on-error: true`, body through `env`), create or update one sticky comment, then fail the job if the description was invalid. **Delete `m05-description.yml`**: this replaces it. Delete `m03-token.yml` too: it was an exercise, and its `--edit-last` could overwrite your preview comment (section 4). Update `actions.lock` and the file list in `m07-lock.yml` to match.
+2. Write `playground/scripts/changelog-preview.mjs`. Usage: `node changelog-preview.mjs <out-file>`. It reads `PR_BODY` and `PR_NUMBER` from the environment and writes to `<out-file>` a Markdown comment that starts with `<!-- changelog-preview -->` and shows one of:
+   - the entries as they will appear in the changelog (type, text, `#<number>`);
+   - a note that there is no user-visible change (`- none`);
+   - the errors.
+
+   Exit `0` if the description is valid, `1` if not, `2` if `PR_NUMBER` is missing or not a number.
+3. Create `.github/workflows/m08-description.yml` on `pull_request` (`opened`, `edited`, `synchronize`, `reopened`) to `results`:
+   - a step that runs the script, with an `id` and `continue-on-error: true`, and the body passed through `env`;
+   - a step that creates or updates one sticky comment from the file;
+   - a step that fails the job if the description was invalid (section 4 shows the pattern).
+4. Clean up:
+   - **delete `m05-description.yml`**: the new workflow replaces it;
+   - delete `m03-token.yml` too: it was an exercise, and its `--edit-last` could overwrite your preview comment (section 4);
+   - run `gh actions-lock` again, and remove the two deleted files from the file list in `m07-lock.yml`.
 
 The grader checks that your PR has exactly one preview comment, posted by the workflow.
 
@@ -226,8 +243,19 @@ Split the file into three parts: lines before `## [Unreleased]`, the Unreleased 
 
 ### 08.3 ⭐⭐⭐ The Unreleased bot (35 points)
 
-1. Write `playground/scripts/update-changelog.mjs`: reads `PR_BODY`, `PR_NUMBER` and `CHANGELOG_PATH` (default: the playground's `CHANGELOG.md`), validates the body with your 05.3 validator, and adds the entries with `addEntries`. It writes the step output `changed=true|false`. Exit `1` (and leave the file alone) for an invalid body, `2` for a missing or non-numeric `PR_NUMBER`. `- none` changes nothing.
-2. Create `.github/workflows/m08-changelog.yml`: on `pull_request` `closed` to `results`, only if merged; one fixed concurrency group, `cancel-in-progress: false`; App token; checkout `results` with it; install the playground's dependencies; run the script (with an `id`, body through `env`); commit **only if `changed` is `true`**, with `[skip ci]`; push with `push-with-retry.mjs`. No write scope for `GITHUB_TOKEN`.
+1. Write `playground/scripts/update-changelog.mjs`:
+   - reads `PR_BODY`, `PR_NUMBER` and `CHANGELOG_PATH` (default: the playground's `CHANGELOG.md`) from the environment;
+   - validates the body with your 05.3 validator and adds the entries with `addEntries`;
+   - writes the step output `changed=true` or `changed=false`;
+   - exit `1` (and leave the file alone) for an invalid body, `2` if `PR_NUMBER` is missing or not a number. A body with `- none` changes nothing.
+2. Create `.github/workflows/m08-changelog.yml`:
+   - on `pull_request` `closed` to `results`, and the job runs only if the PR was merged;
+   - one fixed concurrency group, `cancel-in-progress: false`;
+   - creates an App token, and checks out `results` with it;
+   - installs the playground's dependencies;
+   - runs the script in a step with an `id`, with the body passed through `env`;
+   - commits **only if `changed` is `true`**, with `[skip ci]` in the message, and pushes with `push-with-retry.mjs`;
+   - `GITHUB_TOKEN` gets no write scope.
 
 This task is proven after the merge: the PR you merge for 08.3 needs at least one changelog entry, and `PROGRESS.md` shows the task as pending until `(#<its number>)` is in `CHANGELOG.md` on `results`.
 
@@ -245,8 +273,19 @@ This job holds a token that can push to a protected branch. Do not restore an np
 
 ### 08.4 ⭐⭐⭐ Release (35 points)
 
-1. Write `playground/scripts/release.mjs --version <x.y.z> [--date YYYY-MM-DD] [--notes <file>]` (use `util.parseArgs`): reads `CHANGELOG_PATH` (same default), calls `releaseVersion` with the date defaulting to today in UTC, writes the changelog and the notes file. Exit `1` without writing on any library error, `2` on usage errors.
-2. Create `.github/workflows/m08-release.yml` on `workflow_dispatch` with a required `string` input `version`, and a job `release`: a concurrency group with `cancel-in-progress: false`; App token; checkout `results` with it; run the script with `--notes`; commit `chore(release): v<version> [skip ci]`; push with retry; create and push the tag `v<version>`; `gh release create ... --notes-file ... --verify-tag` with the App token as `GH_TOKEN`. The version goes through `env`. No write scope for `GITHUB_TOKEN`.
+1. Write `playground/scripts/release.mjs`. Usage: `node release.mjs --version <x.y.z> [--date YYYY-MM-DD] [--notes <file>]` (parse it with `util.parseArgs`). It:
+   - reads `CHANGELOG_PATH` (same default as 08.3);
+   - calls `releaseVersion`; the date defaults to today, in UTC;
+   - writes the changelog and, with `--notes`, the release notes to that file;
+   - exits `1` without writing anything on any library error, `2` on usage errors.
+2. Create `.github/workflows/m08-release.yml` on `workflow_dispatch`, with a required `string` input `version`, and a job `release` that:
+   - is in a concurrency group with `cancel-in-progress: false`;
+   - creates an App token, and checks out `results` with it;
+   - runs the script with `--notes`, passing the version through `env`;
+   - commits `chore(release): v<version> [skip ci]` and pushes it with `push-with-retry.mjs`;
+   - creates the tag `v<version>` and pushes it;
+   - runs `gh release create ... --notes-file ... --verify-tag` with the App token as `GH_TOKEN`;
+   - `GITHUB_TOKEN` gets no write scope.
 
 After merging, run the workflow from the Actions tab (or `gh workflow run m08-release.yml -f version=0.2.0`). The task is proven when a published release matches a version in `CHANGELOG.md` on `results`.
 

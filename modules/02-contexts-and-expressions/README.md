@@ -91,7 +91,7 @@ A job that was **skipped** by its `if` counts as success for required checks. Th
 
 ## 3. Passing data around
 
-Remember the model: steps of a job share a disk but not a shell; jobs share nothing. GitHub gives you **environment files** to move data.
+Remember the model: steps of a job share a disk but not a shell; jobs share nothing. To move data, GitHub gives each step **environment files**: files whose paths are in variables such as `$GITHUB_OUTPUT` and `$GITHUB_ENV`. You append `name=value` lines to them, and GitHub reads them after the step.
 
 ### Between steps: `$GITHUB_OUTPUT` and `$GITHUB_ENV`
 
@@ -137,7 +137,7 @@ Outputs are strings, capped at 1 MB per job. For files, use artifacts (module 04
 
 ## 4. `env`, variables and secrets
 
-`env:` can be set on the workflow, a job or a step. The narrowest scope wins, and **narrower is better**: a step should see only what it needs.
+`env:` can be set on the workflow, a job or a step. When the same name is set at several levels, the step's value wins over the job's, and the job's over the workflow's. Set variables as narrowly as you can: a step should see only what it needs.
 
 **Variables** (`vars`) and **secrets** (`secrets`) are both set in **Settings → Secrets and variables → Actions**.
 
@@ -182,7 +182,7 @@ jobs:
             node: 24
 ```
 
-- The matrix is the cross product of its lists. `include` adds or extends combinations, `exclude` removes them.
+- The matrix runs one job for every combination of its lists (2 OSes × 2 Node.js versions = 4 jobs); each of these jobs is called a **cell**. `include` adds or extends combinations, `exclude` removes them.
 - `fail-fast: true` (the default) saves minutes but hides information: you see only the first failure. For test matrices, `false` is usually what you want.
 - `max-parallel` limits how many cells run at once.
 - Test the versions you promise to support (for example, every Node.js LTS line still in maintenance), not every version that exists.
@@ -234,9 +234,9 @@ Create `.github/workflows/m02-outputs.yml`, on `pull_request` and `push` for `re
 
 - **`prepare`** checks out the code, then in a step with an `id`:
   - reads `version` from [`playground/package.json`](playground/package.json) and writes it to `$GITHUB_OUTPUT`;
-  - writes a 7-character `short_sha` of the commit to `$GITHUB_OUTPUT`;
-  - writes one variable to `$GITHUB_ENV` and uses it in a later step;
-  - publishes both values as job outputs `version` and `short_sha`.
+  - writes `short_sha`, the first 7 characters of the run's commit SHA (`github.sha`; on a PR this is the temporary merge commit from section 1, which is fine here), to `$GITHUB_OUTPUT`;
+  - writes one variable to `$GITHUB_ENV`, which a later step of `prepare` uses;
+- **`prepare`** publishes both values as job outputs `version` and `short_sha`.
 - **`use`** needs `prepare`, maps both outputs into `env`, and writes them to the job summary, for example `v1.4.2 (abc1234)`.
 
 Both jobs: timeout 10 minutes or less.
@@ -244,7 +244,7 @@ Both jobs: timeout 10 minutes or less.
 <details>
 <summary>Hint 1: reading JSON in a shell step</summary>
 
-Node.js is preinstalled, so `node -p "require('./path/to/package.json').version"` prints a field. In an ESM-only world you could also use `node -e` with `JSON.parse(fs.readFileSync(...))`.
+Node.js is preinstalled, so `node -p "require('./path/to/package.json').version"` prints a field. `node -e` with `JSON.parse(fs.readFileSync(...))` works too.
 </details>
 
 <details>
@@ -265,14 +265,14 @@ Three links must line up: the step `id`, the step output name in `$GITHUB_OUTPUT
 
 The [`playground/`](playground/) has a small module with tests. Create `.github/workflows/m02-matrix.yml`:
 
-- triggers: `pull_request` and `push` for `results`, only when `modules/02-contexts-and-expressions/playground/**` or the workflow file change;
+- triggers: `pull_request` and `push` for `results`, only when `modules/02-contexts-and-expressions/playground/**` or the workflow file itself (`.github/workflows/m02-matrix.yml`) change;
 - job `test` with a matrix: `node` = 22, 24, 26 on `os` = `ubuntu-latest`, **plus** one extra combination added with `include`: `windows-latest` with Node.js 26;
 - `fail-fast: false`;
 - `runs-on` and the job `name` use the matrix values;
 - `actions/setup-node@v7` installs `matrix.node`; then run only the playground tests: `node --test "modules/02-contexts-and-expressions/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
 - `timeout-minutes` of 15 or less.
 
-You should see four checks on the PR, one per cell.
+This workflow should add four checks to the PR, one per cell.
 
 <details>
 <summary>Hint 1: include</summary>

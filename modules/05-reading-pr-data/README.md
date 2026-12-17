@@ -29,7 +29,7 @@ Things to know about it:
 - Its shape **depends on the event**. Check what you rely on, and fail clearly (exit `2`) when the script runs on the wrong event.
 - It is a **snapshot** taken when the event fired. If someone edits the PR body two seconds later, a re-run of the same job still sees the old body. For the current state, ask the API.
 - It contains **untrusted text**: titles, bodies, branch names. In Node.js that is just data, which is exactly why moving logic out of shell into a script is safer. Do not pass it to `child_process.exec` or `eval`.
-- The `fixtures/` folder in the playground has sample payloads, so you can run scripts locally: `GITHUB_EVENT_PATH=fixtures/pull_request.opened.json node scripts/pr-info.mjs`.
+- The `fixtures/` folder in the playground has sample payloads, so you can run scripts locally. From `modules/05-reading-pr-data/playground`: `GITHUB_EVENT_PATH=fixtures/pull_request.opened.json node scripts/pr-info.mjs`.
 
 📖 [Default environment variables: `GITHUB_EVENT_PATH`](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#default-environment-variables), [`pull_request` webhook payload](https://docs.github.com/en/webhooks/webhook-events-and-payloads#pull_request), [`github` context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context)
 
@@ -105,7 +105,7 @@ No new rules. All earlier rules apply.
 
 ## Tasks
 
-The [`playground/`](playground/) has sample payloads and descriptions in `fixtures/`. Put your code in `playground/scripts/`, `playground/src/` and `playground/test/`.
+The [`playground/`](playground/) has sample payloads and descriptions in `fixtures/`. Put your code in `playground/scripts/`, `playground/src/` and `playground/test/`. In the tasks, `playground/` means `modules/05-reading-pr-data/playground/`.
 
 Submit each task as a PR into `results` titled `[05.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[05.1, 05.2] ...`), or the whole module (`[05] ...`); see [How points are credited](../../README.md#how-points-are-credited).
 
@@ -118,7 +118,13 @@ Write `playground/scripts/pr-info.mjs`:
 - writes these step outputs: `number`, `is_draft` (`true`/`false`), `author` (login), `labels` (a one-line JSON array of label names, for example `["ci","enhancement"]`);
 - writes the PR number and title to the job summary.
 
-Then create `.github/workflows/m05-payload.yml` on `pull_request` (including the `labeled` and `unlabeled` types) that runs it in a step with an `id`, and has a later step that runs only when the PR has a certain label, using `contains(fromJSON(steps.<id>.outputs.labels), '<label>')`. Add and remove the label on your PR and watch the step appear and disappear.
+Then create `.github/workflows/m05-payload.yml`:
+
+- on `pull_request` for `results`, with `types: [opened, synchronize, reopened, labeled, unlabeled]`. Listing `types` replaces the default list (`opened`, `synchronize`, `reopened`), so name those too, or the workflow will not run when you open the PR;
+- runs your script in a step with an `id`;
+- a later step runs only when the PR has a label of your choice (for example `ci`), using `contains(fromJSON(steps.<id>.outputs.labels), '<label>')`.
+
+Add and remove the label on your PR (`gh pr edit --add-label ci`, `gh pr edit --remove-label ci`, or the **Labels** box on the PR page) and watch the step run and get skipped.
 
 <details>
 <summary>Hint 1: why JSON in an output?</summary>
@@ -135,7 +141,7 @@ Write `playground/scripts/pr-files.mjs` (built-ins only, use the global `fetch`)
 - exit `1` with the HTTP status on stderr when the API returns an error;
 - outputs: `count` (number of files), `changed_modules` (sorted, unique JSON array of folder names under `modules/`), `workflows_changed` (`true` if any file under `.github/workflows/` changed).
 
-Then create `.github/workflows/m05-files.yml` that lists the PR's files once with `gh` (`gh pr view --json files` or `gh api`) and once with your script. Give the job the scope it needs to read PR files.
+Then create `.github/workflows/m05-files.yml`, on `pull_request` for `results`, that lists the PR's files once with `gh` (`gh pr view --json files` or `gh api`) and once with your script. The runner already sets `GITHUB_API_URL` and `GITHUB_REPOSITORY`; pass `GITHUB_TOKEN` and `PR_NUMBER` to the script through `env`. Give the job the scope it needs to read PR files.
 
 The grader runs your script against a fake API server on localhost with 151 files over two pages, and checks the headers you send.
 

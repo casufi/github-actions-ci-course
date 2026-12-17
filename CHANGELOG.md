@@ -12,6 +12,17 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.3.2] - 2026-12-17
+
+### Changed
+
+- Module READMEs, clarity pass from a beginner's view. Nothing a task asks for or checks has changed; the texts now say it plainly:
+  - full paths where a task said "the playground" or "the workflow file", and the trigger events for workflows whose task did not name them (04.2, 04.3, 05.2, 06.3);
+  - 05.1: listing `types:` replaces the default types, so `opened`, `synchronize` and `reopened` must be listed too;
+  - 03.4: where to create the App, how to store its Client ID and private key with `gh`, and where the ruleset form is;
+  - 08: the correct import path for the module 05 validator (`../../../05-reading-pr-data/...` from `playground/src/`);
+  - long one-line task specs (07.1, 08.1, 08.3, 08.4) split into bullet lists, and jargon such as "cell", "detached HEAD", "onboarded" and "environment files" explained where it first appears.
+
 ## [1.3.1] - 2026-12-17
 
 ### Changed
