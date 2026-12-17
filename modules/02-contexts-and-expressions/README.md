@@ -188,7 +188,7 @@ No new rules in this module. The module 01 rules still apply to every workflow.
 
 ## Tasks
 
-Submit each task as a PR into `results` titled `[02.N] ...`, as in module 01.
+Submit each task as a PR into `results` titled `[02.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[02.1, 02.2] ...`), or the whole module (`[02] ...`); see [How points are credited](../../README.md#how-points-are-credited).
 
 ### 02.1 ⭐ Conditions with if (10 points)
 
@@ -200,7 +200,7 @@ Create `.github/workflows/m02-conditions.yml`, on `pull_request` and `push` for 
 - maps an optional secret `DEMO_TOKEN` into `env` and runs one step **only when it is set** (`secrets` cannot appear in `if`);
 - reads a repository variable `GREETING` with a fallback, so the workflow works whether or not the variable exists.
 
-Then try it: add a `DEMO_TOKEN` secret and a `GREETING` variable in repository settings, re-run, and see what changes. Print the secret and watch it become `***`.
+Then try it: add a `DEMO_TOKEN` secret and a `GREETING` variable (**Settings → Secrets and variables → Actions**, or `gh secret set DEMO_TOKEN` and `gh variable set GREETING --body "Hello"`), re-run the workflow (**Re-run jobs** on the run page, or push a commit), and see what changes. Print the secret and watch it become `***`. To see the draft condition, turn your PR into a draft (`gh pr ready --undo`) and back (`gh pr ready`): the job is skipped while it is a draft.
 
 <details>
 <summary>Hint 1: skip drafts, but not pushes</summary>
@@ -260,7 +260,7 @@ The [`playground/`](playground/) has a small module with tests. Create `.github/
 - job `test` with a matrix: `node` = 22, 24, 26 on `os` = `ubuntu-latest`, **plus** one extra combination added with `include`: `windows-latest` with Node.js 26;
 - `fail-fast: false`;
 - `runs-on` and the job `name` use the matrix values;
-- `actions/setup-node@v7` installs `matrix.node`; then run the playground tests with `node --test`;
+- `actions/setup-node@v7` installs `matrix.node`; then run only the playground tests: `node --test "modules/02-contexts-and-expressions/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
 - `timeout-minutes` of 15 or less.
 
 You should see four checks on the PR, one per cell.

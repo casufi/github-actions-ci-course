@@ -308,7 +308,7 @@ Create `.github/workflows/m01-manual.yml`, a pretend "deploy" you start by hand:
 - one job with the id `deploy`, `timeout-minutes` between 1 and 10, that prints all three values;
 - inputs reach the script through `env`. Writing `${{ inputs.* }}` inside a `run:` script fails the check.
 
-After merging, open **Actions → your workflow → Run workflow** and try it. The button only exists once the file is on the default branch, which is why this task has no runtime check.
+course-check grades this task by reading the file; it does not run the workflow. After merging, open **Actions → your workflow → Run workflow** and try it, or from a terminal: `gh workflow run m01-manual.yml -f environment=production -f reason="First try"`, then `gh run watch`. The button (and `gh workflow run`) only works once the file is on the default branch, which is why this task has no runtime check.
 
 <details>
 <summary>Hint 1: run-name</summary>

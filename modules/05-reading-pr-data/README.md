@@ -107,6 +107,8 @@ No new rules. All earlier rules apply.
 
 The [`playground/`](playground/) has sample payloads and descriptions in `fixtures/`. Put your code in `playground/scripts/`, `playground/src/` and `playground/test/`.
 
+Submit each task as a PR into `results` titled `[05.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[05.1, 05.2] ...`), or the whole module (`[05] ...`); see [How points are credited](../../README.md#how-points-are-credited).
+
 ### 05.1 ⭐⭐ Read the event payload (20 points)
 
 Write `playground/scripts/pr-info.mjs`:
