@@ -198,7 +198,7 @@ Your validator removes HTML comments before checking, so a template with only co
 <details>
 <summary>Hint 2: where to write the comment file</summary>
 
-`$RUNNER_TEMP` is a per-job temporary folder that is not in your checkout. Pass `"$RUNNER_TEMP/comment.md"` to the script and to `gh pr comment --body-file`.
+`$RUNNER_TEMP` is a per-job temporary folder that is not in your checkout. Pass `"$RUNNER_TEMP/comment.md"` to the script, and then to whichever way you post it: `gh api ... -F body=@"$RUNNER_TEMP/comment.md"` for the marker lookup from section 4 (recommended), or `gh pr comment --body-file`.
 </details>
 
 <details>

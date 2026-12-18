@@ -184,8 +184,8 @@ git add .github/workflows/
 ```
 
 - The tool also **narrows** references: `actions/checkout@v7` becomes `actions/checkout@v7.0.1`. Review the diff.
-- Run it again whenever you add, change or **delete** a workflow. When you delete one (module 08 replaces `m05-description.yml`), make sure its entry leaves `actions.lock` (check the diff) and remove the file from the `--verify` file list in `m07-lock.yml`, or verify fails on a file that no longer exists.
-- Run it again whenever you change a `uses:`. CI should fail if you forget: run `gh actions-lock --verify` (online: checks the commits upstream) on every PR. The `github/gh-actions-lock@verify/vX.Y.Z` action does that; pin a `verify/` tag.
+- Run it again whenever you add, change or **delete** a workflow, and whenever you change a `uses:`. When you delete one (module 08 replaces `m05-description.yml`), make sure its entry leaves `actions.lock` (check the diff) and remove the file from the `--verify` file list in `m07-lock.yml`, or verify fails on a file that no longer exists.
+- CI should fail if you forget to run it: run `gh actions-lock --verify` (online: checks the commits upstream) on every PR. The `github/gh-actions-lock@verify/vX.Y.Z` action does that; pin a `verify/` tag.
 - `--verify-local` is an offline coverage check: good for a pre-commit hook, weaker than `--verify`.
 - Onboarding is **per workflow**. In this repository, onboard only **your** workflows (`m*.yml`): the `course-*.yml` files belong to the course, a full-directory run would rewrite them, and a course update would then break your lockfile. A full-directory `--verify` would also fail on them, so pass your files explicitly.
 - `$/` actions are followed, and the actions inside them are locked as written in `action.yml` (action files are never rewritten). `./` actions that use other actions are an error.

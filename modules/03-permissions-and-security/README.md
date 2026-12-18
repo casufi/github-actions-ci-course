@@ -211,7 +211,7 @@ Rulesets can be exported as JSON and imported again, so you can review them like
 
 ## Tasks
 
-Submit each task as a PR into `results` titled `[03.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[03.1, 03.2] ...`), or the whole module (`[03] ...`); see [How points are credited](../../README.md#how-points-are-credited).
+Submit each task as a PR into `results` titled `[03.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[03.1, 03.2] ...`), or the whole module (`[03] ...`); see [How points are credited](../../README.md#how-points-are-credited). **Any PR that includes 03.2** (alone, with other tasks or as `[03]`) needs the attack payload from 03.2 in its title, for example `[03] Permissions and security "x" $(whoami)`: the 03.2 check looks for `"` and `$(` in the title.
 
 ### 03.1 ⭐ Least-privilege GITHUB_TOKEN (10 points)
 
@@ -275,14 +275,14 @@ The script receives a `context` object; `context.payload` is the event payload. 
 
 - only `pull_request` for `results`, read-only permissions, with a `paths:` filter on `modules/03-permissions-and-security/playground/**` and `.github/workflows/m03-pr-*.yml` (so the tests, and the comment after them, run only for module 03);
 - runs only the playground tests: `node --test "modules/03-permissions-and-security/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
-- writes the PR number and `passed`/`failed` to a file (JSON is fine) and uploads it with `actions/upload-artifact@v7`.
+- writes the PR number and `passed`/`failed` to a file (JSON is fine) and uploads it with `actions/upload-artifact@v7`. Failing tests are a result to report, not a reason to stop: record `failed` and still upload the file, so the comment workflow can say so (the `if`/`else` in `pr-preview.yml` does exactly that).
 
 **`.github/workflows/m03-pr-comment.yml`**:
 
 - `workflow_run` for the tests workflow (by its `name`), `types: [completed]`;
 - top-level permissions without any write scope;
 - one job with `actions: read` and `pull-requests: write`;
-- a job-level `if` on the run that triggered it: that it came from a `pull_request` (`github.event.workflow_run.event`), or that it finished in a certain way (`github.event.workflow_run.conclusion`);
+- a job-level `if` on the run that triggered it: that it came from a `pull_request` (`github.event.workflow_run.event == 'pull_request'`). You may also check `github.event.workflow_run.conclusion`, but not only for `'success'`: then a failed test run never gets its "failed" comment;
 - **no checkout**;
 - downloads the artifact with `actions/download-artifact@v8` (`run-id` and `github-token` are needed to reach another run's artifacts);
 - validates the PR number (digits only) and the result before using them, then comments.

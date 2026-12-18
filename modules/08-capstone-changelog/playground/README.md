@@ -6,5 +6,5 @@
 - `scripts/release.mjs`: the release CLI (task 08.4).
 - `test/`: your tests.
 
-The PR description parser comes from module 05: `../../05-reading-pr-data/playground/src/pr-description.mjs`.
-The push helper comes from module 06: `../../06-committing-bots/playground/scripts/push-with-retry.mjs`.
+The PR description parser comes from module 05. From a file in `src/` or `scripts/`, import it as `../../../05-reading-pr-data/playground/src/pr-description.mjs`.
+The push helper comes from module 06. Workflows run it from the repository root: `node modules/06-committing-bots/playground/scripts/push-with-retry.mjs ...`.
