@@ -13,6 +13,7 @@ import { summary } from '../lib/actions.mjs';
 import { loadCourse, parsePrTitle, prTasks } from '../lib/course.mjs';
 import { githubClient } from '../lib/github.mjs';
 import { SELFTESTS_FILE } from '../lib/integrity.mjs';
+import { checkWithWait, triggeringPr } from '../lib/postmerge.mjs';
 import { renderProgress } from '../lib/progress.mjs';
 import { answersFile, loadBank, scoreAnswers } from '../lib/quiz.mjs';
 import { createLedger, ledgerAction, scoreModules } from '../lib/reset.mjs';
@@ -40,15 +41,22 @@ async function quizScore(module, pr) {
 
 // Some tasks (bots that act after a merge) can only be proven after the merge.
 // course/checks/<task>.post.mjs exports `verify({ gh, pr })` -> { ok, reason }.
+// The learner's bot runs at the same time as this one, so for the PR that started this run
+// we wait for its proof a few minutes (POST_MERGE_WAIT_SECONDS, default 240).
+const trigger = triggeringPr();
+const waitMs = Number(process.env.POST_MERGE_WAIT_SECONDS ?? 240) * 1000;
 async function postMerge(task, pr) {
 	const file = `course/checks/${task}.post.mjs`;
 	if (!existsSync(file)) return { ok: true };
 	const { default: verify } = await import(pathToFileURL(file).href);
-	try {
-		return await verify({ gh, pr });
-	} catch (err) {
-		return { ok: false, reason: `post-merge check failed: ${err.message}` };
-	}
+	const check = async () => {
+		try {
+			return await verify({ gh, pr });
+		} catch (err) {
+			return { ok: false, reason: `post-merge check failed: ${err.message}` };
+		}
+	};
+	return checkWithWait(check, { waitMs: pr.number === trigger ? waitMs : 0 });
 }
 const merged = (await gh.mergedPulls(course.resultsBranch)).sort((a, b) => a.merged_at.localeCompare(b.merged_at));
 for (const pr of merged) {

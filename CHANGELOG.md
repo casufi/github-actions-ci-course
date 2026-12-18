@@ -12,6 +12,16 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.4.6] - 2026-12-17
+
+### Fixed
+
+- 06.4, 08.3 and 08.4 no longer stay pending in `PROGRESS.md` when the learner's bot finishes after the progress bot. For the PR that started the run, the progress bot now retries the post-merge check every 20 seconds for up to 4 minutes (`POST_MERGE_WAIT_SECONDS`), and `course-progress.yml` also runs when a release is published.
+
+### Changed
+
+- README rule 5, 06.4, 08.3 and 08.4 say how to run the progress bot by hand if a task is still pending. Module 06 explains the new `release` trigger.
+
 ## [1.4.5] - 2026-12-17
 
 ### Fixed
