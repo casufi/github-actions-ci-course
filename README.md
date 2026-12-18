@@ -81,7 +81,7 @@ Write `--track origin/results` in full: a plain `git switch results` fails with 
 
 ### 3. Make the workflow token read-only by default
 
-**What this is.** A **workflow** is a YAML file in `.github/workflows/` that tells GitHub to run commands (install, test, lint...) on its own computers when something happens in your repository, such as a push or a pull request. This course is about writing them, starting in [module 01](modules/01-workflow-basics/README.md); this repository already has a few that check your tasks. Every workflow run gets an access key to your repository, the `GITHUB_TOKEN`. You never create it: GitHub makes a new one automatically for each job and it stops working when the job ends, so you have not seen it while writing workflows. The repository setting **Workflow permissions** decides what that key may do when a workflow does not say so itself:
+**What this is.** A **workflow** is a YAML file in `.github/workflows/` that tells GitHub to run commands (install, test, lint...) on its own computers when something happens in your repository, such as a push or a pull request. This course is about writing them, starting in [module 01](modules/01-workflow-basics/README.md); this repository already has a few that check your tasks. Every workflow run gets an access key to your repository, the `GITHUB_TOKEN`. You never create it: GitHub makes a new one automatically for each job and it stops working when the job ends, so it appears in no setting or file. The repository setting **Workflow permissions** decides what that key may do when a workflow does not say so itself:
 
 - **Read and write**: any workflow may push commits, edit issues and PRs, and so on, even when it does not need to.
 - **Read** (*Read repository contents and packages permissions*): workflows may only read the code. A workflow that needs more must ask for it in its YAML, in a `permissions:` block.
@@ -229,7 +229,7 @@ git diff --stat origin/main upstream/main           # which files they change
 git diff origin/main upstream/main -- modules/03-permissions-and-security/README.md   # one file in full
 ```
 
-`--no-pager` matters: some shell setups (Oh My Zsh, for one) set `LESS=-R`, and then git's pager clears the screen when it closes, so the list flashes by and looks empty.
+`--no-pager` matters: some shell setups (Oh My Zsh, for one) set `LESS=-R`. Git then does not add its own `less` options (`FRX`), so even a short list opens in a full-screen pager, and when you press `q` the screen is cleared and the list is gone.
 
 **Step 1: bring the update into your `main`.**
 
@@ -363,7 +363,7 @@ The rules:
 2. After the merge, the progress bot credits each task the title names. A PR merged with a red course-check counts for nothing.
 3. A task counts once, from the first merged PR that names it. Naming it again later changes nothing, so a module PR after single-task PRs only adds the tasks still to do.
 4. The PR may not change the course itself (`course/`, the `course-*` workflows, module READMEs, this README and the other course files); course-check's Integrity step names any such file. Your workflows, `playground/` folders and other files of your own are fine.
-5. A few tasks (06.4, 08.3, 08.4) are confirmed after the merge, because what they build acts on the merge itself. `PROGRESS.md` shows them as pending until then. The progress bot waits up to 4 minutes for that proof, and runs again when you publish a release (08.4). If a task is still pending after your bot has finished, run the progress bot by hand: **Actions → Course progress → Run workflow** on `results`, or `gh workflow run course-progress.yml --ref results`.
+5. A few tasks (06.4, 08.3, 08.4) are confirmed after the merge, because what they build acts on the merge itself. `PROGRESS.md` shows them as pending until then. For 06.4 and 08.3 the progress bot waits up to 4 minutes for that proof; 08.4 is checked again when you publish the release. If a task is still pending after your bot has finished, run the progress bot by hand: **Actions → Course progress → Run workflow** on `results`, or `gh workflow run course-progress.yml --ref results`.
 6. A task that rewrites an earlier task's file cannot share a PR with it, because the earlier task's checks look for the earlier version. In this course that is **06.2**, which turns the 06.1 bot into an App bot: submit 06.1 first, then 06.2, so module 06 cannot go in one `[06]` PR.
 7. Task 03.2 checks the PR's own title: it must contain `"` and `$(` (the attack you test your fix with). That holds for every PR that names 03.2, a whole-module `[03] ...` PR included.
 

@@ -54,7 +54,7 @@ Downloading packages on every run is slow. `setup-node` can cache npm's **downlo
 How caches work, in short:
 
 - A cache has a **key**. Same key, cache hit; otherwise a miss, and the cache is saved at the end of the job. Keys usually include `hashFiles('**/package-lock.json')`, so a dependency change produces a new key.
-- **Scope:** a run can restore caches from its own branch and from the default branch; a PR run also from its base branch. Caches written by PR runs stay with that PR.
+- **Scope:** a run can restore caches from its own branch and from the default branch; a PR run also from its base branch. Caches written by PR runs stay with that PR. A run on `pull_request` `types: [closed]` (a bot after the merge) is still a `pull_request` run in that PR's scope (`refs/pull/<n>/merge`), whatever branch it checks out, so it can restore caches that the PR's own runs wrote. That is why the post-merge bots in this course turn the cache off.
 - **Security:** anything restored from a cache is untrusted input. To prevent **cache poisoning**, runs triggered by low-trust events (`pull_request_target`, `issue_comment`, `workflow_run`...) can read but not write default-branch caches. For jobs that hold write tokens or secrets, consider not using a cache at all (`package-manager-cache: false`); the course's progress bot does exactly that.
 
 For anything that is not a package manager, use `actions/cache` directly.

@@ -13,6 +13,14 @@ export function triggeringPr(eventPath = process.env.GITHUB_EVENT_PATH) {
 	}
 }
 
+// How long to wait for a task's proof. Only the PR that started this run waits, only if its
+// check allows it (`export const waitAfterMerge = false` for proof that comes later, like a
+// release), and all its tasks share one deadline, so a whole-module PR waits no longer.
+export function waitBudget({ prNumber, trigger, waitAfterMerge = true, deadline, now = Date.now() }) {
+	if (prNumber !== trigger || waitAfterMerge === false) return 0;
+	return Math.max(0, deadline - now);
+}
+
 const sleepMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
 
 // Run `check` until it is ok, or until `waitMs` has passed. Returns the last result.

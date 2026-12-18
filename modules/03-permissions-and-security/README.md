@@ -86,7 +86,7 @@ A `permissions:` block in YAML overrides this default, up or down. In an organiz
 
 ### What the token cannot do
 
-Events caused by the `GITHUB_TOKEN` **do not start new workflow runs** (except `workflow_dispatch` and `repository_dispatch`; PRs created by it start runs that need manual approval). This prevents infinite loops: a bot that pushes with `GITHUB_TOKEN` does not re-trigger CI. It also means such pushes are never checked. Module 06 deals with this.
+Events caused by the `GITHUB_TOKEN` **do not start new workflow runs**. The exceptions: `workflow_dispatch` and `repository_dispatch` events sent with it through the API do start runs, and when it opens, reopens or updates a PR (a push to the PR's branch included), `pull_request` runs are created but **wait for approval**: the PR shows **Approve workflows to run**. This prevents infinite loops: a bot that pushes with `GITHUB_TOKEN` does not re-trigger CI by itself. It also means such pushes are not checked until someone approves the runs. Module 06 deals with this.
 
 📖 [About the GITHUB_TOKEN](https://docs.github.com/en/actions/concepts/security/github_token#about-the-github_token), [When GITHUB_TOKEN triggers workflow runs](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs), [`permissions`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#permissions), [Modifying the permissions for the GITHUB_TOKEN](https://docs.github.com/en/actions/tutorials/authenticate-with-github_token#modifying-the-permissions-for-the-github_token), [Setting the permissions of the GITHUB_TOKEN for your repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#setting-the-permissions-of-the-github_token-for-your-repository), [REST: set default workflow permissions](https://docs.github.com/en/rest/actions/permissions#set-default-workflow-permissions-for-a-repository)
 
@@ -275,7 +275,7 @@ The script receives a `context` object; `context.payload` is the event payload. 
 
 - only `pull_request` for `results`, read-only permissions, with a `paths:` filter on `modules/03-permissions-and-security/playground/**` and `.github/workflows/m03-pr-*.yml` (so the tests, and the comment after them, run only for module 03);
 - runs only the playground tests: `node --test "modules/03-permissions-and-security/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
-- writes the PR number and `passed`/`failed` to a file (JSON is fine) and uploads it with `actions/upload-artifact@v7`. Failing tests are a result to report, not a reason to stop: record `failed` and still upload the file, so the comment workflow can say so (the `if`/`else` in `pr-preview.yml` does exactly that).
+- writes the PR number and `passed`/`failed` to a file (JSON is fine) and uploads it with `actions/upload-artifact@v7`. Failing tests must still produce the file, so the comment workflow can say "failed", and must still turn the run red. Run the tests in their own step with an `id`, then write the file and upload it in later steps with `if: ${{ !cancelled() }}`, reading the test step's result from `steps.<id>.outcome` (`success` or `failure`). Do not copy the `if`/`else` from `pr-preview.yml`: it records the result but exits with 0, so a PR with broken tests would get a green check.
 
 **`.github/workflows/m03-pr-comment.yml`**:
 

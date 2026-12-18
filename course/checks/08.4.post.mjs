@@ -1,4 +1,8 @@
 // Post-merge proof for 08.4: a GitHub release exists whose version is in CHANGELOG.md on results.
+// The release is made by hand after the merge, so the progress bot does not wait for it:
+// publishing the release starts course-progress.yml again.
+export const waitAfterMerge = false;
+
 export default async function verify({ gh }) {
 	const releases = await gh.request('/{repo}/releases?per_page=20');
 	let file;
