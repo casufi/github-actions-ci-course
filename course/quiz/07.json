@@ -99,7 +99,7 @@
 				"sha256:24e8f877f6c6e77eebf1d012bfc0a78fb8ac7484857ffb992d8be57cd1533d51",
 				"sha256:9ce60120c9fcdd04d04f43e04d20306d1bdbeaf8c646a6d595264423380c2bec"
 			],
-			"explain": "A stale entry or a verify argument that names a missing file makes the lock check fail. A full-directory run would also rewrite the course's own workflows.",
+			"explain": "A stale entry or a verify argument that names a missing file makes the lock check fail. A run with file paths does not remove the deleted workflow's entry, so rebuild the lockfile for your workflows only: rm .github/workflows/actions.lock && gh actions-lock .github/workflows/m*.yml. Onboarding every workflow in the folder would also rewrite the course's own workflows.",
 			"section": "#6-workflow-dependency-lockfiles"
 		},
 		{
