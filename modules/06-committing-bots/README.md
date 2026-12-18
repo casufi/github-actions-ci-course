@@ -39,6 +39,8 @@ git commit -am "chore: regenerate"
 git push
 ```
 
+`git diff --quiet` and `git commit -a` only see files git already tracks. A bot that creates **new** files (06.3 writes `race/cell-<n>.txt`) must `git add <path>` first and then test the staged changes with `git diff --cached --quiet`; `git status --porcelain` also lists untracked files.
+
 That only works if the generator is **deterministic**: same input, byte-identical output (stable sort, no timestamps). Otherwise every run "changes" the file and the bot commits forever.
 
 A bot that pushes to a PR branch only works for PRs from the **same repository**: a fork's branch is not yours, and fork PRs get a read-only token anyway (module 03). Guard the job with `if: github.event.pull_request.head.repo.full_name == github.repository`.
@@ -47,9 +49,9 @@ A bot that pushes to a PR branch only works for PRs from the **same repository**
 
 ## 2. `GITHUB_TOKEN` does not start workflows
 
-When a workflow pushes with `GITHUB_TOKEN`, GitHub starts **no new workflow runs** for that push (except `workflow_dispatch` and `repository_dispatch`). This is deliberate: it stops a bot from triggering itself forever.
+Events caused by `GITHUB_TOKEN` start **no new workflow runs** (the exceptions are `workflow_dispatch` and `repository_dispatch` events sent with it through the API, module 03). For a push to a branch, no `push` workflow runs at all. For a push to a **PR's** branch, GitHub creates the `pull_request` runs (`synchronize`), but in an **approval-required** state. This is deliberate: it stops a bot from triggering itself forever.
 
-The side effect: the bot's commit on your PR **has no checks**. The required `course-check` never reports on the new head commit, so the ruleset blocks the merge. You will see this in task 06.1. The quick workaround is to close and reopen the PR, which fires `reopened` from you, not from the bot. The real fix is section 3.
+The side effect: the checks on the bot's commit **do not start by themselves**. The PR's merge box shows **Approve workflows to run**, and until someone with write access clicks it, the required `course-check` does not report on the new head commit, so the ruleset blocks the merge. You will see this in task 06.1. Approving works, but only for that commit: every bot push needs it again. Closing and reopening the PR also works, because `reopened` then comes from you, not from the bot. The real fix is section 3: pushes made with a GitHub App token start workflows normally.
 
 📖 [When `GITHUB_TOKEN` triggers workflow runs](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)
 
@@ -89,7 +91,7 @@ A bot that reacts to pushes and also pushes can loop. Use more than one guard, b
 
 - **Idempotence.** The best guard: on the second run there is nothing to change, so there is no commit (section 1).
 - **Who caused the event.** `github.event.sender.type` is `'Bot'` for Apps and `github-actions[bot]`. `if: github.event.sender.type != 'Bot'` skips the job for bot-caused events, while other workflows (your CI) still run on the bot commit.
-- **Paths.** A bot that only writes `generated/` should not trigger on `generated/**`.
+- **Paths.** A bot that only writes `generated/` should not trigger on `generated/**`. This guard works for `push`, where `paths` looks at the pushed commits. On `pull_request`, `paths` looks at the whole PR diff (base...head): once the PR changes `data/`, every later commit, the bot's included, passes a `data/**` filter. On PRs, rely on the other guards.
 - **`[skip ci]`.** A commit message containing `[skip ci]`, `[ci skip]`, `[no ci]`, `[skip actions]` or `[actions skip]`, or a `skip-checks: true` trailer, skips workflows triggered by `push` and `pull_request` for that commit. It skips **all** of them, so it suits a commit that only touches a log (like `PROGRESS.md`), and is wrong for a commit whose CI you want (like a regenerated file in a PR). It also does nothing for other events.
 
 📖 [Skipping workflow runs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/skip-workflow-runs), [`github` context: `event`](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context)
@@ -106,9 +108,9 @@ concurrency:
 
 - `cancel-in-progress: true`: the new run cancels the running one. Right for CI on a PR (only the latest commit matters), **wrong for a bot**: a cancelled bot may have written half its work.
 - Without it, the group holds one running and **one pending** run. A third run **replaces** the pending one, which is cancelled. For "rebuild everything from the current state" bots, like `course-progress.yml`, that is fine: the last run does all the work.
-- `queue: max` keeps every pending run in order, for bots where each event matters. It cannot be combined with `cancel-in-progress: true`.
+- `queue: max` keeps every pending run in order (up to 100 per group), for bots where each event matters. It cannot be combined with `cancel-in-progress: true`.
 
-Three runs start one after another in the same group:
+Three runs start one after another in the same group, Run 2 and Run 3 while Run 1 is still running (otherwise each simply runs after the previous one):
 
 | Settings | Run 1 | Run 2 | Run 3 | Good for |
 | --- | --- | --- | --- | --- |
@@ -171,7 +173,7 @@ Create `.github/workflows/m06-autofix.yml`:
 
 In your PR, add a contributor **without** running the generator: a new file such as `data/linus.json` with `{ "name": "Linus", "commits": 12 }`. The bot should commit the regenerated file to your branch.
 
-Then watch what happens to the checks on the bot's commit (section 2). Close and reopen the PR to get `course-check` to run (on the PR page, or `gh pr close <number> && gh pr reopen <number>`).
+Then watch what happens to the checks on the bot's commit (section 2). To get `course-check` to run, click **Approve workflows to run** in the PR, or close and reopen the PR (on the PR page, or `gh pr close <number> && gh pr reopen <number>`).
 
 <details>
 <summary>Hint 1: the hygiene check fails</summary>
@@ -187,7 +189,7 @@ You checked out the merge commit. Pass `ref: ${{ github.head_ref }}` to `actions
 
 ### 06.2 ⭐⭐⭐ A loop-safe bot (35 points)
 
-Change `m06-autofix.yml` so the bot pushes with your **GitHub App** token, and its commit gets a normal `course-check` run without closing and reopening:
+Change `m06-autofix.yml` so the bot pushes with your **GitHub App** token, and its commit gets a normal `course-check` run without approving or reopening:
 
 - an `actions/create-github-app-token@v3` step (with an `id`) using `vars.COURSE_BOT_CLIENT_ID` and `secrets.COURSE_BOT_PRIVATE_KEY`; checkout uses its token;
 - the job is also skipped when a bot caused the event;
@@ -273,8 +275,8 @@ Check that your App is a bypass actor of the `results` ruleset (task 03.4), and 
 
 ## Practice questions
 
-1. Your bot pushes with `GITHUB_TOKEN` to a PR branch. Why does the PR now show no checks on its head commit?
-   <details><summary>Answer</summary>Events caused by `GITHUB_TOKEN` (except `workflow_dispatch` and `repository_dispatch`) start no workflow runs, to prevent loops. No workflow ran on the new commit, so no checks reported.</details>
+1. Your bot pushes with `GITHUB_TOKEN` to a PR branch. Why do the checks on its commit not start by themselves?
+   <details><summary>Answer</summary>Events caused by `GITHUB_TOKEN` start no new runs on their own, to prevent loops. On a PR, the `pull_request` runs for the bot's push are created but wait for **Approve workflows to run**; nothing reports until someone approves them or reopens the PR.</details>
 
 2. Why check out `github.head_ref` instead of the default ref in a `pull_request` bot?
    <details><summary>Answer</summary>The default is the merge commit of the PR into its base, in detached HEAD. You cannot push it back to the PR branch.</details>

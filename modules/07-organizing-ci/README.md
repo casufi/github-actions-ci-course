@@ -132,7 +132,7 @@ jobs:
 
 Things to know:
 
-- **Permissions:** the called workflow's `GITHUB_TOKEN` gets the calling job's permissions at most; it can only reduce them. Set them on the calling job.
+- **Permissions:** the calling job's permissions are the ceiling for the called workflow's `GITHUB_TOKEN`. A called job may ask for the same or less. If it asks for more (`contents: write` when the calling job gave `contents: read`), GitHub does not quietly lower it: the run fails to start with an error such as `The nested job 'release' is requesting 'contents: write', but is only allowed 'contents: read'`. Set the permissions on the calling job.
 - **Secrets** are not passed unless you pass them: either one by one under `secrets:`, or all with `secrets: inherit`. Pass only what the workflow needs.
 - A calling job has no `steps`, `runs-on` or `timeout-minutes`; those belong to the called workflow's jobs.
 - **Outputs and matrices:** if you call a reusable workflow from a matrix job, its output is the value from whichever matrix run finished last. When you need each value, use separate jobs.
@@ -184,7 +184,7 @@ git add .github/workflows/
 ```
 
 - The tool also **narrows** references: `actions/checkout@v7` becomes `actions/checkout@v7.0.1`. Review the diff.
-- Run it again whenever you add, change or **delete** a workflow, and whenever you change a `uses:`. When you delete one (module 08 replaces `m05-description.yml`), make sure its entry leaves `actions.lock` (check the diff) and remove the file from the `--verify` file list in `m07-lock.yml`, or verify fails on a file that no longer exists.
+- Run it again whenever you add, change or **delete** a workflow, and whenever you change a `uses:`. When you delete one (module 08 replaces `m05-description.yml`), a run with file paths does not remove its entry: only a full-directory run prunes deleted workflows, and that would also rewrite the course workflows. So rebuild the lockfile from scratch, which counts as running the tool, not editing by hand: `rm .github/workflows/actions.lock && gh actions-lock .github/workflows/m*.yml`. Check the diff, and remove the file from the `--verify` file list in `m07-lock.yml`, or verify fails on a file that no longer exists.
 - CI should fail if you forget to run it: run `gh actions-lock --verify` (online: checks the commits upstream) on every PR. The `github/gh-actions-lock@verify/vX.Y.Z` action does that; pin a `verify/` tag.
 - `--verify-local` is an offline coverage check: good for a pre-commit hook, weaker than `--verify`.
 - Onboarding is **per workflow**. In this repository, onboard only **your** workflows (`m*.yml`): the `course-*.yml` files belong to the course, a full-directory run would rewrite them, and a course update would then break your lockfile. A full-directory `--verify` would also fail on them, so pass your files explicitly.
@@ -343,7 +343,7 @@ The verify action splits `args` on whitespace and newlines. A step can collect t
    <details><summary>Answer</summary>`$/` is the action from this repository at the running commit, with no checkout needed. `./` is whatever is in the runner's workspace at that path, so it needs a checkout and runs what the workspace holds at that moment.</details>
 
 3. A reusable workflow declares `permissions: contents: write`, and the calling job has `contents: read`. What does the called job get?
-   <details><summary>Answer</summary>At most `contents: read`. A called workflow can only keep or reduce the caller's permissions.</details>
+   <details><summary>Answer</summary>Nothing: the run fails before the job starts, with "The nested job … is requesting 'contents: write', but is only allowed 'contents: read'". A called workflow may keep or reduce the caller's permissions, never raise them. Give the calling job `contents: write`, or remove the request from the called workflow.</details>
 
 4. Why should you not write `secrets: inherit` by default?
    <details><summary>Answer</summary>It hands every secret the caller can see to the called workflow. Least privilege: pass only the secrets it needs, by name.</details>

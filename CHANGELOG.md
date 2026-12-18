@@ -12,6 +12,26 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.4.7] - 2026-12-18
+
+### Fixed
+
+- Module 08: a release whose `gh release create` failed is finished by hand from the existing tag; re-running the workflow does not work (it said re-running was safe).
+- Module 07: a reusable workflow that asks for more permissions than the calling job gives fails to start; it is not quietly reduced. Practice question 3 is corrected.
+- Modules 03 and 06: a `GITHUB_TOKEN` push to a PR branch creates `pull_request` runs that wait for **Approve workflows to run**; they are not missing. 06.1 mentions both ways to start them. Quiz explanations in 03 and 06 match.
+- Module 02: the draft experiment in 02.1 works (a draft plus a new commit), and the text warns that a workflow skipping drafts needs `ready_for_review` in its `types`, or a draft can be merged untested.
+- Modules 07 and 08: after deleting a workflow, rebuild `actions.lock` (`rm` and run the tool again); a run with file paths does not prune deleted workflows.
+- Module 03: 03.3 runs the tests in their own step and records the result with `if: ${{ !cancelled() }}`, so failing tests turn the run red and still get their comment.
+- Module 08: the marker lookup keeps one id (`head -n 1`) when `--paginate` prints one per page.
+
+### Changed
+
+- Module 02: what `head.sha` is and what reaches the base branch for each merge method.
+- Module 04: why a post-merge `pull_request` `closed` run may restore the PR's caches.
+- Module 06: why `paths` does not stop a bot on `pull_request`; `git diff --quiet` and `commit -a` ignore new files; the concurrency table's timing and the `queue: max` limit of 100.
+- Module 01: the runner is a virtual machine; `pull_request_target` checks out the base branch by default; the `concurrency` expressions are explained briefly.
+- Module 05: `gh pr view --json files` stops at 100 files. README: the `LESS=-R` explanation and the token paragraph are corrected.
+
 ## [1.4.6] - 2026-12-17
 
 ### Fixed

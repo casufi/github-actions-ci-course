@@ -93,7 +93,7 @@
 				"sha256:5bd6f16138b4930422d8e8787c0bfa71b852bb26ff45330a1863622208e27849",
 				"sha256:6e7730e8dfd0e3d44712047df74b1800b5d3cd34318687aea46a7fd591ffee3d"
 			],
-			"explain": "Events caused by GITHUB_TOKEN do not start new runs, except workflow_dispatch and repository_dispatch. The price: such pushes are never checked (module 06).",
+			"explain": "Events caused by GITHUB_TOKEN do not start new runs, except workflow_dispatch and repository_dispatch. On a PR, its pushes create pull_request runs that wait for approval, so they are not checked as usual (module 06).",
 			"section": "#what-the-token-cannot-do"
 		},
 		{

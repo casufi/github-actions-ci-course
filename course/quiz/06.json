@@ -52,7 +52,7 @@
 		},
 		{
 			"id": "06-reopen-workaround",
-			"text": "After your bot pushed to a PR with GITHUB_TOKEN, the required check never reports. What gets the checks running again?",
+			"text": "After your bot pushed to a PR with GITHUB_TOKEN, the required check does not start by itself. Besides clicking \"Approve workflows to run\", which of your own actions get it running?",
 			"options": [
 				"Closing and reopening the PR yourself",
 				"Pushing a commit of your own",
@@ -63,7 +63,7 @@
 				"sha256:9f7182c9c1a18fd8a4e1e0c629cd0a4a5bb411850e9c3548686deabc0a04198b",
 				"sha256:6bdc0f0d92e24b1a9fc431aa5b51278374323eb61feac151b077dc8c7ad07de7"
 			],
-			"explain": "Events caused by you start workflows; the bot's GITHUB_TOKEN push did not. Re-running the old run checks the old commit, not the new head. The real fix is an App token.",
+			"explain": "The bot's GITHUB_TOKEN push creates runs that wait for approval. Events caused by you start workflows normally. Re-running the old run checks the old commit, not the new head. The real fix is an App token.",
 			"section": "#2-github_token-does-not-start-workflows"
 		},
 		{

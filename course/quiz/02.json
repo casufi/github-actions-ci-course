@@ -127,7 +127,7 @@
 			"correct": [
 				"sha256:9c8f571c96eb279cb1ac24c7341354422c110acf2af4fbd844b54afeada7bc09"
 			],
-			"explain": "A job skipped by its own if counts as success for required checks. That is how you skip drafts without blocking them.",
+			"explain": "A job skipped by its own if counts as success for required checks. That is how you skip drafts without running CI on them. Add ready_for_review to the types, or marking the PR ready runs nothing and the green skip stays.",
 			"section": "#status-check-functions"
 		},
 		{

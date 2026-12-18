@@ -22,7 +22,7 @@ GitHub Actions is an event-driven automation system built into GitHub. The whole
 | Event | Something that happened: a push, a PR update, a button click | `emitter.on('push', ...)` |
 | Job | A set of steps that runs on one machine | One process |
 | Step | A shell command (`run`) or a reusable action (`uses`) | One line in that process |
-| Runner | The machine that executes a job | A clean container you get for free |
+| Runner | The machine that executes a job | A clean virtual machine you get for free |
 
 Two facts that surprise most developers:
 
@@ -94,7 +94,9 @@ For PRs from forks, GitHub gives the workflow a read-only token and no secrets, 
 
 Looks like `pull_request`, but runs the workflow file **as it is on the default branch** (not the version in the PR), with a token that can write and with access to secrets, even for fork PRs. It exists for jobs like labelling PRs that need write access.
 
-It is dangerous because a common mistake is to check out the PR's code inside it, which hands the attacker's code your write token and secrets. Module 03 is about exactly that. For now: **use `pull_request` unless you can explain why you need `pull_request_target`.**
+It also runs on the latest commit of the PR's **base** branch (hence `_target`), so a plain `actions/checkout` gets the base branch, not the PR's code.
+
+It is dangerous because a common mistake is to check out the PR's code inside it anyway (with `ref:`), which hands the attacker's code your write token and secrets. Module 03 is about exactly that. For now: **use `pull_request` unless you can explain why you need `pull_request_target`.**
 
 📖 [`pull_request_target` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target)
 
@@ -215,6 +217,8 @@ concurrency:
   group: ${{ github.workflow }}-${{ github.head_ref || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 ```
+
+`${{ ... }}` is an expression, explained in module 02. For now: `github.workflow` is the workflow's name, `github.ref` is the branch or tag that started the run, `a || b` gives `b` when `a` is empty, and `==` compares. Copy the block as it is.
 
 - **`group`** is any string. Include `github.workflow`, or workflow A will cancel workflow B. Include the PR branch (`github.head_ref`, only set on PRs) with a fallback (`github.ref`), or PR #1 will cancel PR #2.
 - **`cancel-in-progress: true`** cancels the running one when a new one arrives. Great for PRs, where only the latest commit matters. **Bad for `main`**, where you usually want every commit checked, or for deploys and bots, where cancelling halfway can leave things broken. That is why the expression above cancels only on `pull_request`.

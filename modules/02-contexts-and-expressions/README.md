@@ -33,7 +33,7 @@
 | `push` | The commit you pushed: the one you see at the top of `git log` on that branch. |
 | `pull_request` | **Not** the last commit of your PR branch. GitHub makes a temporary merge commit, "your PR branch merged into the target branch", and the run tests that, so you see the result as it will be **after** the merge (module 01, section 3). This commit exists only on GitHub, under `refs/pull/<PR number>/merge`; you never created it, so it is not in your local `git log`. |
 
-To get the latest commit you pushed to the PR (the newest commit on the branch you want to merge, shown at the top of `git log` on that branch), use `github.event.pull_request.head.sha`. This is not the merge commit: whether you later merge, squash or rebase, the base branch gets new commits with different SHAs. The temporary test commit itself is never added to the base branch.
+To get the latest commit you pushed to the PR (the newest commit on the branch you want to merge, shown at the top of `git log` on that branch), use `github.event.pull_request.head.sha`. It is your own commit, not the temporary test commit in `GITHUB_SHA`, which is thrown away and never reaches the base branch. What reaches the base branch depends on how you merge: **Create a merge commit** keeps your commits, `head.sha` included, with the same SHAs, and adds a new merge commit on top; **squash** and **rebase** create new commits with different SHAs.
 
 📖 [`pull_request` event: `GITHUB_SHA` and `GITHUB_REF`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request), [`push` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push)
 
@@ -85,7 +85,7 @@ By default a step runs only if every step before it succeeded. That default is `
 
 `!cancelled()` is often a better "always": it runs after failures but respects a Cancel.
 
-A job that was **skipped** by its `if` counts as success for required checks. That is how you skip draft PRs without blocking them forever.
+A job that was **skipped** by its `if` counts as success for required checks. That is how you skip draft PRs without running CI on every work-in-progress push. One trap: marking a draft **ready for review** is the `ready_for_review` activity type, which is not in the default `types` (`opened`, `synchronize`, `reopened`). Without it, nothing runs when the PR becomes ready, the skipped result stays green on the head commit, and the PR can be merged untested. A workflow that skips drafts should list `types: [opened, synchronize, reopened, ready_for_review]`.
 
 📖 [`jobs.<job_id>.if`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idif), [`jobs.<job_id>.steps[*].if`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsif), [Status check functions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions), [Using conditions to control job execution](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-jobs-with-conditions)
 
@@ -210,7 +210,7 @@ Create `.github/workflows/m02-conditions.yml`, on `pull_request` and `push` for 
 - maps an optional secret `DEMO_TOKEN` into `env` and runs one step **only when it is set** (`secrets` cannot appear in `if`);
 - reads a repository variable `GREETING` with a fallback, so the workflow works whether or not the variable exists.
 
-Then try it: add a `DEMO_TOKEN` secret and a `GREETING` variable (**Settings → Secrets and variables → Actions**, or `gh secret set DEMO_TOKEN` and `gh variable set GREETING --body "Hello"`), re-run the workflow (**Re-run jobs** on the run page, or push a commit), and see what changes. Print the secret and watch it become `***`. To see the draft condition, turn your PR into a draft (`gh pr ready --undo`) and back (`gh pr ready`): the job is skipped while it is a draft.
+Then try it: add a `DEMO_TOKEN` secret and a `GREETING` variable (**Settings → Secrets and variables → Actions**, or `gh secret set DEMO_TOKEN` and `gh variable set GREETING --body "Hello"`), re-run the workflow (**Re-run jobs** on the run page, or push a commit), and see what changes. Print the secret and watch it become `***`. To see the draft condition, turn your PR into a draft (`gh pr ready --undo`) and push a commit: the job is skipped. Turning the PR into a draft and back starts nothing by itself, because `converted_to_draft` and `ready_for_review` are not default `types`, and **Re-run jobs** replays the old event, in which the PR was not a draft. In a real project, add `ready_for_review` to the `types` (section 2).
 
 <details>
 <summary>Hint 1: skip drafts, but not pushes</summary>

@@ -67,12 +67,12 @@ A file `.github/pull_request_template.md` pre-fills the description of every new
 
 A check that only says "failed" makes people dig through logs. Better: a comment on the PR that shows the result, and is **updated** on every run instead of adding a new one. `gh pr comment --edit-last --create-if-none` edits the last comment written by the same identity, or creates one. A marker such as `<!-- changelog-preview -->` at the start lets humans and scripts find it.
 
-`--edit-last` finds the comment **by author**, not by marker. Every workflow that comments with `GITHUB_TOKEN` writes as the same author, `github-actions[bot]`. With two such workflows on one PR, whichever runs later edits the other's comment. Production bots therefore look the comment up **by its marker**:
+`--edit-last` finds the comment **by author**, not by marker. Every workflow that comments with `GITHUB_TOKEN` writes as the same author, `github-actions[bot]`. With two such workflows on one PR, whichever runs later edits the other's comment. Production bots therefore look the comment up **by its marker**. With `--paginate`, `--jq` runs once per page, so two pages could each print an id; `head -n 1` keeps the first:
 
 ```bash
 marker='<!-- changelog-preview -->'
 id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR_NUMBER/comments" --paginate \
-  --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty")
+  --jq "[.[] | select(.body | startswith(\"$marker\"))][0].id // empty" | head -n 1)
 if [ -n "$id" ]; then
   gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$RUNNER_TEMP/comment.md"
 else
@@ -116,7 +116,7 @@ A release here is four steps, in this order, by the App:
 3. `git tag vx.y.z` on that commit and push the tag;
 4. `gh release create vx.y.z --notes-file notes.md --verify-tag`.
 
-Without `--verify-tag`, if the tag from step 3 is missing, `gh release create` quietly creates the tag itself, on the latest commit of the default branch, which may be the wrong commit. With it, step 4 fails instead. If step 4 fails after step 3, re-running it is safe; if step 2 fails, nothing was published.
+Without `--verify-tag`, if the tag from step 3 is missing, `gh release create` quietly creates the tag itself, on the latest commit of the default branch, which may be the wrong commit. With it, step 4 fails instead. If step 2 fails, nothing was published. If step 4 fails after step 3, do **not** re-run the workflow: **Re-run** starts the whole job again, and step 1 refuses a version that is already in the changelog. Fix the cause and create the release from the existing tag by hand: `gh release create vx.y.z --notes-file notes.md --verify-tag`, with that version's section of `CHANGELOG.md` as the notes.
 
 `workflow_dispatch` takes the version as input. Inputs are set by people with write access, but treat them like any input: through `env`, and validated (your library rejects anything that is not `x.y.z` and greater than the last version).
 
@@ -185,7 +185,7 @@ Submit each task as a PR into `results` titled `[08.N] ...`, as in [module 01](.
 4. Clean up:
    - **delete `m05-description.yml`**: the new workflow replaces it;
    - delete `m03-token.yml` too: it was an exercise, and its `--edit-last` could overwrite your preview comment (section 4);
-   - run `gh actions-lock` again, and remove the two deleted files from the file list in `m07-lock.yml`.
+   - rebuild the lockfile (`rm .github/workflows/actions.lock && gh actions-lock .github/workflows/m*.yml`, see module 07), and remove the two deleted files from the file list in `m07-lock.yml`.
 
 The grader checks that your PR has exactly one preview comment, posted by the workflow.
 
@@ -204,7 +204,7 @@ Your validator removes HTML comments before checking, so a template with only co
 <details>
 <summary>Hint 3: the lockfile check fails</summary>
 
-You added one workflow and deleted two. Run `gh actions-lock .github/workflows/m*.yml` again, check in the diff that `m08-description.yml` is in `actions.lock` and the deleted files are not, and remove the deleted files from the `--verify` arguments in `m07-lock.yml`.
+You added one workflow and deleted two. A run with file paths never removes entries of deleted workflows, so rebuild the lockfile: `rm .github/workflows/actions.lock && gh actions-lock .github/workflows/m*.yml`. Check in the diff that `m08-description.yml` is in `actions.lock` and the deleted files are not, and remove the deleted files from the `--verify` arguments in `m07-lock.yml`.
 </details>
 
 ### 08.2 ⭐⭐⭐ The changelog library (35 points)

@@ -81,7 +81,7 @@ Write `--track origin/results` in full: a plain `git switch results` fails with 
 
 ### 3. Make the workflow token read-only by default
 
-**What this is.** A **workflow** is a YAML file in `.github/workflows/` that tells GitHub to run commands (install, test, lint...) on its own computers when something happens in your repository, such as a push or a pull request. This course is about writing them, starting in [module 01](modules/01-workflow-basics/README.md); this repository already has a few that check your tasks. Every workflow run gets an access key to your repository, the `GITHUB_TOKEN`. You never create it: GitHub makes a new one automatically for each job and it stops working when the job ends, so you have not seen it while writing workflows. The repository setting **Workflow permissions** decides what that key may do when a workflow does not say so itself:
+**What this is.** A **workflow** is a YAML file in `.github/workflows/` that tells GitHub to run commands (install, test, lint...) on its own computers when something happens in your repository, such as a push or a pull request. This course is about writing them, starting in [module 01](modules/01-workflow-basics/README.md); this repository already has a few that check your tasks. Every workflow run gets an access key to your repository, the `GITHUB_TOKEN`. You never create it: GitHub makes a new one automatically for each job and it stops working when the job ends, so it appears in no setting or file. The repository setting **Workflow permissions** decides what that key may do when a workflow does not say so itself:
 
 - **Read and write**: any workflow may push commits, edit issues and PRs, and so on, even when it does not need to.
 - **Read** (*Read repository contents and packages permissions*): workflows may only read the code. A workflow that needs more must ask for it in its YAML, in a `permissions:` block.
@@ -229,7 +229,7 @@ git diff --stat origin/main upstream/main           # which files they change
 git diff origin/main upstream/main -- modules/03-permissions-and-security/README.md   # one file in full
 ```
 
-`--no-pager` matters: some shell setups (Oh My Zsh, for one) set `LESS=-R`, and then git's pager clears the screen when it closes, so the list flashes by and looks empty.
+`--no-pager` matters: some shell setups (Oh My Zsh, for one) set `LESS=-R`. Git then does not add its own `less` options (`FRX`), so even a short list opens in a full-screen pager, and when you press `q` the screen is cleared and the list is gone.
 
 **Step 1: bring the update into your `main`.**
 

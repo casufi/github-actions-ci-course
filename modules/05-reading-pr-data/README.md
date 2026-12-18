@@ -154,7 +154,7 @@ Ask for `per_page=100` and stop when a page has fewer than 100 items. Or parse t
 <details>
 <summary>Hint 2: comparing with gh</summary>
 
-`gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq length` prints one number per page. Sum them, or compare with `gh pr view "$PR" --json files --jq '.files | length'`.
+`gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" --jq length` prints one number per page. Sum them, or compare with `gh pr view "$PR" --json files --jq '.files | length'` on a small PR (that command stops at 100 files, the very limit this task is about).
 </details>
 
 ### 05.3 ⭐⭐⭐ PR description validator (35 points)
