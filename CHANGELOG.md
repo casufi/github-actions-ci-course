@@ -23,6 +23,7 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 - Modules 07 and 08: after deleting a workflow, rebuild `actions.lock` (`rm` and run the tool again); a run with file paths does not prune deleted workflows.
 - Module 03: 03.3 runs the tests in their own step and records the result with `if: ${{ !cancelled() }}`, so failing tests turn the run red and still get their comment.
 - Module 08: the marker lookup keeps one id (`head -n 1`) when `--paginate` prints one per page.
+- Progress bot: the tasks of the PR that started the run share one 4-minute wait (a whole `[08]` PR waited up to 8 minutes), and 08.4 is not waited for at all: its release is made after the merge, and publishing it starts the bot again.
 
 ### Changed
 

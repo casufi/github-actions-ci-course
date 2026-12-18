@@ -3,7 +3,7 @@ import { mkdtempSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { test } from 'node:test';
-import { checkWithWait, triggeringPr } from '../lib/postmerge.mjs';
+import { checkWithWait, triggeringPr, waitBudget } from '../lib/postmerge.mjs';
 
 const eventFile = (event) => {
 	const file = join(mkdtempSync(join(tmpdir(), 'event-')), 'event.json');
@@ -46,4 +46,22 @@ test('checkWithWait without waitMs checks once', async () => {
 	let calls = 0;
 	await checkWithWait(async () => ({ ok: false, calls: ++calls }));
 	assert.equal(calls, 1);
+});
+
+test('waitBudget: only the triggering PR waits, and only for checks that allow it', () => {
+	const base = { prNumber: 7, trigger: 7, deadline: 1_000, now: 400 };
+	assert.equal(waitBudget(base), 600);
+	assert.equal(waitBudget({ ...base, prNumber: 6 }), 0);
+	assert.equal(waitBudget({ ...base, trigger: null }), 0);
+	assert.equal(waitBudget({ ...base, waitAfterMerge: false }), 0);
+});
+
+test('waitBudget: tasks of one PR share the deadline', () => {
+	assert.equal(waitBudget({ prNumber: 7, trigger: 7, deadline: 1_000, now: 1_000 }), 0);
+	assert.equal(waitBudget({ prNumber: 7, trigger: 7, deadline: 1_000, now: 1_500 }), 0);
+});
+
+test('the release task (08.4) does not wait after the merge', async () => {
+	const { waitAfterMerge } = await import('../checks/08.4.post.mjs');
+	assert.equal(waitAfterMerge, false);
 });
