@@ -7,7 +7,7 @@ import { test } from 'node:test';
 import { loadCourse } from '../lib/course.mjs';
 
 const read = (path) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
-const escape = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const escapeRegExp = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const course = loadCourse();
 const modules = course.modules.filter((m) => m.status !== 'retired');
 const active = (m) => m.tasks.filter((t) => t.status !== 'retired');
@@ -30,7 +30,11 @@ test('task titles, stars and points in course.json match the task headings and c
 		for (const t of active(m)) {
 			const stars = course.difficulties[t.difficulty].stars;
 			const heading = `### ${t.id} ${stars} ${t.title} (${t.points} points)`;
-			assert.match(readme, new RegExp(`^${escape(heading)}$`, 'm'), `modules/${m.slug}/README.md needs: ${heading}`);
+			assert.match(
+				readme,
+				new RegExp(`^${escapeRegExp(heading)}$`, 'm'),
+				`modules/${m.slug}/README.md needs: ${heading}`,
+			);
 			const check = read(`course/checks/${t.id}.test.mjs`).split('\n')[0];
 			assert.ok(
 				check.startsWith(`// Checks for task ${t.id} "${t.title}"`),
