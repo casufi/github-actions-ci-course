@@ -93,7 +93,7 @@
 			"correct": [
 				"sha256:257ee8104ae08c6ad250964b23e979606b055dc975f0f2941dfd635707aed698"
 			],
-			"explain": "A poisoned cache could run attacker code in a job that can push. For jobs with write tokens or secrets, skip the cache.",
+			"explain": "Anything restored from a cache is untrusted input, and a poisoned cache could run attacker code in a job that can push. Leaving out `cache:` is not enough: setup-node also caches npm automatically when package.json names npm in packageManager, so the bot switches that off too.",
 			"section": "#3-caching-dependencies"
 		},
 		{

@@ -125,7 +125,7 @@
 				"sha256:3f08923d78b83c5bb1b525e3f89580afd311c4965d9743254f61ed5a593eb21a",
 				"sha256:18ebc207989e5697570117c6202e1d2e7a2e354c36f6d312bb161ac8a2031560"
 			],
-			"explain": "Scheduled workflows run from the default branch, in UTC, can be delayed or dropped at busy times, and are disabled after 60 days without activity in public repositories.",
+			"explain": "Scheduled workflows run from the default branch, in UTC unless the schedule sets `timezone:`, can be delayed or dropped at busy times, and are disabled after 60 days without activity in public repositories.",
 			"section": "#schedule"
 		},
 		{

@@ -12,6 +12,21 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.4.10] - 2026-12-19
+
+### Fixed
+
+- Module 02: variables (`vars`) are empty in workflows triggered by a fork PR, like secrets (the table said "Available").
+- Modules 03 and 06, quiz 03-persist-credentials: since `actions/checkout@v6` the persisted token is in a credentials file under `$RUNNER_TEMP` that the git config points to, not in `.git/config` itself.
+- Module 07: workflows on Dependabot PRs can get more than a read-only `GITHUB_TOKEN` through `permissions:`, and they receive Dependabot secrets.
+- Module 07: the ten-level limit for nested reusable workflows counts the top-level caller; one workflow file can use at most 50 unique reusable workflows.
+- Module 03: the `GITHUB_TOKEN` 24-hour maximum, next to the 6-hour job limit on GitHub-hosted runners.
+
+### Changed
+
+- Module 06, section 7, and quiz 04-cache-poisoning: why the progress bot restores no cache, including the automatic npm cache.
+- Quiz 01-schedule: schedules use UTC unless they set `timezone:`.
+
 ## [1.4.9] - 2026-12-19
 
 ### Fixed

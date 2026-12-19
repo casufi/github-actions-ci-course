@@ -27,7 +27,7 @@ The defences are boring and effective: least privilege, never execute untrusted 
 
 ## 2. The `GITHUB_TOKEN`
 
-At the start of each job, GitHub creates a short-lived token for this repository, available as `${{ github.token }}` or `${{ secrets.GITHUB_TOKEN }}`. It expires when the job ends (24 hours at most). Actions such as `actions/checkout` use it automatically; the `gh` CLI reads it from the `GH_TOKEN` environment variable.
+At the start of each job, GitHub creates a short-lived token for this repository, available as `${{ github.token }}` or `${{ secrets.GITHUB_TOKEN }}`. It expires when the job ends, or after 24 hours at most (a job on a GitHub-hosted runner is stopped after 6 hours anyway). Actions such as `actions/checkout` use it automatically; the `gh` CLI reads it from the `GH_TOKEN` environment variable.
 
 ### `permissions`
 
@@ -74,7 +74,7 @@ A `permissions:` block in YAML overrides this default, up or down. In an organiz
 
 ### Don't leave the token on disk: `persist-credentials`
 
-`actions/checkout` saves the token in the clone's `.git/config` by default, so that a later `git push` works (module 06 uses that). Every later step in the job can read it from there, including npm install scripts and other third-party code. If the job does not push, turn it off:
+`actions/checkout` saves the token on disk by default, so that a later `git push` works (module 06 uses that). Since `actions/checkout@v6` it is in a separate credentials file under `$RUNNER_TEMP`, and the clone's git config points to that file (older versions wrote it into `.git/config` itself). Either way, every later step in the job can read it, including npm install scripts and other third-party code. If the job does not push, turn it off:
 
 ```yaml
 - uses: actions/checkout@v7
