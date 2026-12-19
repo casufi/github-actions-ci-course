@@ -33,7 +33,8 @@ test('compareVersions orders x.y.z versions', () => {
 });
 
 test('changelogSince returns only the newer versions, newest first', () => {
-	const text = '# Course changelog\r\n\r\n## [Unreleased]\r\n\r\n## [1.4.0] - d\r\n\r\n- four\r\n\r\n## [1.3.2] - d\r\n\r\n- three two\r\n\r\n## [1.3.1] - d\r\n\r\n- three one\r\n';
+	const text =
+		'# Course changelog\r\n\r\n## [Unreleased]\r\n\r\n## [1.4.0] - d\r\n\r\n- four\r\n\r\n## [1.3.2] - d\r\n\r\n- three two\r\n\r\n## [1.3.1] - d\r\n\r\n- three one\r\n';
 	assert.equal(changelogSince(text, '1.3.1'), '## [1.4.0] - d\n\n- four\n\n## [1.3.2] - d\n\n- three two');
 	assert.equal(changelogSince(text, '1.4.0'), '');
 	assert.equal(changelogSince(null, '1.0.0'), '');
@@ -77,7 +78,8 @@ test('supportsMergeTree and parseMergeTreeConflicts handle git versions and NUL 
 // End to end with real git repositories on disk and a fake `gh` that records its calls.
 function setup() {
 	const root = mkdtempSync(path.join(tmpdir(), 'course-update-'));
-	const g = (cwd, ...args) => execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+	const g = (cwd, ...args) =>
+		execFileSync('git', args, { cwd, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
 	const id = ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false'];
 	const commit = (cwd, file, text, msg) => {
 		mkdirSync(path.dirname(path.join(cwd, file)), { recursive: true });
@@ -100,7 +102,12 @@ function setup() {
 	g(me, 'remote', 'rename', 'origin', 'upstream');
 	g(me, 'remote', 'add', 'origin', 'https://github.com/octo/my-copy.git');
 	g(me, 'config', `url.${path.join(root, 'copy.git')}.insteadOf`, 'https://github.com/octo/my-copy.git');
-	g(me, 'config', `url.${path.join(root, 'template.git')}.insteadOf`, 'https://github.com/casufi/github-actions-ci-course.git');
+	g(
+		me,
+		'config',
+		`url.${path.join(root, 'template.git')}.insteadOf`,
+		'https://github.com/casufi/github-actions-ci-course.git',
+	);
 	g(me, 'push', '-q', 'origin', 'main', 'main:results');
 	g(me, 'switch', '-q', '-c', 'task/01.1-hello');
 	commit(me, 'work.txt', 'wip\n', 'my work');
@@ -114,7 +121,11 @@ function setup() {
 	);
 	chmodSync(path.join(bin, 'gh'), 0o755);
 	const run = (...args) =>
-		spawnSync(process.execPath, [SCRIPT, ...args], { cwd: me, encoding: 'utf8', env: { ...process.env, PATH: `${bin}:${process.env.PATH}` } });
+		spawnSync(process.execPath, [SCRIPT, ...args], {
+			cwd: me,
+			encoding: 'utf8',
+			env: { ...process.env, PATH: `${bin}:${process.env.PATH}` },
+		});
 	const ghLog = () => readFileSync(log, { encoding: 'utf8', flag: 'a+' });
 	return { root, author, me, g, commit, course, run, ghLog };
 }
@@ -128,7 +139,10 @@ test('update:check and update, step by step, from a task branch', { skip: proces
 
 	// The template publishes 1.1.0.
 	commit(author, 'README.md', 'v2\n', 'Merge pull request #40 from casufi/docs');
-	writeFileSync(path.join(author, 'CHANGELOG.md'), '# Changelog\n\n## [1.1.0] - d\n\n- second\n\n## [1.0.0] - d\n\n- first\n');
+	writeFileSync(
+		path.join(author, 'CHANGELOG.md'),
+		'# Changelog\n\n## [1.1.0] - d\n\n- second\n\n## [1.0.0] - d\n\n- first\n',
+	);
 	commit(author, 'course/course.json', course('1.1.0'), 'version');
 	g(author, 'push', '-q', 'origin', 'main');
 
@@ -148,7 +162,10 @@ test('update:check and update, step by step, from a task branch', { skip: proces
 	assert.equal(r.status, 0, r.stderr);
 	assert.match(r.stdout, /Step 1 of 2[\s\S]*Opened: https:\/\/github\.com\/octo\/my-copy\/pull\/9/);
 	assert.equal(g(me, 'rev-parse', 'origin/course-update'), g(me, 'rev-parse', 'upstream/main'));
-	assert.match(ghLog(), /pr create --repo octo\/my-copy --base main --head course-update --title \[course\] Course update/);
+	assert.match(
+		ghLog(),
+		/pr create --repo octo\/my-copy --base main --head course-update --title \[course\] Course update/,
+	);
 
 	// Running it again while PR 1 is open does not open a second one.
 	writeFileSync(path.join(root, 'open.txt'), 'course-update https://github.com/octo/my-copy/pull/9\n');
@@ -163,7 +180,10 @@ test('update:check and update, step by step, from a task branch', { skip: proces
 	r = run();
 	assert.equal(r.status, 0, r.stderr);
 	assert.match(r.stdout, /Step 2 of 2/);
-	assert.match(ghLog(), /pr create --repo octo\/my-copy --base results --head course-sync --title \[course\] Sync course updates/);
+	assert.match(
+		ghLog(),
+		/pr create --repo octo\/my-copy --base results --head course-sync --title \[course\] Sync course updates/,
+	);
 
 	// "Merge" PR 2: up to date, with a hint for the task branch.
 	g(me, 'push', '-q', 'origin', 'origin/course-sync:results');
@@ -183,7 +203,10 @@ test('update refuses the template itself and a copy without upstream', { skip: p
 	g(me, 'remote', 'remove', 'upstream');
 	let r = run('--check');
 	assert.equal(r.status, 1);
-	assert.match(r.stderr, /no remote "upstream"[\s\S]*git remote add upstream https:\/\/github\.com\/casufi\/github-actions-ci-course\.git/);
+	assert.match(
+		r.stderr,
+		/no remote "upstream"[\s\S]*git remote add upstream https:\/\/github\.com\/casufi\/github-actions-ci-course\.git/,
+	);
 	g(me, 'remote', 'set-url', 'origin', 'git@github.com:casufi/github-actions-ci-course.git');
 	r = run('--check');
 	assert.equal(r.status, 1);

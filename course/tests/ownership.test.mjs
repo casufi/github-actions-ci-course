@@ -173,12 +173,18 @@ test('moving a student pattern to another class is reported without a file in ma
 	head.ownership.course.push(template);
 	const { errors } = checkOwnership({ baseCourse: course, headCourse: head });
 	assert.equal(errors.length, 1);
-	assert.match(errors[0], /ownership\.student: "\.github\/pull_request_template\.md" no longer classifies as "student"/);
+	assert.match(
+		errors[0],
+		/ownership\.student: "\.github\/pull_request_template\.md" no longer classifies as "student"/,
+	);
 
 	const dropped = clone(course);
 	dropped.ownership.student = dropped.ownership.student.filter((p) => p !== '.github/actions/**');
 	const gone = checkOwnership({ baseCourse: course, headCourse: dropped }).errors;
-	assert.match(gone.join('\n'), /"\.github\/actions\/\*\*" no longer classifies as "student" \(\.github\/actions\/x\/y is now "no class"\)/);
+	assert.match(
+		gone.join('\n'),
+		/"\.github\/actions\/\*\*" no longer classifies as "student" \(\.github\/actions\/x\/y is now "no class"\)/,
+	);
 });
 
 test('every ownership pattern has a sample path that it matches', () => {

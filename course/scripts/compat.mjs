@@ -31,7 +31,8 @@ const baseText = baseRef ? showFile(baseRef, 'course/course.json') : null;
 if (baseText) {
 	const base = JSON.parse(baseText);
 	base.version ??= '0.0.0'; // registries from before versioning
-	const banks = (course, read) => Object.fromEntries(course.modules.map((m) => [m.id, read(m.id)]).filter(([, b]) => b));
+	const banks = (course, read) =>
+		Object.fromEntries(course.modules.map((m) => [m.id, read(m.id)]).filter(([, b]) => b));
 	const baseBanks = banks(base, (id) => {
 		const text = showFile(baseRef, `course/quiz/${id}.json`);
 		return text ? JSON.parse(text) : null;
@@ -48,7 +49,9 @@ if (baseText) {
 		});
 	errors.push(...checkOwnership({ baseCourse: base, headCourse: head, headPaths, changes, changelog }).errors);
 	if (result.majorBump && result.breaking.length) {
-		notes.push(`Major version ${head.version}: these breaking changes are allowed, list them in the CHANGELOG with a migration note:`);
+		notes.push(
+			`Major version ${head.version}: these breaking changes are allowed, list them in the CHANGELOG with a migration note:`,
+		);
 		notes.push(...result.breaking.map((b) => `- ${b}`));
 	}
 } else {

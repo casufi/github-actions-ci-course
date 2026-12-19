@@ -2,7 +2,7 @@
 // an old copy behind: module and task titles, points and difficulty, and the module and
 // task numbers that the course workflows' comments point to.
 import assert from 'node:assert/strict';
-import { readFileSync, readdirSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { loadCourse } from '../lib/course.mjs';
 
@@ -32,14 +32,19 @@ test('task titles, stars and points in course.json match the task headings and c
 			const heading = `### ${t.id} ${stars} ${t.title} (${t.points} points)`;
 			assert.match(readme, new RegExp(`^${escape(heading)}$`, 'm'), `modules/${m.slug}/README.md needs: ${heading}`);
 			const check = read(`course/checks/${t.id}.test.mjs`).split('\n')[0];
-			assert.ok(check.startsWith(`// Checks for task ${t.id} "${t.title}"`), `course/checks/${t.id}.test.mjs: ${check}`);
+			assert.ok(
+				check.startsWith(`// Checks for task ${t.id} "${t.title}"`),
+				`course/checks/${t.id}.test.mjs: ${check}`,
+			);
 		}
 	}
 });
 
 test('module and task numbers in the course workflows point to what exists', () => {
 	const ids = new Set(course.modules.flatMap((m) => m.tasks.map((t) => t.id)));
-	const files = readdirSync(new URL('../../.github/workflows/', import.meta.url)).filter((f) => f.startsWith('course-'));
+	const files = readdirSync(new URL('../../.github/workflows/', import.meta.url)).filter((f) =>
+		f.startsWith('course-'),
+	);
 	for (const file of files) {
 		const comments = read(`.github/workflows/${file}`)
 			.split('\n')
@@ -52,9 +57,13 @@ test('module and task numbers in the course workflows point to what exists', () 
 		}
 		for (const [, n] of comments.matchAll(/take this file apart in module (\d+)/gi)) {
 			const m = course.modules.find((mod) => mod.id === n);
-			assert.ok(m && read(`modules/${m.slug}/README.md`).includes(file), `${file}: module ${n} does not take this file apart`);
+			assert.ok(
+				m && read(`modules/${m.slug}/README.md`).includes(file),
+				`${file}: module ${n} does not take this file apart`,
+			);
 		}
-		for (const [, id] of comments.matchAll(/\btask (\d\d\.\d+)/gi)) assert.ok(ids.has(id), `${file}: there is no task ${id}`);
+		for (const [, id] of comments.matchAll(/\btask (\d\d\.\d+)/gi))
+			assert.ok(ids.has(id), `${file}: there is no task ${id}`);
 	}
 });
 

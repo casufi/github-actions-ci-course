@@ -13,16 +13,16 @@ import { execFileSync, spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { git, showFile } from '../lib/git.mjs';
 import {
-	SYNC_BRANCH,
-	TEMPLATE_REPO,
-	UPDATE_BRANCH,
 	changelogSince,
 	conflictHelp,
 	nextStep,
 	parseMergeTreeConflicts,
 	prBody,
 	repoFromUrl,
+	SYNC_BRANCH,
 	supportsMergeTree,
+	TEMPLATE_REPO,
+	UPDATE_BRANCH,
 } from '../lib/update.mjs';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { check: { type: 'boolean' } } });
@@ -131,10 +131,14 @@ if (values.check) {
 	if (notInMain === 0) {
 		console.log('\n✔ Your main has every course change.');
 		if (notInResults > 0) {
-			console.log(`  ${notInResults} commit(s) of your main are not in ${results} yet: run \`npm run update\` for step 2.`);
+			console.log(
+				`  ${notInResults} commit(s) of your main are not in ${results} yet: run \`npm run update\` for step 2.`,
+			);
 			const conflicts = detectConflicts(`origin/${results}`, incomingRef);
 			if (conflicts.length) {
-				console.log(`\n⚠ Step 2 (${SYNC_BRANCH} -> ${results}) will conflict in:\n${conflicts.map((f) => `  - ${f}`).join('\n')}`);
+				console.log(
+					`\n⚠ Step 2 (${SYNC_BRANCH} -> ${results}) will conflict in:\n${conflicts.map((f) => `  - ${f}`).join('\n')}`,
+				);
 			}
 		}
 		process.exit(0);
@@ -146,7 +150,9 @@ if (values.check) {
 	console.log(`\nFiles:\n\n${git(['--no-pager', 'diff', '--stat', 'origin/main', 'upstream/main'])}`);
 	const conflicts = detectConflicts(`origin/${results}`, incomingRef);
 	if (conflicts.length) {
-		console.log(`\n⚠ Step 2 (${SYNC_BRANCH} -> ${results}) will conflict in:\n${conflicts.map((f) => `  - ${f}`).join('\n')}`);
+		console.log(
+			`\n⚠ Step 2 (${SYNC_BRANCH} -> ${results}) will conflict in:\n${conflicts.map((f) => `  - ${f}`).join('\n')}`,
+		);
 	}
 	console.log(
 		[
@@ -169,7 +175,22 @@ try {
 const openPr = (base, head) =>
 	execFileSync(
 		'gh',
-		['pr', 'list', '--repo', copy, '--base', base, '--head', head, '--state', 'open', '--json', 'url', '--jq', '.[0].url // ""'],
+		[
+			'pr',
+			'list',
+			'--repo',
+			copy,
+			'--base',
+			base,
+			'--head',
+			head,
+			'--state',
+			'open',
+			'--json',
+			'url',
+			'--jq',
+			'.[0].url // ""',
+		],
 		{ encoding: 'utf8' },
 	).trim() || null;
 // Point the temporary branch on GitHub at `ref`. When no PR is open yet, force-update it so
@@ -193,9 +214,13 @@ const pushBranch = (ref, branch, { isOpen = false } = {}) => {
 	return ref;
 };
 const createPr = (base, head, title, summary, opts) =>
-	execFileSync('gh', ['pr', 'create', '--repo', copy, '--base', base, '--head', head, '--title', title, '--body', prBody(summary, opts)], {
-		encoding: 'utf8',
-	}).trim();
+	execFileSync(
+		'gh',
+		['pr', 'create', '--repo', copy, '--base', base, '--head', head, '--title', title, '--body', prBody(summary, opts)],
+		{
+			encoding: 'utf8',
+		},
+	).trim();
 
 const next = nextStep({
 	notInMain,
@@ -206,8 +231,12 @@ const next = nextStep({
 
 if (next.step === 1) {
 	pushBranch('upstream/main', UPDATE_BRANCH, { isOpen: Boolean(next.url) });
-	const url = next.url ?? createPr('main', UPDATE_BRANCH, '[course] Course update', `Course update to ${version('upstream/main')}.`);
-	console.log(`Step 1 of 2: the course update for your main.\n\n${next.url ? '✔ Already open (now up to date with the template)' : '✔ Opened'}: ${url}`);
+	const url =
+		next.url ??
+		createPr('main', UPDATE_BRANCH, '[course] Course update', `Course update to ${version('upstream/main')}.`);
+	console.log(
+		`Step 1 of 2: the course update for your main.\n\n${next.url ? '✔ Already open (now up to date with the template)' : '✔ Opened'}: ${url}`,
+	);
 	console.log('\nWait for its checks, merge it on GitHub, then run `npm run update` again for step 2.');
 } else if (next.step === 2) {
 	// Predict from what course-sync holds after the push, so a conflict already resolved on an
@@ -216,11 +245,19 @@ if (next.step === 1) {
 	const conflicts = detectConflicts(`origin/${results}`, synced);
 	const url =
 		next.url ??
-		createPr(results, SYNC_BRANCH, '[course] Sync course updates', `Bring course ${version('origin/main')} from main into ${results}.`, {
-			conflicts,
-			resultsBranch: results,
-		});
-	console.log(`Step 2 of 2: bring your updated main into ${results}.\n\n${next.url ? '✔ Already open (now up to date with your main)' : '✔ Opened'}: ${url}`);
+		createPr(
+			results,
+			SYNC_BRANCH,
+			'[course] Sync course updates',
+			`Bring course ${version('origin/main')} from main into ${results}.`,
+			{
+				conflicts,
+				resultsBranch: results,
+			},
+		);
+	console.log(
+		`Step 2 of 2: bring your updated main into ${results}.\n\n${next.url ? '✔ Already open (now up to date with your main)' : '✔ Opened'}: ${url}`,
+	);
 	if (conflicts.length) {
 		console.log(`\n⚠ Conflict predicted:\n\n${conflictHelp(conflicts, { resultsBranch: results })}`);
 	}

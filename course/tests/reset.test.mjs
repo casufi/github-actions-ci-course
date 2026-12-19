@@ -3,7 +3,16 @@ import { test } from 'node:test';
 import { loadCourse, parsePrTitle } from '../lib/course.mjs';
 import { checkIntegrity } from '../lib/integrity.mjs';
 import { renderProgress } from '../lib/progress.mjs';
-import { checkResetFiles, checkResetResult, createLedger, inResetScope, ledgerAction, planReset, resetModules, scoreModules } from '../lib/reset.mjs';
+import {
+	checkResetFiles,
+	checkResetResult,
+	createLedger,
+	inResetScope,
+	ledgerAction,
+	planReset,
+	resetModules,
+	scoreModules,
+} from '../lib/reset.mjs';
 
 const course = loadCourse();
 const P3 = 'modules/03-permissions-and-security/playground';
@@ -31,7 +40,12 @@ test('reset scope: playground, mNN workflows and the extra paths in course.json'
 
 test('planReset restores changed files and deletes files the learner created', () => {
 	const main = { [`${P3}/slug.mjs`]: 'a', [`${P3}/slug.test.mjs`]: 'b', 'README.md': 'r' };
-	const results = { [`${P3}/slug.mjs`]: 'CHANGED', [`${P3}/slug.test.mjs`]: 'b', '.github/workflows/m03-token.yml': 'w', 'README.md': 'r2' };
+	const results = {
+		[`${P3}/slug.mjs`]: 'CHANGED',
+		[`${P3}/slug.test.mjs`]: 'b',
+		'.github/workflows/m03-token.yml': 'w',
+		'README.md': 'r2',
+	};
 	assert.deepEqual(planReset(course, ['03'], main, results), {
 		restore: [`${P3}/slug.mjs`],
 		remove: ['.github/workflows/m03-token.yml'],
@@ -47,7 +61,13 @@ test('course-check: a reset PR may only touch the module and the self-test file'
 test('course-check: after the reset the module matches main and its self-test is cleared', () => {
 	const main = { [`${P3}/slug.mjs`]: 'a' };
 	assert.deepEqual(checkResetResult(course, ['03'], main, { [`${P3}/slug.mjs`]: 'a' }, { '03': null }), []);
-	const problems = checkResetResult(course, ['03'], main, { [`${P3}/slug.mjs`]: 'x', '.github/workflows/m03-a.yml': 'w' }, { '03': 6 });
+	const problems = checkResetResult(
+		course,
+		['03'],
+		main,
+		{ [`${P3}/slug.mjs`]: 'x', '.github/workflows/m03-a.yml': 'w' },
+		{ '03': 6 },
+	);
 	assert.equal(problems.length, 3);
 });
 
@@ -61,7 +81,13 @@ test('the ledger: a reset sends the module back to To do and the next PR counts 
 	assert.ok(l.isDone('04.1'));
 	assert.deepEqual(l.pending, {});
 	assert.deepEqual(l.history, [
-		{ module: '03', attempt: 1, tasks: { '03.1': { pr: 14, date: '2026-12-20' } }, quiz: null, endedBy: { pr: 20, date: '2026-12-21' } },
+		{
+			module: '03',
+			attempt: 1,
+			tasks: { '03.1': { pr: 14, date: '2026-12-20' } },
+			quiz: null,
+			endedBy: { pr: 20, date: '2026-12-21' },
+		},
 	]);
 	l.complete('03.1', { pr: 41, date: '2026-12-22' });
 	assert.equal(l.completed['03.1'].pr, 41);
@@ -126,7 +152,16 @@ test('[all.reset] also clears retired modules, and leaves no history line for em
 	l.reset(scoreModules(c, 'all'), { pr: 30, date: '2026-12-21' });
 	assert.deepEqual(l.completed, {});
 	assert.deepEqual(l.quizzes, {});
-	assert.deepEqual(l.history.find((h) => h.module === '02'), { module: '02', attempt: 1, tasks: { '02.1': { pr: 5, date: '2026-12-10' } }, quiz: 6, endedBy: { pr: 30, date: '2026-12-21' } });
+	assert.deepEqual(
+		l.history.find((h) => h.module === '02'),
+		{
+			module: '02',
+			attempt: 1,
+			tasks: { '02.1': { pr: 5, date: '2026-12-10' } },
+			quiz: 6,
+			endedBy: { pr: 30, date: '2026-12-21' },
+		},
+	);
 	const l2 = createLedger(c);
 	l2.reset(scoreModules(c, 'all'), { pr: 31, date: '2026-12-21' });
 	assert.ok(!l2.history.some((h) => h.module === '02'));
