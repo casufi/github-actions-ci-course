@@ -12,6 +12,17 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.4.8] - 2026-12-19
+
+### Added
+
+- Module 01, section 2: a subsection on what the steps of a job share (the working directory and its files, not the shell) and how to pass variables, values and files on, with a table for steps and jobs; when to use one step or several; what YAML `|` and `>` do in `run:`; why a multi-line script needs no `&&` (`bash -e`); and the pipeline trap (`set -o pipefail`, `shell: bash`).
+
+### Fixed
+
+- Module 07, 07.2 Hint 1: a step with no `shell:` runs `bash -e`, without `pipefail` (it said runners always use `-eo pipefail`).
+- Module 01, section 1: `needs` is in section 5 and artifacts are in module 04 (it pointed to module 02 for both).
+
 ## [1.4.7] - 2026-12-18
 
 ### Fixed
