@@ -214,7 +214,7 @@ updates:
 ```
 
 - `cooldown` is a supply-chain defence too: a malicious release is usually found and pulled within days. Dependabot applies 3 days by default; you can choose more.
-- `commit-message.prefix` sets the start of the commit message **and the PR title**. Dependabot adds `: ` after a prefix that ends in a bracket.
+- `commit-message.prefix` sets the start of the commit message **and the PR title**. Dependabot adds a colon after a prefix that ends in a letter, a digit, `)` or `]`; end the prefix with a space to get none.
 - `exclude-paths` skips files (globs).
 - Workflows on Dependabot PRs get a read-only `GITHUB_TOKEN` by default (a `permissions:` block can grant more) and only **Dependabot secrets**, not your Actions secrets. Add a secret a Dependabot run needs under **Settings → Secrets and variables → Dependabot**.
 

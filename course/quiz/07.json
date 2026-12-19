@@ -186,6 +186,7 @@
 		},
 		{
 			"id": "07-dependabot",
+			"status": "retired",
 			"text": "Which statements about Dependabot for GitHub Actions are true?",
 			"options": [
 				"For onboarded workflows it updates the lockfile in the same PR",
@@ -200,6 +201,24 @@
 				"sha256:6ddf474a450c4a6e3a6f5de58daa74365be35e757a006331a65010b7247ecaaa"
 			],
 			"explain": "The prefix also starts the PR title, and Dependabot applies a 3-day cooldown by default.",
+			"section": "#7-dependabot-for-actions"
+		},
+		{
+			"id": "07-dependabot-prs",
+			"text": "Which statements about Dependabot for GitHub Actions are true?",
+			"options": [
+				"For onboarded workflows it updates the lockfile in the same PR",
+				"groups can bundle all action updates into one PR",
+				"By default, workflows on its PRs get a read-only GITHUB_TOKEN and only Dependabot secrets",
+				"commit-message.prefix changes only the commit message, never the PR title",
+				"cooldown is 0 days unless you set it"
+			],
+			"correct": [
+				"sha256:2ef9151a2cd03cbe3db0e3c55b3b193888a3965c4114fcb34da135c7c4587aa6",
+				"sha256:036eaf48f06f7e87e77c4366240755052c27133ff475450e17a28d2eed08fd7b",
+				"sha256:64ded8fee45b4e2a5642046f72f9b07aedd10ac53ced88e1a88ef9c856a7ecd5"
+			],
+			"explain": "The prefix also starts the PR title, and Dependabot applies a 3-day cooldown by default. Read-only is only the default: a permissions: block can give the token more. Secrets those runs need go under Dependabot secrets, not Actions secrets.",
 			"section": "#7-dependabot-for-actions"
 		}
 	]

@@ -1,4 +1,4 @@
-// Checks for task 06.4 "A bot with a GitHub App token". The behaviour is proven after
+// Checks for task 06.4 "A bot that pushes to a protected branch". The behaviour is proven after
 // the merge: see 06.4.post.mjs, which the progress bot runs.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';

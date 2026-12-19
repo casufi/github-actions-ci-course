@@ -1,12 +1,13 @@
 # After a PR is merged into `results`, rebuild PROGRESS.md and commit it.
-# You will take this file apart in module 6.
+# You will take this file apart in module 06.
 name: Course progress
 
 on:
   pull_request:
     branches: [results]
     types: [closed]
-  # Task 08.4 is proven by a published release. Releases made with an App token start this run.
+  # Task 08.4 is proven by a published release. A release you publish, or one made with an App
+  # token, starts this run; one made with GITHUB_TOKEN does not.
   release:
     types: [published]
   # Lets you rebuild PROGRESS.md by hand from the Actions tab, for example when a task

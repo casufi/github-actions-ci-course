@@ -1,4 +1,4 @@
-# Grades every task PR into `results`. You will take this file apart in module 6.
+# Grades every task PR into `results`. Task 03.4 makes this check required.
 name: Course check
 
 on:
@@ -21,7 +21,7 @@ concurrency:
 
 jobs:
   verify:
-    # The job name is the check name. A ruleset can require it (module 3).
+    # The job name is the check name. A ruleset can require it (task 03.4).
     name: course-check
     runs-on: ubuntu-latest
     timeout-minutes: 15

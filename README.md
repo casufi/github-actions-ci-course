@@ -335,7 +335,7 @@ Things to know:
 | 05 | [Reading pull request data](modules/05-reading-pr-data/README.md) | 3 | 75 |
 | 06 | [Bots that commit](modules/06-committing-bots/README.md) | 4 | 125 |
 | 07 | [Organizing CI](modules/07-organizing-ci/README.md) | 3 | 60 |
-| 08 | [Capstone: a changelog system](modules/08-capstone-changelog/README.md) | 4 | 125 |
+| 08 | [Capstone, a changelog system](modules/08-capstone-changelog/README.md) | 4 | 125 |
 
 Tasks are worth 625 points. Each module's quiz adds up to 8 bonus points, 64 in all.
 

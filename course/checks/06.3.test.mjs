@@ -1,4 +1,4 @@
-// Checks for task 06.3 "Queues and push-race retries".
+// Checks for task 06.3 "Push races and retries".
 // Your script is tested against real git repositories on disk, racing each other.
 import assert from 'node:assert/strict';
 import { execFileSync, spawnSync } from 'node:child_process';

@@ -1,6 +1,6 @@
 {
 	"$comment": "Course registry. The progress bot and course-check read this file. Do not edit it in task PRs. Before changing it, read docs/changing-the-course.md: task and module ids are permanent, and a task that changes in substance is retired and replaced, never edited.",
-	"version": "1.4.10",
+	"version": "1.5.0",
 	"resultsBranch": "results",
 	"checkName": "course-check",
 	"quizMaxScore": 8,
@@ -43,7 +43,7 @@
 			"tasks": [
 				{ "id": "03.1", "title": "Least-privilege GITHUB_TOKEN", "difficulty": "easy", "points": 10 },
 				{ "id": "03.2", "title": "Fix a script injection", "difficulty": "hard", "points": 35 },
-				{ "id": "03.3", "title": "Fix a pwn request (pull_request_target)", "difficulty": "hard", "points": 35 },
+				{ "id": "03.3", "title": "Fix a pwn request", "difficulty": "hard", "points": 35 },
 				{ "id": "03.4", "title": "Protect results with a ruleset", "difficulty": "medium", "points": 20 }
 			]
 		},
@@ -77,19 +77,19 @@
 			"slug": "06-committing-bots",
 			"title": "Bots that commit",
 			"reset": {
-				"notes": ["The GitHub App and its secrets from 06.4 stay as they are."]
+				"notes": ["The GitHub App from 03.4, with its variable and secret, stays as it is. 06.2 and 06.4 only use it."]
 			},
 			"tasks": [
 				{ "id": "06.1", "title": "Commit from a workflow", "difficulty": "medium", "points": 20 },
 				{ "id": "06.2", "title": "A loop-safe bot", "difficulty": "hard", "points": 35 },
-				{ "id": "06.3", "title": "Queues and push-race retries", "difficulty": "hard", "points": 35 },
-				{ "id": "06.4", "title": "A bot with a GitHub App token", "difficulty": "hard", "points": 35 }
+				{ "id": "06.3", "title": "Push races and retries", "difficulty": "hard", "points": 35 },
+				{ "id": "06.4", "title": "A bot that pushes to a protected branch", "difficulty": "hard", "points": 35 }
 			]
 		},
 		{
 			"id": "07",
 			"slug": "07-organizing-ci",
-			"title": "Organizing CI at scale",
+			"title": "Organizing CI",
 			"reset": {
 				"paths": [
 					".github/actions",
@@ -111,16 +111,16 @@
 		{
 			"id": "08",
 			"slug": "08-capstone-changelog",
-			"title": "Capstone: a changelog system",
+			"title": "Capstone, a changelog system",
 			"reset": {
 				"paths": [".github/pull_request_template.md"],
 				"notes": ["Releases and tags from 08.4 stay. When you redo 08.4, release a new version number."]
 			},
 			"tasks": [
-				{ "id": "08.1", "title": "PR template and description check", "difficulty": "medium", "points": 20 },
-				{ "id": "08.2", "title": "Changelog library with tests", "difficulty": "hard", "points": 35 },
-				{ "id": "08.3", "title": "Post-merge Unreleased bot", "difficulty": "hard", "points": 35 },
-				{ "id": "08.4", "title": "Release workflow", "difficulty": "hard", "points": 35 }
+				{ "id": "08.1", "title": "PR template and changelog preview", "difficulty": "medium", "points": 20 },
+				{ "id": "08.2", "title": "The changelog library", "difficulty": "hard", "points": 35 },
+				{ "id": "08.3", "title": "The Unreleased bot", "difficulty": "hard", "points": 35 },
+				{ "id": "08.4", "title": "Release", "difficulty": "hard", "points": 35 }
 			]
 		}
 	],
