@@ -318,7 +318,7 @@ gh pr create --base results --title "[03.reset] Redo module 03" --body $'## Summ
 
 Things to know:
 
-- **Settings outside the repository** stay as they are: the ruleset from 03.4, the GitHub App and its secrets from 03.4 and 06.4, releases and tags from 08.4. Keep them, or remove them by hand if you want to set them up again. When you redo 08.4, release a new version number: the old tag still exists.
+- **Settings outside the repository** stay as they are: the ruleset from 03.4, the GitHub App and its variable and secret from 03.4 (06 and 08 use the same App), releases and tags from 08.4. Keep them, or remove them by hand if you want to set them up again. When you redo 08.4, release a new version number: the old tag still exists.
 - **Later modules build on earlier ones.** If you already finished later modules:
   - your new workflows must pass the hygiene rules of every module you have done, or the next PR of a later module fails (for example, `permissions` from 03.1 on the module 01 and 02 workflows);
   - after module 07, every added or deleted workflow needs `.github/workflows/actions.lock` updated (task 07.3);
@@ -334,7 +334,7 @@ Things to know:
 | 04 | [Node.js in CI](modules/04-node-in-ci/README.md) | 3 | 50 |
 | 05 | [Reading pull request data](modules/05-reading-pr-data/README.md) | 3 | 75 |
 | 06 | [Bots that commit](modules/06-committing-bots/README.md) | 4 | 125 |
-| 07 | [Organizing CI at scale](modules/07-organizing-ci/README.md) | 3 | 60 |
+| 07 | [Organizing CI](modules/07-organizing-ci/README.md) | 3 | 60 |
 | 08 | [Capstone: a changelog system](modules/08-capstone-changelog/README.md) | 4 | 125 |
 
 Tasks are worth 625 points. Each module's quiz adds up to 8 bonus points, 64 in all.

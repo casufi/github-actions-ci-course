@@ -144,13 +144,13 @@ For PRs from forks, GitHub gives the workflow a read-only token and no secrets, 
 
 ### `pull_request_target`
 
-Looks like `pull_request`, but runs the workflow file **as it is on the default branch** (not the version in the PR), with a token that can write and with access to secrets, even for fork PRs. It exists for jobs like labelling PRs that need write access.
+Looks like `pull_request`, but runs in the context of your repository's **default branch**: the workflow file is the one on the default branch (not the version in the PR), and the run's commit (`GITHUB_SHA`) is the latest commit of the default branch, whatever branch the PR targets. So a plain `actions/checkout` gets the default branch, not the PR's code. The run has a token that can write and access to secrets, even for fork PRs. It exists for jobs like labelling PRs that need write access.
 
-It also runs on the latest commit of the PR's **base** branch (hence `_target`), so a plain `actions/checkout` gets the base branch, not the PR's code.
+In public repositories on github.com, `pull_request_target` runs are **blocked by default** since December 2, 2026: a workflow using it runs only if an Actions event policy (repository, organization or enterprise settings) explicitly allows it. This course never needs it.
 
 It is dangerous because a common mistake is to check out the PR's code inside it anyway (with `ref:`), which hands the attacker's code your write token and secrets. Module 03 is about exactly that. For now: **use `pull_request` unless you can explain why you need `pull_request_target`.**
 
-📖 [`pull_request_target` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target)
+📖 [`pull_request_target` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target), [Changelog: `pull_request_target` uses the default branch](https://github.blog/changelog/2025-11-07-actions-pull_request_target-and-environment-branch-protections-changes/), [Changelog: `pull_request_target` blocked by default](https://github.blog/changelog/2026-11-02-pull_request_target-blocked-by-default-december-2)
 
 ### `workflow_dispatch`
 
@@ -171,7 +171,7 @@ on:
 
 ### `schedule`
 
-Runs a workflow on a timer, written as a 5-field POSIX cron expression, always in **UTC**:
+Runs a workflow on a timer, written as a 5-field POSIX cron expression, in **UTC** unless you add a `timezone`:
 
 ```yaml
 on:
@@ -180,12 +180,14 @@ on:
   workflow_dispatch:       # so you can test it without waiting a week
 ```
 
+`timezone:` next to `cron:` takes an IANA name, such as `timezone: Europe/Kyiv`; the cron time is then local time there, daylight saving included.
+
 - It runs only from the workflow file on the **default branch**.
 - Start times are not exact: at busy moments (the top of the hour especially) runs can be delayed, or dropped.
 - In a public repository, scheduled workflows are disabled automatically after 60 days without repository activity.
 - Always add `workflow_dispatch` next to it, to run it by hand.
 
-📖 [`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule)
+📖 [`schedule` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#schedule), [`on.schedule` (with `timezone`)](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#onschedule)
 
 ### Never paste values into scripts
 
@@ -281,7 +283,7 @@ concurrency:
 ## 8. Reading logs and debugging
 
 - Open the **Actions** tab, pick the run, pick the job, expand the failed step. Or from a PR: **Checks** tab, or **Details** next to the check.
-- **Re-run failed jobs** reruns only what failed.
+- **Re-run failed jobs** reruns the failed jobs and the jobs that depend on them (`needs`), not the whole workflow.
 - If a step is mysterious, re-run with **Enable debug logging**, or set a repository variable `ACTIONS_STEP_DEBUG` to `true`.
 - From the terminal: `gh run list`, `gh run view --log-failed`, `gh run watch`.
 
@@ -432,7 +434,7 @@ Answer in your head or on paper first, then open the answer. These questions are
    <details><summary>Answer</summary>In parallel, on two separate machines, in no guaranteed order. Use `needs: build` on `deploy` to order them.</details>
 
 2. Step 1 runs `cd app && export MODE=ci`. Step 2 runs `pwd` and `echo $MODE`. What do you see?
-   <details><summary>Answer</summary>The workspace root and an empty value. Each step is a new shell process. Files persist between steps, shell state does not. (Module 02 shows `$GITHUB_ENV` for sharing variables.)</details>
+   <details><summary>Answer</summary>The workspace root and an empty value. Each step is a new shell process. Files persist between steps, shell state does not. (Section 2 shows `$GITHUB_ENV` for passing variables on.)</details>
 
 3. On a `pull_request` run, which code is checked out by default?
    <details><summary>Answer</summary>A merge commit of the PR branch into the target branch (`refs/pull/N/merge`), so you test the result of the merge, not just your branch.</details>
