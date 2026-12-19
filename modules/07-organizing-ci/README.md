@@ -136,7 +136,7 @@ Things to know:
 - **Secrets** are not passed unless you pass them: either one by one under `secrets:`, or all with `secrets: inherit`. Pass only what the workflow needs.
 - A calling job has no `steps`, `runs-on` or `timeout-minutes`; those belong to the called workflow's jobs.
 - **Outputs and matrices:** if you call a reusable workflow from a matrix job, its output is the value from whichever matrix run finished last. When you need each value, use separate jobs.
-- Reusable workflows can call other reusable workflows, up to ten levels.
+- Reusable workflows can call other reusable workflows: at most ten levels, counting the top-level caller, and at most 50 unique reusable workflows from one workflow file, nested calls included.
 - From another repository: `owner/repo/.github/workflows/file.yml@<sha or tag>`. The lockfile does not cover those calls, so pin them by full SHA.
 
 ### Monorepos and required status checks
@@ -216,7 +216,7 @@ updates:
 - `cooldown` is a supply-chain defence too: a malicious release is usually found and pulled within days. Dependabot applies 3 days by default; you can choose more.
 - `commit-message.prefix` sets the start of the commit message **and the PR title**. Dependabot adds `: ` after a prefix that ends in a bracket.
 - `exclude-paths` skips files (globs).
-- Dependabot PRs run with a read-only `GITHUB_TOKEN` and without your repository secrets, like fork PRs.
+- Workflows on Dependabot PRs get a read-only `GITHUB_TOKEN` by default (a `permissions:` block can grant more) and only **Dependabot secrets**, not your Actions secrets. Add a secret a Dependabot run needs under **Settings → Secrets and variables → Dependabot**.
 
 In this repository, `course-check` recognises PR titles starting with `[deps]`: it checks integrity and hygiene, and awards nothing.
 

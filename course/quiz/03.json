@@ -77,7 +77,7 @@
 			"correct": [
 				"sha256:b1fb708b3c99f2b6420f4ab489b41554c0b7b81de13a841407fc84d8b1bcea30"
 			],
-			"explain": "By default checkout stores the token in the clone's git config so that git push works. Every later step can read it there. Turn it off when the job does not push.",
+			"explain": "By default checkout keeps the token so that git push works: in .git/config in older versions, in a credentials file under $RUNNER_TEMP that the git config points to since v6. Every later step can read it. Turn it off when the job does not push.",
 			"section": "#dont-leave-the-token-on-disk-persist-credentials"
 		},
 		{

@@ -28,7 +28,7 @@ A runner is a fresh machine with a clone of your repository. To commit, the job 
     git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 ```
 
-`actions/checkout` stores the token in the clone's git config (`persist-credentials`, on by default), so a later `git push` is authenticated with it.
+`actions/checkout` keeps the token for git (`persist-credentials`, on by default: a credentials file under `$RUNNER_TEMP` that the clone's git config points to), so a later `git push` is authenticated with it.
 
 Always commit **only when something changed**. `git diff --quiet` exits `1` when there are changes, `git status --porcelain` prints them:
 
@@ -146,7 +146,7 @@ Open [`.github/workflows/course-progress.yml`](../../.github/workflows/course-pr
 - `release` `published`: runs when a release is published (the proof of 08.4); `workflow_dispatch`: you can run it by hand.
 - `concurrency: course-progress`, `cancel-in-progress: false`: one at a time, never cancelled; a replaced pending run is fine because the script **rebuilds** the whole file from all merged PRs.
 - App token when configured, `GITHUB_TOKEN` otherwise: the App can bypass the `results` ruleset you added in 03.4.
-- `package-manager-cache: false`: a privileged job does not restore a cache that a less trusted run could have written.
+- No `cache:` and `package-manager-cache: false`: the job restores no cache at all. Anything restored from a cache is untrusted input, and this job holds a token that can push (module 04, section 3).
 - Commits only when `PROGRESS.md` changed, with `[skip ci]`, and retries the push with `pull --rebase`.
 
 ## 8. CI hygiene

@@ -147,7 +147,7 @@ Outputs are strings, capped at 1 MB per job. For files, use artifacts (module 04
 | Visible after saving | Yes | Never; can only be replaced |
 | In logs | Printed as is | Replaced with `***` |
 | In `if:` | Allowed | **Not allowed**: map to `env`, then test `env.X != ''` |
-| In fork PRs (`pull_request`) | Available | **Empty** (except `GITHUB_TOKEN`) |
+| In fork PRs (`pull_request`) | **Empty** | **Empty** (except `GITHUB_TOKEN`) |
 
 A secret that is not set evaluates to an empty string, so workflows can make optional integrations safe:
 
