@@ -14,6 +14,7 @@ test('task PRs may not touch the course', () => {
 		'PROGRESS.md',
 		'progress/selftests.json',
 		'modules/01-workflow-basics/README.md',
+		'modules/08-capstone-changelog/playground/README.md',
 		'AGENTS.md',
 		'REVIEW.md',
 		'docs/ai-mentor.md',

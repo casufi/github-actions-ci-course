@@ -25,6 +25,8 @@ test('reset scope: playground, mNN workflows and the extra paths in course.json'
 	assert.ok(inResetScope(course, '07', '.github/workflows/actions.lock'));
 	assert.ok(!inResetScope(course, '07', '.github/actions-other/x.yml'));
 	assert.ok(inResetScope(course, '08', '.github/pull_request_template.md'));
+	assert.ok(!inResetScope(course, '08', 'modules/08-capstone-changelog/playground/README.md'));
+	assert.ok(inResetScope(course, '01', 'modules/01-workflow-basics/playground/NOTES.md'));
 });
 
 test('planReset restores changed files and deletes files the learner created', () => {

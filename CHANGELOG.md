@@ -12,6 +12,22 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-19
+
+> **Migration note (copies from 1.5.0 or older):** `PROGRESS.md` on `main` is now a short permanent stub, so if the progress bot already updated `PROGRESS.md` on your `results` branch, PR 2 (`course-sync` → `results`) will have a one-time conflict in `PROGRESS.md`. Keep the `results` version: click **Resolve conflicts** on the PR on GitHub, or run `git fetch origin && git switch -C course-sync origin/course-sync && git merge origin/results && git checkout origin/results -- PROGRESS.md && git commit --no-edit && git push origin course-sync`. Never push directly to `results`.
+
+### Added
+
+- `course.json`: `ownership` defines four single-owner path classes (`course`, `generated`, `seed`, `student`) and `seedUpdates` records explicit exceptions for editing an existing seed file. `npm run compat` enforces these rules on every PR to `main` (and `course-engine.yml` no longer filters by `paths:`).
+- `npm run update` and `npm run update:check` pre-check Step 2 (`course-sync` → `results`) with `git merge-tree` (Git 2.38+), print any predicted conflicting files and safe PR-based resolution steps, and put those instructions in the PR 2 description.
+- `docs/changing-the-course.md`: documents the ownership classes, priority rules and `seedUpdates`.
+
+### Changed
+
+- `PROGRESS.md` on `main` is now a frozen fact-free stub (never rewritten on future course updates). `npm run progress` previews the table on stdout instead of overwriting `PROGRESS.md`.
+- `modules/*/playground/README.md` is now a `course` file: blocked in task PRs (`integrity.mjs`) and excluded from `npm run reset` (`reset.mjs`), while `NOTES.md` and `.github/actionlint.yaml` stay `seed` files that learners can edit.
+- `README.md`, `AGENTS.md` and `REVIEW.md` note the `PROGRESS.md` stub, conflict-resolution command and ownership rules.
+
 ## [1.5.0] - 2026-12-19
 
 ### Changed

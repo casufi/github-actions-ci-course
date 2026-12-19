@@ -78,7 +78,10 @@ The **Course engine** workflow runs `npm run compat` on every pull request into 
 - `course.json` or a quiz bank changed but `version` did not go up, or went down;
 - a task, module or quiz question was added or retired with only a patch version (it needs at least a minor one);
 - `CHANGELOG.md` has no `## [x.y.z]` section for the current version;
-- the registry is inconsistent: duplicate ids, `replaces` pointing at an active task, a module with fewer than 2 or more than 4 active tasks, a level that requires something retired.
+- the registry is inconsistent: duplicate ids, `replaces` pointing at an active task, a module with fewer than 2 or more than 4 active tasks, a level that requires something retired;
+- a file violates the single-branch ownership rules in `course.json` (`ownership` and `seedUpdates`, below).
+
+The workflow has no `paths:` filter, so it runs on every PR and push to `main`.
 
 `npm test` also checks that facts kept in several files agree (`course/tests/consistency.test.mjs`): module and task titles, points and stars in `course.json`, the module READMEs, the README table and the check files, and the module and task numbers in the course workflows' comments.
 
@@ -88,6 +91,29 @@ Run both locally before opening the PR: `npm test && npm run compat`. To compare
 git fetch origin main
 BASE_REF=origin/main npm run compat
 ```
+
+## File ownership: one branch per path
+
+A sync merge (`main` → `results`) conflicts only when both branches edited the same path. Every tracked path in `course.json` (`ownership`) therefore belongs to one side:
+
+| Class | Owner | Paths (summary) | Rule |
+| --- | --- | --- | --- |
+| `course` | `main` only | `README.md`, `CHANGELOG.md`, `docs/**`, `course/**`, `.github/workflows/course-*.yml`, `modules/*/README.md`, `modules/*/vulnerable/**`, `modules/*/playground/README.md`, root config files | May be changed freely on `main`; blocked in task PRs (`integrity.mjs`) and excluded from `npm run reset`. |
+| `generated` | `results` bot / scripts | `PROGRESS.md`, `progress/**` | Frozen stubs on `main` (never modified or deleted after 1.6.0). `PROGRESS.md` is a fact-free stub; `npm run progress` prints a preview to stdout instead of overwriting it. |
+| `seed` | frozen after publish | `.github/actionlint.yaml`, `modules/*/playground/**` (except `README.md`) | Learners edit these on `results` (e.g. `NOTES.md`, `actionlint.yaml`). Do not edit or delete them on `main`; add a new file instead, or use `seedUpdates` below. |
+| `student` | `results` only | `.github/workflows/m*.yml`, `.github/workflows/actions.lock`, `.github/actions/**`, `.github/dependabot.yml`, `.github/CODEOWNERS`, `CODEOWNERS`, `.github/pull_request_template.md` | Must never appear in `main`. |
+
+Classification checks classes in order (`course`, `generated`, `seed`, `student`), so `modules/*/playground/README.md` is `course` while the rest of `playground/` is `seed`.
+
+**Exception for a real seed bug (`seedUpdates`).** If an existing `seed` file truly must be patched on `main`, add an entry to `seedUpdates` in `course/course.json` and mention the exact path in `CHANGELOG.md` under the same version:
+
+```json
+"seedUpdates": [
+  { "path": "modules/01-workflow-basics/playground/lint.mjs", "version": "1.6.1", "reason": "Fix path handling on Windows" }
+]
+```
+
+`npm run compat` allows modifying or deleting a `seed` file only when `seedUpdates` has an entry matching the current `course.json` version **and** that version's `CHANGELOG.md` section names the path.
 
 ## When you change a fact
 

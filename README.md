@@ -128,7 +128,7 @@ EOF
 
 ### 5. Start
 
-Install dependencies with `npm ci`, install actionlint ([below](#check-workflows-locally-with-actionlint)), and open [module 01](modules/01-workflow-basics/README.md). Your first PR goes into `results`.
+Install dependencies with `npm ci`, install actionlint ([below](#check-workflows-locally-with-actionlint)), and open [module 01](modules/01-workflow-basics/README.md). Your first PR goes into `results`. `PROGRESS.md` starts as a short stub and is generated on `results` after your first merged PR (or right away if you run **Actions → Course progress → Run workflow**, or `gh workflow run course-progress.yml --ref results`).
 
 ### Check workflows locally with actionlint
 
@@ -209,6 +209,8 @@ Run it once per step. Each time it tells you what it did and what to do next:
 
 Running it again while a PR is still open does not open a second one: it moves that PR up to the latest course commit and prints its link. The command needs `gh` logged in (`gh auth login`) and the `upstream` remote from step 1 of Getting started; if that remote is missing, it prints the command to add it.
 
+**Resolving a sync conflict (copies from 1.5.0 or older).** Course 1.6.0 replaced the old `PROGRESS.md` table on `main` with a permanent stub. If your `results` branch already has a generated `PROGRESS.md`, your first sync PR (`course-sync` → `results`) will show a one-time conflict in `PROGRESS.md`. Keep the `results` version: click **Resolve conflicts** on the PR on GitHub, or resolve it on `course-sync` locally with `git fetch origin && git switch -C course-sync origin/course-sync && git merge origin/results && git checkout origin/results -- PROGRESS.md && git commit --no-edit && git push origin course-sync`. Never push directly to `results`.
+
 To be notified of updates instead of checking, open the template's GitHub page and choose **Watch** → **Custom** → **Pull requests**: every course change arrives there as a pull request into `main`.
 
 **What changed for you.** Each course update raises the course version, which `PROGRESS.md` shows at the top. [`CHANGELOG.md`](CHANGELOG.md) lists what each version changed. Updates never take away points you have earned: a task that changes in substance is retired and replaced by a new task, and a retired task you already completed still counts (see [Changing the course](docs/changing-the-course.md)).
@@ -252,7 +254,7 @@ gh pr create --base results --head course-sync \
   --title "[course] Sync course updates" --body $'## Summary\n\nCourse update.\n\n## Changelog\n\n- none'   # PR 2: course-sync -> results
 ```
 
-Wait for course-check and merge PR 2. Then update your local branches: `git switch results && git pull`, and on a task branch `git fetch origin && git merge origin/results`.
+Wait for course-check and merge PR 2. (If PR 2 conflicts in `PROGRESS.md` on a copy from 1.5.0 or older, keep the `results` version with **Resolve conflicts** on GitHub, or on `course-sync` via `git checkout origin/results -- PROGRESS.md` — never push directly to `results`.) Then update your local branches: `git switch results && git pull`, and on a task branch `git fetch origin && git merge origin/results`.
 
 A `course-update` or `course-sync` left over from an earlier attempt is no problem: the course only moves forward, so the push simply moves the old branch forward to the new commit.
 

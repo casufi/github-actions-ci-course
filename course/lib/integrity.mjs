@@ -8,9 +8,11 @@ const PROTECTED = [
 	{ test: (f) => ['PROGRESS.md', 'CHANGELOG.md', 'LICENSE', 'README.md', 'package.json', 'package-lock.json', '.nvmrc'].includes(f), why: 'a course file' },
 	{ test: (f) => ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'REVIEW.md'].includes(f) || f.startsWith('docs/'), why: 'the course guide or the AI review rules' },
 	{
-		// Module READMEs are course content; each module's playground/ is yours to edit.
-		test: (f) => f.startsWith('modules/') && !/^modules\/[^/]+\/playground\//.test(f),
-		why: 'module content (only modules/*/playground/ is editable)',
+		// Module and playground READMEs are course content; the rest of playground/ is yours to edit.
+		test: (f) =>
+			f.startsWith('modules/') &&
+			(!/^modules\/[^/]+\/playground\//.test(f) || /^modules\/[^/]+\/playground\/README\.md$/.test(f)),
+		why: 'module content (only modules/*/playground/ is editable, except playground/README.md)',
 	},
 ];
 

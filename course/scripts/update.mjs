@@ -9,10 +9,21 @@
 // merge it and run the command again. Both commands work on any branch, a task branch
 // included: they only read, fetch and push branches on GitHub, and never touch your working
 // tree or your local branches.
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
 import { parseArgs } from 'node:util';
 import { git, showFile } from '../lib/git.mjs';
-import { SYNC_BRANCH, TEMPLATE_REPO, UPDATE_BRANCH, changelogSince, nextStep, prBody, repoFromUrl } from '../lib/update.mjs';
+import {
+	SYNC_BRANCH,
+	TEMPLATE_REPO,
+	UPDATE_BRANCH,
+	changelogSince,
+	conflictHelp,
+	nextStep,
+	parseMergeTreeConflicts,
+	prBody,
+	repoFromUrl,
+	supportsMergeTree,
+} from '../lib/update.mjs';
 
 const { values, positionals } = parseArgs({ allowPositionals: true, options: { check: { type: 'boolean' } } });
 
@@ -34,6 +45,33 @@ const version = (ref) => {
 	} catch {
 		return 'unknown';
 	}
+};
+let warnedOldGit = false;
+// Predict merge conflicts between results and the incoming course commit without touching the working tree.
+const detectConflicts = (resultsRef, targetRef) => {
+	let ver = '';
+	try {
+		ver = git(['--version']);
+	} catch {
+		ver = '';
+	}
+	if (!supportsMergeTree(ver)) {
+		if (!warnedOldGit) {
+			warnedOldGit = true;
+			console.log('Note: git 2.38+ is needed to pre-check merge conflicts; skipping conflict check.');
+		}
+		return [];
+	}
+	const r = spawnSync('git', ['merge-tree', '--write-tree', '-z', resultsRef, targetRef], {
+		encoding: 'utf8',
+		stdio: ['ignore', 'pipe', 'pipe'],
+	});
+	if (r.status === 0) return [];
+	if (r.status === 1) return parseMergeTreeConflicts(r.stdout);
+	console.log(
+		`Note: could not pre-check merge conflicts (${r.stderr?.trim() || r.error?.message || `exit ${r.status}`}).`,
+	);
+	return [];
 };
 
 // --- Where are we? ---
@@ -82,10 +120,15 @@ if (values.check) {
 	const mine = version('origin/main');
 	const theirs = version('upstream/main');
 	console.log(`Your copy: course ${mine} (your main).  Template: course ${theirs}.`);
+	const incomingRef = notInMain > 0 ? 'upstream/main' : 'origin/main';
 	if (notInMain === 0) {
 		console.log('\n✔ Your main has every course change.');
 		if (notInResults > 0) {
 			console.log(`  ${notInResults} commit(s) of your main are not in ${results} yet: run \`npm run update\` for step 2.`);
+			const conflicts = detectConflicts(`origin/${results}`, incomingRef);
+			if (conflicts.length) {
+				console.log(`\n⚠ Step 2 (${SYNC_BRANCH} -> ${results}) will conflict in:\n${conflicts.map((f) => `  - ${f}`).join('\n')}`);
+			}
 		}
 		process.exit(0);
 	}
@@ -94,6 +137,10 @@ if (values.check) {
 	const notes = changelogSince(showFile('upstream/main', 'CHANGELOG.md'), mine);
 	if (notes) console.log(`\nWhat changed (CHANGELOG.md):\n\n${notes}`);
 	console.log(`\nFiles:\n\n${git(['--no-pager', 'diff', '--stat', 'origin/main', 'upstream/main'])}`);
+	const conflicts = detectConflicts(`origin/${results}`, incomingRef);
+	if (conflicts.length) {
+		console.log(`\n⚠ Step 2 (${SYNC_BRANCH} -> ${results}) will conflict in:\n${conflicts.map((f) => `  - ${f}`).join('\n')}`);
+	}
 	console.log(
 		[
 			'',
@@ -118,11 +165,17 @@ const openPr = (base, head) =>
 		['pr', 'list', '--repo', copy, '--base', base, '--head', head, '--state', 'open', '--json', 'url', '--jq', '.[0].url // ""'],
 		{ encoding: 'utf8' },
 	).trim() || null;
-// Point the temporary branch on GitHub at `ref`. The course only moves forward, so this is a
-// fast-forward even when an old branch of that name is left from an earlier update.
-const pushBranch = (ref, branch) => {
+// Point the temporary branch on GitHub at `ref`. When no PR is open yet, force-update it so
+// a previous branch that merged `results` (to resolve a conflict) can be reused cleanly.
+// When a PR is already open, keep any conflict-resolution merge commit already on it.
+const pushBranch = (ref, branch, { isOpen = false } = {}) => {
+	if (isOpen) {
+		const check = spawnSync('git', ['merge-base', '--is-ancestor', ref, `origin/${branch}`], { stdio: 'ignore' });
+		if (check.status === 0) return;
+	}
 	try {
-		git(['push', '--quiet', 'origin', `${ref}:refs/heads/${branch}`]);
+		const args = ['push', '--quiet', ...(isOpen ? [] : ['--force']), 'origin', `${ref}:refs/heads/${branch}`];
+		git(args);
 	} catch (err) {
 		fail(
 			`Could not push ${branch}: ${err.stderr?.trim() || err.message}\n` +
@@ -130,8 +183,8 @@ const pushBranch = (ref, branch) => {
 		);
 	}
 };
-const createPr = (base, head, title, summary) =>
-	execFileSync('gh', ['pr', 'create', '--repo', copy, '--base', base, '--head', head, '--title', title, '--body', prBody(summary)], {
+const createPr = (base, head, title, summary, opts) =>
+	execFileSync('gh', ['pr', 'create', '--repo', copy, '--base', base, '--head', head, '--title', title, '--body', prBody(summary, opts)], {
 		encoding: 'utf8',
 	}).trim();
 
@@ -143,14 +196,23 @@ const next = nextStep({
 });
 
 if (next.step === 1) {
-	pushBranch('upstream/main', UPDATE_BRANCH);
+	pushBranch('upstream/main', UPDATE_BRANCH, { isOpen: Boolean(next.url) });
 	const url = next.url ?? createPr('main', UPDATE_BRANCH, '[course] Course update', `Course update to ${version('upstream/main')}.`);
 	console.log(`Step 1 of 2: the course update for your main.\n\n${next.url ? '✔ Already open (now up to date with the template)' : '✔ Opened'}: ${url}`);
 	console.log('\nWait for its checks, merge it on GitHub, then run `npm run update` again for step 2.');
 } else if (next.step === 2) {
-	pushBranch('origin/main', SYNC_BRANCH);
-	const url = next.url ?? createPr(results, SYNC_BRANCH, '[course] Sync course updates', `Bring course ${version('origin/main')} from main into ${results}.`);
+	const conflicts = detectConflicts(`origin/${results}`, 'origin/main');
+	pushBranch('origin/main', SYNC_BRANCH, { isOpen: Boolean(next.url) });
+	const url =
+		next.url ??
+		createPr(results, SYNC_BRANCH, '[course] Sync course updates', `Bring course ${version('origin/main')} from main into ${results}.`, {
+			conflicts,
+			resultsBranch: results,
+		});
 	console.log(`Step 2 of 2: bring your updated main into ${results}.\n\n${next.url ? '✔ Already open (now up to date with your main)' : '✔ Opened'}: ${url}`);
+	if (conflicts.length) {
+		console.log(`\n⚠ Conflict predicted:\n\n${conflictHelp(conflicts, { resultsBranch: results })}`);
+	}
 	console.log(`\nWait for course-check, merge it on GitHub, then run \`npm run update\` once more to confirm.`);
 } else {
 	const branch = git(['branch', '--show-current']);

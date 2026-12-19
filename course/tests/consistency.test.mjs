@@ -57,3 +57,10 @@ test('module and task numbers in the course workflows point to what exists', () 
 		for (const [, id] of comments.matchAll(/\btask (\d\d\.\d+)/gi)) assert.ok(ids.has(id), `${file}: there is no task ${id}`);
 	}
 });
+
+test('PROGRESS.md on main is the frozen fact-free stub', () => {
+	const progress = read('PROGRESS.md');
+	assert.match(progress, /Course progress/);
+	assert.doesNotMatch(progress, /\*\*Course version:\*\*/);
+	assert.doesNotMatch(progress, /^## (Tasks|Quizzes|Self-tests)\b/m);
+});
