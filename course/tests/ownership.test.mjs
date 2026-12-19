@@ -134,6 +134,38 @@ test('student paths and unclassified paths are rejected in main', () => {
 	assert.match(errors[2], /m01-hello\.yml: student-owned/);
 });
 
+test('a PR cannot loosen ownership and use the looser rule at the same time', () => {
+	const bump = 'modules/04-node-in-ci/playground/src/bump.mjs';
+	const head = clone(course);
+	head.version = '1.6.1';
+	head.ownership.generated = ['progress/**'];
+	head.ownership.course.push('PROGRESS.md', bump);
+	const { errors } = checkOwnership({
+		baseCourse: course,
+		headCourse: head,
+		headPaths: ['PROGRESS.md', bump],
+		changes: [
+			{ status: 'M', path: 'PROGRESS.md' },
+			{ status: 'M', path: bump },
+		],
+		changelog: '## [1.6.1] - 2026-12-20\n\n- Reclassified files.\n',
+	});
+	const text = errors.join('\n');
+	assert.match(text, /PROGRESS\.md: course\.json ownership moves it from "generated" to "course"/);
+	assert.match(text, /bump\.mjs: course\.json ownership moves it from "seed" to "course"/);
+	assert.match(text, /PROGRESS\.md: generated stub was modified/);
+	assert.match(text, /bump\.mjs: seed file was modified/);
+});
+
+test('moving an unchanged published seed file to another class is reported', () => {
+	const notes = 'modules/01-workflow-basics/playground/NOTES.md';
+	const head = clone(course);
+	head.ownership.course.push(notes);
+	const { errors } = checkOwnership({ baseCourse: course, headCourse: head, headPaths: [notes] });
+	assert.equal(errors.length, 1);
+	assert.match(errors[0], /NOTES\.md: course\.json ownership moves it from "seed" to "course"/);
+});
+
 test('validateOwnership rejects malformed seedUpdates entries', () => {
 	const bad = clone(course);
 	bad.seedUpdates = [

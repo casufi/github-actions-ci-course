@@ -93,7 +93,7 @@ export function conflictHelp(files, { syncBranch = SYNC_BRANCH, resultsBranch = 
 		'',
 		`Do not push directly to \`${resultsBranch}\` (it is protected by a ruleset). Resolve the conflict on the \`${syncBranch}\` PR instead:`,
 		'',
-		`1. **On GitHub:** open the \`${syncBranch}\` PR, click **Resolve conflicts**, keep the \`${resultsBranch}\` version for \`PROGRESS.md\` (and any generated or student file), mark as resolved, and commit to \`${syncBranch}\`.`,
+		`1. **On GitHub:** open the \`${syncBranch}\` PR, click **Resolve conflicts**, keep the \`${resultsBranch}\` version of every conflicted file (\`PROGRESS.md\` is written by the bot there, and playground files hold your own work), mark as resolved, and commit to \`${syncBranch}\`.`,
 		'2. **In a terminal:**',
 		'   ```bash',
 		'   git fetch origin',

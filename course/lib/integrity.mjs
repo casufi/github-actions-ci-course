@@ -1,5 +1,6 @@
 // Integrity rules: a task PR may not change the course itself.
 // This keeps grading honest and keeps `results` easy to sync with `main`.
+import { classifyPath } from './ownership.mjs';
 
 const PROTECTED = [
 	{ test: (f) => f.startsWith('course/'), why: 'the course engine' },
@@ -20,7 +21,9 @@ const PROTECTED = [
 // reset clears a module's entry. New scores come from [NN.quiz] PRs (course/lib/quiz.mjs).
 export const SELFTESTS_FILE = 'progress/selftests.json';
 
-export function checkIntegrity(parsed, changedFiles) {
+// `course` (course.json) adds its `ownership` rules: a task PR may not change a `course`
+// or `generated` path either, so every path keeps one owner (docs/changing-the-course.md).
+export function checkIntegrity(parsed, changedFiles, course = null) {
 	if (parsed.kind === 'course') return [];
 	// Reset PRs have their own rules: course/lib/reset.mjs (checkResetFiles).
 	if (parsed.kind === 'reset') return [];
@@ -31,7 +34,13 @@ export function checkIntegrity(parsed, changedFiles) {
 	const problems = [];
 	for (const file of changedFiles) {
 		const rule = PROTECTED.find((r) => r.test(file));
-		if (rule) problems.push(`${file}: do not change ${rule.why} in a task PR`);
+		if (rule) {
+			problems.push(`${file}: do not change ${rule.why} in a task PR`);
+			continue;
+		}
+		const cls = classifyPath(file, course?.ownership);
+		if (cls === 'course') problems.push(`${file}: do not change a course file (ownership in course/course.json) in a task PR`);
+		else if (cls === 'generated') problems.push(`${file}: do not change generated progress data in a task PR`);
 	}
 	return problems;
 }

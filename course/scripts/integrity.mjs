@@ -11,7 +11,7 @@ const { KIND: kind, MODULE: module, PR_NUMBER: prNumber } = process.env;
 const course = loadCourse();
 const files = await githubClient().pullFiles(prNumber);
 
-const problems = checkIntegrity({ kind, module }, files);
+const problems = checkIntegrity({ kind, module }, files, course);
 const notes = [];
 if (kind === 'reset') problems.push(...checkResetFiles(course, resetModules(course, module), files));
 if (kind === 'quiz') {

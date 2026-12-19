@@ -209,7 +209,7 @@ Run it once per step. Each time it tells you what it did and what to do next:
 
 Running it again while a PR is still open does not open a second one: it moves that PR up to the latest course commit and prints its link. The command needs `gh` logged in (`gh auth login`) and the `upstream` remote from step 1 of Getting started; if that remote is missing, it prints the command to add it.
 
-**Resolving a sync conflict (copies from 1.5.0 or older).** Course 1.6.0 replaced the old `PROGRESS.md` table on `main` with a permanent stub. If your `results` branch already has a generated `PROGRESS.md`, your first sync PR (`course-sync` → `results`) will show a one-time conflict in `PROGRESS.md`. Keep the `results` version: click **Resolve conflicts** on the PR on GitHub, or resolve it on `course-sync` locally with `git fetch origin && git switch -C course-sync origin/course-sync && git merge origin/results && git checkout origin/results -- PROGRESS.md && git commit --no-edit && git push origin course-sync`. Never push directly to `results`.
+**Resolving a sync conflict (copies from 1.5.0 or older).** Course 1.6.0 replaced the old `PROGRESS.md` table on `main` with a permanent stub. If your `results` branch already has a generated `PROGRESS.md`, your first sync PR (`course-sync` → `results`) will show a one-time conflict in `PROGRESS.md`. A copy older than 1.4.3 can also conflict in playground files you edited (`modules/*/playground/`), because 1.4.3 re-indented them with tabs. Keep the `results` version of every conflicted file: `PROGRESS.md` is written by the bot on `results`, and the playground files hold your own work. Click **Resolve conflicts** on the PR on GitHub, or resolve it on `course-sync` locally with `git fetch origin && git switch -C course-sync origin/course-sync && git merge origin/results`, then `git checkout origin/results -- <file>` for each file that `git status` lists as conflicted (`PROGRESS.md` first), then `git commit --no-edit && git push origin course-sync`. Never push directly to `results`.
 
 To be notified of updates instead of checking, open the template's GitHub page and choose **Watch** → **Custom** → **Pull requests**: every course change arrives there as a pull request into `main`.
 
@@ -249,14 +249,14 @@ Merge PR 1 on GitHub. Do not start step 2 before that: step 2 copies your `main`
 ```bash
 git fetch origin                                     # download your copy's main, now with the update
 git rev-list --count origin/results..origin/main     # must be more than 0, else PR 1 is not merged yet
-git push origin origin/main:refs/heads/course-sync   # create (or move forward) branch course-sync in your copy, pointing at it
+git push --force origin origin/main:refs/heads/course-sync   # create (or reset) the temporary branch course-sync in your copy, pointing at it
 gh pr create --base results --head course-sync \
   --title "[course] Sync course updates" --body $'## Summary\n\nCourse update.\n\n## Changelog\n\n- none'   # PR 2: course-sync -> results
 ```
 
-Wait for course-check and merge PR 2. (If PR 2 conflicts in `PROGRESS.md` on a copy from 1.5.0 or older, keep the `results` version with **Resolve conflicts** on GitHub, or on `course-sync` via `git checkout origin/results -- PROGRESS.md` — never push directly to `results`.) Then update your local branches: `git switch results && git pull`, and on a task branch `git fetch origin && git merge origin/results`.
+Wait for course-check and merge PR 2. (If PR 2 conflicts on a copy from 1.5.0 or older, keep the `results` version of every conflicted file with **Resolve conflicts** on GitHub, or on `course-sync` via `git checkout origin/results -- <file>`, as in [Resolving a sync conflict](#course-updates) above. Never push directly to `results`.) Then update your local branches: `git switch results && git pull`, and on a task branch `git fetch origin && git merge origin/results`.
 
-A `course-update` or `course-sync` left over from an earlier attempt is no problem: the course only moves forward, so the push simply moves the old branch forward to the new commit.
+A `course-update` or `course-sync` left over from an earlier attempt is no problem. The course only moves forward, so the step 1 push simply moves `course-update` forward to the new commit. `course-sync` may hold a merge commit from a conflict you resolved last time, which `main` doesn't have, so step 2 pushes with `--force`: that merge is already in `results`, so nothing is lost. Run step 2 only after the previous PR 2 is merged, or the push replaces a conflict resolution you committed to it.
 
 </details>
 

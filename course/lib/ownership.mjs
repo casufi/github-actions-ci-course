@@ -90,11 +90,20 @@ export function validateOwnership(course) {
 // Check tracked paths and git diff changes against the ownership rules.
 // `generated` immutability turns on once `baseCourse.ownership` exists, so the PR that
 // introduces ownership (1.6.0) can replace the initial PROGRESS.md stub cleanly.
+// A change is checked against the base classes as well as the head classes, so a PR cannot
+// loosen a rule for a path and use the looser rule in the same PR. Moving a tracked path out of
+// `generated` or `seed` is reported too: learners' copies already treat it as theirs.
 export function checkOwnership({ baseCourse = null, headCourse, headPaths = [], changes = [], changelog = '' }) {
 	const errors = [];
 	const breaking = [];
 	const ownership = headCourse?.ownership;
 	if (!ownership) return { errors, breaking };
+	const baseOwnership = baseCourse?.ownership ?? null;
+	const classesOf = (file) => {
+		const found = [classifyPath(file, ownership)];
+		if (baseOwnership) found.push(classifyPath(file, baseOwnership));
+		return [...new Set(found)];
+	};
 
 	const reported = new Set();
 	const addError = (msg) => {
@@ -106,12 +115,25 @@ export function checkOwnership({ baseCourse = null, headCourse, headPaths = [], 
 
 	const studentInHead = new Set();
 	for (const file of headPaths) {
-		const cls = classifyPath(file, ownership);
-		if (cls === 'student') {
+		const classes = classesOf(file);
+		if (classes.includes('student')) {
 			studentInHead.add(file);
 			addError(`${file}: student-owned path must never exist in main.`);
-		} else if (cls === null) {
+		} else if (classifyPath(file, ownership) === null) {
 			addError(`${file}: does not match any ownership class in course.json.`);
+		}
+	}
+
+	if (baseOwnership) {
+		const tracked = new Set([...headPaths, ...changes.map((c) => c.path)]);
+		for (const file of tracked) {
+			const before = classifyPath(file, baseOwnership);
+			const after = classifyPath(file, ownership);
+			if (before && before !== after && ['generated', 'seed', 'student'].includes(before)) {
+				addError(
+					`${file}: course.json ownership moves it from "${before}" to "${after ?? 'no class'}". A path keeps its owner once published; add a new path instead.`,
+				);
+			}
 		}
 	}
 
@@ -120,13 +142,14 @@ export function checkOwnership({ baseCourse = null, headCourse, headPaths = [], 
 	const seedUpdates = Array.isArray(headCourse.seedUpdates) ? headCourse.seedUpdates : [];
 
 	for (const { status, path: file } of changes) {
-		const cls = classifyPath(file, ownership);
-		if (cls === 'student' && status !== 'D' && !studentInHead.has(file)) {
-			addError(`${file}: student-owned path must never exist in main.`);
-		} else if (cls === 'generated' && enforceGenerated) {
+		const classes = classesOf(file);
+		if (classes.includes('student')) {
+			if (status !== 'D' && !studentInHead.has(file)) addError(`${file}: student-owned path must never exist in main.`);
+		} else if (classes.includes('generated')) {
+			if (!enforceGenerated) continue;
 			const verb = status === 'D' ? 'deleted' : status === 'A' ? 'added' : 'modified';
 			addError(`${file}: generated stub was ${verb}. Generated paths are frozen in main and maintained on results.`);
-		} else if (cls === 'seed' && (status === 'M' || status === 'D')) {
+		} else if (classes.includes('seed') && (status === 'M' || status === 'D')) {
 			const verb = status === 'D' ? 'deleted' : 'modified';
 			const entry = seedUpdates.find(
 				(e) =>
