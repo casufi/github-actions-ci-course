@@ -29,7 +29,11 @@ test('task PRs may not touch the course', () => {
 
 test('quiz PRs may only touch their own answers file', () => {
 	assert.deepEqual(checkIntegrity({ kind: 'quiz', module: '03' }, ['progress/quiz/03.json']), []);
-	assert.equal(checkIntegrity({ kind: 'quiz', module: '03' }, ['progress/quiz/03.json', 'progress/quiz/04.json', 'README.md']).length, 2);
+	assert.equal(
+		checkIntegrity({ kind: 'quiz', module: '03' }, ['progress/quiz/03.json', 'progress/quiz/04.json', 'README.md'])
+			.length,
+		2,
+	);
 	assert.equal(checkIntegrity({ kind: 'quiz', module: '03' }, ['progress/selftests.json']).length, 1);
 });
 

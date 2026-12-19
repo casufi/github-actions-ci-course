@@ -27,7 +27,9 @@ export function compareVersions(a, b) {
 export function changelogSince(text, since) {
 	const sections = [];
 	let current = null;
-	for (const line of String(text ?? '').replace(/\r\n/g, '\n').split('\n')) {
+	for (const line of String(text ?? '')
+		.replace(/\r\n/g, '\n')
+		.split('\n')) {
 		const h = line.match(/^## \[(\d+\.\d+\.\d+)\]/);
 		if (h) {
 			current = { version: h[1], lines: [line] };

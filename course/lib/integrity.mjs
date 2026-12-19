@@ -5,9 +5,21 @@ import { classifyPath } from './ownership.mjs';
 const PROTECTED = [
 	{ test: (f) => f.startsWith('course/'), why: 'the course engine' },
 	{ test: (f) => /^\.github\/workflows\/course-[^/]+$/.test(f), why: 'a course workflow' },
-	{ test: (f) => f.startsWith('progress/'), why: 'progress data (only a [NN.quiz] PR may add its progress/quiz/NN.json)' },
-	{ test: (f) => ['PROGRESS.md', 'CHANGELOG.md', 'LICENSE', 'README.md', 'package.json', 'package-lock.json', '.nvmrc'].includes(f), why: 'a course file' },
-	{ test: (f) => ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'REVIEW.md'].includes(f) || f.startsWith('docs/'), why: 'the course guide or the AI review rules' },
+	{
+		test: (f) => f.startsWith('progress/'),
+		why: 'progress data (only a [NN.quiz] PR may add its progress/quiz/NN.json)',
+	},
+	{
+		test: (f) =>
+			['PROGRESS.md', 'CHANGELOG.md', 'LICENSE', 'README.md', 'package.json', 'package-lock.json', '.nvmrc'].includes(
+				f,
+			),
+		why: 'a course file',
+	},
+	{
+		test: (f) => ['AGENTS.md', 'CLAUDE.md', 'GEMINI.md', 'REVIEW.md'].includes(f) || f.startsWith('docs/'),
+		why: 'the course guide or the AI review rules',
+	},
 	{
 		// Module and playground READMEs are course content; the rest of playground/ is yours to edit.
 		test: (f) =>
@@ -39,7 +51,8 @@ export function checkIntegrity(parsed, changedFiles, course = null) {
 			continue;
 		}
 		const cls = classifyPath(file, course?.ownership);
-		if (cls === 'course') problems.push(`${file}: do not change a course file (ownership in course/course.json) in a task PR`);
+		if (cls === 'course')
+			problems.push(`${file}: do not change a course file (ownership in course/course.json) in a task PR`);
 		else if (cls === 'generated') problems.push(`${file}: do not change generated progress data in a task PR`);
 	}
 	return problems;
