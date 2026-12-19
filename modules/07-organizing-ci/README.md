@@ -296,7 +296,7 @@ Then `.github/workflows/m07-ci.yml` on `pull_request` to `results`:
 <details>
 <summary>Hint 1: counting passing tests</summary>
 
-The packages' `npm test` uses the TAP reporter, which ends with lines like `# pass 3`. Save the output (`npm test | tee tap.txt`) and extract the number with `sed -n 's/^# pass //p' tap.txt`. Since the pipeline's exit code is `tee`'s, consider `set -o pipefail` (bash on GitHub runners already uses `-eo pipefail`).
+The packages' `npm test` uses the TAP reporter, which ends with lines like `# pass 3`. Save the output (`npm test | tee tap.txt`) and extract the number with `sed -n 's/^# pass //p' tap.txt`. Since the pipeline's exit code is `tee`'s, add `set -o pipefail` or `shell: bash`: a step with no `shell:` runs `bash -e` without `pipefail` (module 01, section 2).
 </details>
 
 <details>

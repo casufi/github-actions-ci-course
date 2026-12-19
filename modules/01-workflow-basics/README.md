@@ -2,7 +2,7 @@
 
 **Goal:** understand what runs, when and where, and write your first three workflows.
 
-**You will learn:** workflows, events (`push`, `pull_request`, `pull_request_target`, `workflow_dispatch`), jobs, steps, runners, `timeout-minutes`, path filters and `concurrency`.
+**You will learn:** workflows, events (`push`, `pull_request`, `pull_request_target`, `workflow_dispatch`), jobs, steps and what they share, multi-line `run: |` scripts, runners, `timeout-minutes`, path filters and `concurrency`.
 
 **Tasks:** 01.1 ⭐ (10), 01.2 ⭐ (10), 01.3 ⭐⭐ (20), then an optional quiz (up to 8 bonus points).
 
@@ -26,8 +26,8 @@ GitHub Actions is an event-driven automation system built into GitHub. The whole
 
 Two facts that surprise most developers:
 
-- **Jobs run in parallel and share nothing.** Every job starts on a brand-new machine with an empty disk. If job B needs something from job A, you say so explicitly (`needs`, outputs, artifacts; see module 02).
-- **Steps in one job share the disk, but not the shell.** A file written in step 1 is there in step 2, but a `cd` or `export` from step 1 is gone.
+- **Jobs run in parallel and share nothing.** Every job starts on a brand-new machine with an empty disk. If job B needs something from job A, you say so explicitly: `needs` (section 5), job outputs (module 02), artifacts (module 04).
+- **Steps in one job share the disk, but not the shell.** A file written in step 1 is there in step 2, but a `cd` or `export` from step 1 is gone. [Steps: what they share and how to pass data](#steps-what-they-share-and-how-to-pass-data) in section 2 explains what carries over and how to pass the rest on.
 
 📖 Docs: [Understanding GitHub Actions](https://docs.github.com/en/actions/get-started/understand-github-actions#the-components-of-github-actions), [Workflows](https://docs.github.com/en/actions/concepts/workflows-and-actions/workflows)
 
@@ -65,6 +65,58 @@ An optional top-level `run-name` gives each run its own title in the run list, a
 > - Indent with spaces only (2 per level). Tabs are invalid YAML.
 
 📖 Docs: [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), [`run-name`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#run-name), [`jobs.<job_id>.steps[*].uses`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsuses), [`jobs.<job_id>.steps[*].run`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsrun), [actions/checkout](https://github.com/actions/checkout)
+
+### Steps: what they share and how to pass data
+
+The steps of a job run one after another on the same runner, in the same working directory (its path is in `$GITHUB_WORKSPACE`). So `actions/checkout` does not serve only the step after it: it clones the repository into that directory once, and every later step of the job sees those files. The same goes for any file a step writes:
+
+```yaml
+steps:
+  - uses: actions/checkout@v7      # the repository is now in the working directory
+  - run: wc -l README.md           # so a later step can read its files
+  - run: date -u > started-at.txt  # one step writes a file...
+  - run: cat started-at.txt        # ...and the next step reads it
+```
+
+What a step does **not** pass on is its shell. Every `run` starts a new shell process, so variables, `export`, `cd` and aliases from one step are gone in the next. GitHub gives you other ways to pass these things on:
+
+| You want to pass on | To a later step of the same job | To another job |
+| --- | --- | --- |
+| A file | Nothing to do: it stays in the working directory. | Upload it with `actions/upload-artifact`, download it with `actions/download-artifact` (module 04). |
+| An environment variable | Append `NAME=value` to the file whose path is in `$GITHUB_ENV`. Every **later** step of the job gets `$NAME`. | No direct way: send the value as a job output (next row). |
+| A value for an expression, such as in `if:` or `with:` | Give the step an `id` and append `name=value` to `$GITHUB_OUTPUT`. Later steps read `${{ steps.<id>.outputs.name }}`. | Map the step output to a job output. The other job lists this job in `needs` and reads `${{ needs.<job_id>.outputs.name }}` (module 02). |
+| The current directory (`cd`) | Set `working-directory:` on a `run` step, or `defaults.run.working-directory` for all `run` steps (module 04). | Each job starts in its own new working directory. |
+
+```yaml
+steps:
+  - id: meta
+    run: |
+      echo "BUILD_KIND=ci" >> "$GITHUB_ENV"     # later steps get $BUILD_KIND
+      echo "label=nightly" >> "$GITHUB_OUTPUT"  # later steps get steps.meta.outputs.label
+  - env:
+      LABEL: ${{ steps.meta.outputs.label }}    # the expression goes to env, not into the script
+    run: echo "kind=$BUILD_KIND label=$LABEL"   # prints kind=ci label=nightly
+```
+
+`${{ }}` is an expression, the subject of module 02. The second step passes the output to the script through `env:` instead of writing `${{ }}` into `run:`; [Never paste values into scripts](#never-paste-values-into-scripts) in section 3 explains why. Module 02 also covers these environment files and job outputs in detail; for now it is enough to know they exist.
+
+**One step or several?** The rule of thumb is one step per operation. Install, lint, test and build are different operations, so give each its own step. The log then shows each one under its own name, and when one fails, you see at once which one it was. Each step can also have its own `if:`, `env:`, `timeout-minutes` or `continue-on-error`. Several commands belong in one step when together they do one thing, such as printing one report:
+
+```yaml
+- name: Show tool versions
+  run: |
+    node --version
+    npm --version
+    git --version
+```
+
+**What `|` means.** The `|` belongs to YAML, not to the shell. It starts a *literal block*: all the lines indented under it become one text value, and their line breaks are kept. The runner saves that text to a temporary script file and runs it, so a `run: |` block is an ordinary shell script with one command per line, like a `.sh` file. Its sibling `>` *folds* the lines into one, joined by spaces: the three commands above would turn into the single command `node --version npm --version git --version`. In `run:`, use `|`.
+
+**Why there is no `&&`.** When a step sets no `shell:`, Linux and macOS runners run the script file as `bash -e {0}` (`{0}` is the file's path). The `-e` option (the same as `set -e`) stops the script at the first command that fails, and the step fails with it. That is what `node --version && npm --version && git --version` would do by hand, so the `&&` is not needed.
+
+> **The pipeline trap.** The exit code of a pipeline `a | b` is the exit code of its **last** command, and that is all `-e` looks at. In `npm test | tee test.log`, `tee` succeeds, so failing tests leave the step green. Put `set -o pipefail` on the first line of the script, or set `shell: bash` on the step (or once for all steps with `defaults.run.shell`). An explicit `shell: bash` runs `bash --noprofile --norc -eo pipefail {0}`, which includes `pipefail`; the default with no `shell:` is only `bash -e`.
+
+📖 Docs: [Default environment variables](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#default-environment-variables) (`GITHUB_WORKSPACE`), [Environment files](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#environment-files), [Setting an environment variable](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-environment-variable), [Setting an output parameter](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-output-parameter), [`jobs.<job_id>.steps[*].shell`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsshell), [`defaults.run.shell`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#defaultsrunshell), [YAML literal style](https://yaml.org/spec/1.2.2/#812-literal-style)
 
 ## 3. Events
 
