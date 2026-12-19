@@ -27,7 +27,9 @@ export function compareVersions(a, b) {
 export function changelogSince(text, since) {
 	const sections = [];
 	let current = null;
-	for (const line of String(text ?? '').replace(/\r\n/g, '\n').split('\n')) {
+	for (const line of String(text ?? '')
+		.replace(/\r\n/g, '\n')
+		.split('\n')) {
 		const h = line.match(/^## \[(\d+\.\d+\.\d+)\]/);
 		if (h) {
 			current = { version: h[1], lines: [line] };
@@ -54,7 +56,62 @@ export function nextStep({ notInMain, notInResults, pr1 = null, pr2 = null }) {
 	return { step: 0, action: 'done' };
 }
 
+// Parse "git version 2.53.0" (including suffixes like ".windows.1") into [major, minor, patch].
+export function parseGitVersion(text) {
+	const m = String(text ?? '').match(/(\d+)\.(\d+)(?:\.(\d+))?/);
+	return m ? [Number(m[1]), Number(m[2]), Number(m[3] ?? 0)] : null;
+}
+
+// `git merge-tree --write-tree` was added in Git 2.38.
+export function supportsMergeTree(versionText) {
+	const v = parseGitVersion(versionText);
+	return Boolean(v && (v[0] > 2 || (v[0] === 2 && v[1] >= 38)));
+}
+
+// Extract unique sorted conflicted paths from `git merge-tree --write-tree -z` stdout.
+// Format on conflict (exit 1): <tree-oid>\0<mode> <oid> <stage>\t<path>\0...\0\0<messages>.
+export function parseMergeTreeConflicts(stdout) {
+	const raw = String(stdout ?? '');
+	const end = raw.indexOf('\0\0');
+	const info = (end >= 0 ? raw.slice(0, end) : raw).split('\0').slice(1);
+	const files = new Set();
+	for (const entry of info) {
+		const tab = entry.indexOf('\t');
+		if (tab >= 0) {
+			const file = entry.slice(tab + 1);
+			if (file) files.add(file);
+		}
+	}
+	return [...files].sort();
+}
+
+// Safe instructions for resolving a sync conflict without pushing directly to the protected results branch.
+export function conflictHelp(files, { syncBranch = SYNC_BRANCH, resultsBranch = 'results' } = {}) {
+	const list = files.map((f) => `- \`${f}\``).join('\n');
+	const checkoutCmd = `git checkout origin/${resultsBranch} -- ${files.map((f) => `"${f}"`).join(' ')}`;
+	return [
+		`Conflicting file(s) with \`${resultsBranch}\`:`,
+		list,
+		'',
+		`Do not push directly to \`${resultsBranch}\` (it is protected by a ruleset). Resolve the conflict on the \`${syncBranch}\` PR instead:`,
+		'',
+		`1. **On GitHub:** open the \`${syncBranch}\` PR, click **Resolve conflicts**, keep the \`${resultsBranch}\` version of every conflicted file (\`PROGRESS.md\` is written by the bot there, and playground files hold your own work), mark as resolved, and commit to \`${syncBranch}\`.`,
+		'2. **In a terminal:**',
+		'   ```bash',
+		'   git fetch origin',
+		`   git switch -C ${syncBranch} origin/${syncBranch}`,
+		`   git merge origin/${resultsBranch}`,
+		`   ${checkoutCmd}`,
+		'   git commit --no-edit',
+		`   git push origin ${syncBranch}`,
+		'   ```',
+	].join('\n');
+}
+
 // The PR bodies have "## Summary" and "## Changelog" so the module 05/08 description checks pass.
-export function prBody(summary) {
-	return ['## Summary', '', summary, '', '## Changelog', '', '- none'].join('\n');
+export function prBody(summary, { conflicts = [], resultsBranch = 'results' } = {}) {
+	const parts = ['## Summary', '', summary];
+	if (conflicts.length) parts.push('', conflictHelp(conflicts, { resultsBranch }));
+	parts.push('', '## Changelog', '', '- none');
+	return parts.join('\n');
 }

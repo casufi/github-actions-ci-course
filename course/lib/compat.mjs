@@ -6,6 +6,7 @@
 // functions catch that: `validateCourse` checks one registry on its own, and
 // `compareCourses` checks a new registry against the one it replaces.
 import { activeModules, allTasks } from './course.mjs';
+import { validateOwnership } from './ownership.mjs';
 import { compareBanks } from './quiz.mjs';
 
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
@@ -25,15 +26,18 @@ export function compareVersions(a, b) {
 // One registry on its own: returns a list of problems (empty when it is fine).
 export function validateCourse(course) {
 	const errors = [];
-	if (!parseVersion(course.version)) errors.push(`"version" must look like 1.2.3, got ${JSON.stringify(course.version)}.`);
+	if (!parseVersion(course.version))
+		errors.push(`"version" must look like 1.2.3, got ${JSON.stringify(course.version)}.`);
 
 	const tasks = allTasks(course);
 	const byId = new Map();
 	for (const t of tasks) {
 		if (byId.has(t.id)) errors.push(`Task id ${t.id} is used twice. Ids are permanent and never reused.`);
 		byId.set(t.id, t);
-		if (!t.id.startsWith(`${t.module}.`)) errors.push(`Task ${t.id} is in module ${t.module}; its id must start with "${t.module}.".`);
-		if (!STATUSES.has(t.status)) errors.push(`Task ${t.id}: unknown status "${t.status}" (use "retired" or leave it out).`);
+		if (!t.id.startsWith(`${t.module}.`))
+			errors.push(`Task ${t.id} is in module ${t.module}; its id must start with "${t.module}.".`);
+		if (!STATUSES.has(t.status))
+			errors.push(`Task ${t.id}: unknown status "${t.status}" (use "retired" or leave it out).`);
 	}
 
 	const moduleIds = new Set();
@@ -44,7 +48,8 @@ export function validateCourse(course) {
 		if (m.replacedBy !== undefined) {
 			if (m.status !== 'retired') errors.push(`Module ${m.id} has "replacedBy" but is not retired.`);
 			const r = course.modules.find((x) => x.id === m.replacedBy);
-			if (!r || r.status === 'retired') errors.push(`Module ${m.id}: "replacedBy" must name an active module, got "${m.replacedBy}".`);
+			if (!r || r.status === 'retired')
+				errors.push(`Module ${m.id}: "replacedBy" must name an active module, got "${m.replacedBy}".`);
 		}
 	}
 	for (const m of activeModules(course)) {
@@ -58,7 +63,8 @@ export function validateCourse(course) {
 		if (!old) errors.push(`Task ${t.id} replaces unknown task ${t.replaces}.`);
 		else if (!old.retired) errors.push(`Task ${t.id} replaces ${t.replaces}, which is not retired. Retire it first.`);
 		if (t.replaces === t.id) errors.push(`Task ${t.id} replaces itself.`);
-		if (replaced.has(t.replaces)) errors.push(`Tasks ${replaced.get(t.replaces)} and ${t.id} both replace ${t.replaces}.`);
+		if (replaced.has(t.replaces))
+			errors.push(`Tasks ${replaced.get(t.replaces)} and ${t.id} both replace ${t.replaces}.`);
 		replaced.set(t.replaces, t.id);
 	}
 
@@ -66,13 +72,16 @@ export function validateCourse(course) {
 		const r = level.requires ?? {};
 		for (const id of r.modules ?? []) {
 			const m = course.modules.find((x) => x.id === id);
-			if (!m || m.status === 'retired') errors.push(`Level ${level.id} requires module ${id}, which is unknown or retired.`);
+			if (!m || m.status === 'retired')
+				errors.push(`Level ${level.id} requires module ${id}, which is unknown or retired.`);
 		}
 		for (const id of r.tasks ?? []) {
 			const t = byId.get(id);
-			if (!t || t.retired) errors.push(`Level ${level.id} requires task ${id}, which is unknown or retired. Point it at the replacement.`);
+			if (!t || t.retired)
+				errors.push(`Level ${level.id} requires task ${id}, which is unknown or retired. Point it at the replacement.`);
 		}
 	}
+	errors.push(...validateOwnership(course));
 	return errors;
 }
 
@@ -109,7 +118,8 @@ function structuralChanges(base, head, baseBanks, headBanks) {
 		const old = new Map((baseBanks[id]?.questions ?? []).map((q) => [q.id, q]));
 		for (const q of bank?.questions ?? []) {
 			if (!old.has(q.id)) changes.push(`quiz question ${q.id} was added`);
-			else if (q.status === 'retired' && old.get(q.id).status !== 'retired') changes.push(`quiz question ${q.id} was retired`);
+			else if (q.status === 'retired' && old.get(q.id).status !== 'retired')
+				changes.push(`quiz question ${q.id} was retired`);
 		}
 	}
 	return changes;
@@ -132,34 +142,48 @@ export function compareCourses(base, head, { baseBanks = {}, headBanks = {} } = 
 			continue;
 		}
 		if (now.module !== old.module) breaking.push(`Task ${old.id} moved from module ${old.module} to ${now.module}.`);
-		if (now.points !== old.points) breaking.push(`Task ${old.id} points changed ${old.points} -> ${now.points}. Retire it and add a new task instead.`);
-		if (now.difficulty !== old.difficulty) breaking.push(`Task ${old.id} difficulty changed ${old.difficulty} -> ${now.difficulty}.`);
-		if (old.retired && !now.retired) breaking.push(`Task ${old.id} was retired and is active again. A retired task stays retired.`);
-		if (old.replaces !== undefined && now.replaces !== old.replaces) breaking.push(`Task ${old.id} "replaces" changed.`);
+		if (now.points !== old.points)
+			breaking.push(
+				`Task ${old.id} points changed ${old.points} -> ${now.points}. Retire it and add a new task instead.`,
+			);
+		if (now.difficulty !== old.difficulty)
+			breaking.push(`Task ${old.id} difficulty changed ${old.difficulty} -> ${now.difficulty}.`);
+		if (old.retired && !now.retired)
+			breaking.push(`Task ${old.id} was retired and is active again. A retired task stays retired.`);
+		if (old.replaces !== undefined && now.replaces !== old.replaces)
+			breaking.push(`Task ${old.id} "replaces" changed.`);
 	}
 	for (const old of base.modules) {
 		const now = head.modules.find((m) => m.id === old.id);
 		if (!now) breaking.push(`Module ${old.id} was removed. Keep it and mark it "status": "retired" instead.`);
-		else if (old.status === 'retired' && now.status !== 'retired') breaking.push(`Module ${old.id} was retired and is active again.`);
+		else if (old.status === 'retired' && now.status !== 'retired')
+			breaking.push(`Module ${old.id} was retired and is active again.`);
 	}
-	if (head.quizMaxScore !== base.quizMaxScore) breaking.push(`quizMaxScore changed ${base.quizMaxScore} -> ${head.quizMaxScore}.`);
+	if (head.quizMaxScore !== base.quizMaxScore)
+		breaking.push(`quizMaxScore changed ${base.quizMaxScore} -> ${head.quizMaxScore}.`);
 	for (const [id, bank] of Object.entries(baseBanks)) breaking.push(...compareBanks(bank, headBanks[id], id));
 
 	const bump = bumpKind(base.version, head.version);
 	if (bump === 'down') errors.push(`"version" went down: ${base.version} -> ${head.version}.`);
 	if (bump === 'none') {
 		const ids = new Set([...Object.keys(baseBanks), ...Object.keys(headBanks)]);
-		const changedBanks = [...ids].filter((id) => JSON.stringify(baseBanks[id] ?? null) !== JSON.stringify(headBanks[id] ?? null));
+		const changedBanks = [...ids].filter(
+			(id) => JSON.stringify(baseBanks[id] ?? null) !== JSON.stringify(headBanks[id] ?? null),
+		);
 		if (canonical(base) !== canonical(head)) {
 			errors.push(`course.json changed but "version" is still ${head.version}. Raise it and add a CHANGELOG entry.`);
 		} else if (changedBanks.length) {
-			errors.push(`Quiz bank ${changedBanks.join(', ')} changed but "version" is still ${head.version}. Raise it and add a CHANGELOG entry.`);
+			errors.push(
+				`Quiz bank ${changedBanks.join(', ')} changed but "version" is still ${head.version}. Raise it and add a CHANGELOG entry.`,
+			);
 		}
 	}
 	if (bump === 'patch') {
 		const structural = structuralChanges(base, head, baseBanks, headBanks);
 		if (structural.length) {
-			errors.push(`A patch version is only for wording and fixes; ${structural.join(', ')}. Raise the minor version instead.`);
+			errors.push(
+				`A patch version is only for wording and fixes; ${structural.join(', ')}. Raise the minor version instead.`,
+			);
 		}
 	}
 	const majorBump = bump === 'major';

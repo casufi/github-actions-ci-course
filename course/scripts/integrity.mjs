@@ -11,7 +11,7 @@ const { KIND: kind, MODULE: module, PR_NUMBER: prNumber } = process.env;
 const course = loadCourse();
 const files = await githubClient().pullFiles(prNumber);
 
-const problems = checkIntegrity({ kind, module }, files);
+const problems = checkIntegrity({ kind, module }, files, course);
 const notes = [];
 if (kind === 'reset') problems.push(...checkResetFiles(course, resetModules(course, module), files));
 if (kind === 'quiz') {
@@ -29,7 +29,9 @@ if (kind === 'quiz') {
 		problems.push(...found);
 		if (!found.length) {
 			const s = scoreAnswers(bank, data.answers, course.quizMaxScore);
-			notes.push(`Quiz score: **${s.score}/${course.quizMaxScore}** (${s.got} of ${s.max} answer points). After the merge, the best score of this module counts.`);
+			notes.push(
+				`Quiz score: **${s.score}/${course.quizMaxScore}** (${s.got} of ${s.max} answer points). After the merge, the best score of this module counts.`,
+			);
 		}
 	}
 }
@@ -38,6 +40,9 @@ for (const p of problems) annotate('error', p, { title: 'Integrity' });
 summary(
 	problems.length
 		? `### ❌ Integrity\n\n${problems.map((p) => `- ${p}`).join('\n')}`
-		: [`### ✅ Integrity\n\n${files.length} changed file(s), ${kind === 'reset' ? `all of them files of module ${module}` : 'none of them course files'}.`, ...notes].join('\n\n'),
+		: [
+				`### ✅ Integrity\n\n${files.length} changed file(s), ${kind === 'reset' ? `all of them files of module ${module}` : 'none of them course files'}.`,
+				...notes,
+			].join('\n\n'),
 );
 process.exit(problems.length ? 1 : 0);

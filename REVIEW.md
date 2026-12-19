@@ -43,7 +43,7 @@ Use the current official docs as your source of truth, not memory: <https://docs
 ## 4. What not to do
 
 - Do not push commits, edit files, approve, merge or close the PR. Comment only.
-- Do not suggest changing course files to make a check pass: `course/`, `.github/workflows/course-*`, `progress/`, module READMEs and the root files are off limits in a task PR, and course-check fails the PR if they change.
+- Do not suggest changing course files to make a check pass: `course/`, `.github/workflows/course-*`, `progress/`, module and playground READMEs (`modules/*/playground/README.md`) and the root files are off limits in a task PR, and course-check fails the PR if they change. (See `ownership` in `course/course.json`: `course`, frozen `generated` stubs, frozen `seed` files, and `student` files.)
 - Do not report what course-check or actionlint already enforces, unless the learner asks.
 - Do not invent requirements the task does not have. If something is a matter of taste, say so.
 - Write in English unless the learner writes to you in another language; then answer in theirs.
