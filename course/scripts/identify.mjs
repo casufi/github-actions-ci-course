@@ -1,4 +1,4 @@
-// Step 1 of course-check: work out which task (or self-test) this PR is for, from its title.
+// Step 1 of course-check: work out which task (or quiz, or reset) this PR is for, from its title.
 // The title arrives through an environment variable, never pasted into the script.
 import { annotate, setOutput, summary } from '../lib/actions.mjs';
 import { loadCourse, parsePrTitle, prTasks, retiredReason } from '../lib/course.mjs';

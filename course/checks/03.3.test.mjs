@@ -1,4 +1,4 @@
-// Checks for task 03.3 "Fix a pwn request (pull_request_target)".
+// Checks for task 03.3 "Fix a pwn request".
 import assert from 'node:assert/strict';
 import { existsSync } from 'node:fs';
 import { test } from 'node:test';

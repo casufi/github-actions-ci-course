@@ -80,12 +80,18 @@ The **Course engine** workflow runs `npm run compat` on every pull request into 
 - `CHANGELOG.md` has no `## [x.y.z]` section for the current version;
 - the registry is inconsistent: duplicate ids, `replaces` pointing at an active task, a module with fewer than 2 or more than 4 active tasks, a level that requires something retired.
 
-Run it locally before opening the PR: `npm test && npm run compat`. To compare with `main` as CI does:
+`npm test` also checks that facts kept in several files agree (`course/tests/consistency.test.mjs`): module and task titles, points and stars in `course.json`, the module READMEs, the README table and the check files, and the module and task numbers in the course workflows' comments.
+
+Run both locally before opening the PR: `npm test && npm run compat`. To compare with `main` as CI does:
 
 ```bash
 git fetch origin main
 BASE_REF=origin/main npm run compat
 ```
+
+## When you change a fact
+
+A fact usually lives in more than one place: a module README, the root README, `course.json` (titles, reset notes), a quiz question's options and `explain`, workflow comments, `REVIEW.md` and `AGENTS.md`, and the messages of `course/scripts`. Before you open the PR, search the whole repository for the old wording and its key terms (`git grep -n -i "<term>"`), and fix every hit or keep it on purpose. If a quiz option marked correct (or wrong) is no longer exactly true, the option cannot be edited: retire the question and add a new one.
 
 ## A deliberate breaking change
 

@@ -12,9 +12,10 @@ on:
 permissions:
   contents: read
 
+# Cancel outdated runs on PRs only: every push to main is tested (module 01, section 7).
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   test:

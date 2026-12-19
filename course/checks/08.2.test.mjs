@@ -1,4 +1,4 @@
-// Checks for task 08.2 "A changelog library". Hidden cases run against YOUR module.
+// Checks for task 08.2 "The changelog library". Hidden cases run against YOUR module.
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

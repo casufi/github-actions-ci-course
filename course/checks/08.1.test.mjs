@@ -1,4 +1,4 @@
-// Checks for task 08.1 "PR template and description check".
+// Checks for task 08.1 "PR template and changelog preview".
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
 import { existsSync, mkdtempSync, readFileSync } from 'node:fs';

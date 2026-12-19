@@ -12,6 +12,24 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-19
+
+### Changed
+
+- Quiz 07: the question `07-dependabot` is retired. Its option "Its PRs run with a read-only GITHUB_TOKEN and without repository secrets" became too absolute after 1.4.10. The new question `07-dependabot-prs` says "by default" and "only Dependabot secrets". Answers given to the old question keep their score.
+- `course.json`: module and task titles now match the module READMEs, which is what `PROGRESS.md` shows: module 07 "Organizing CI", module 08 "Capstone, a changelog system", and tasks 03.3, 06.3, 06.4 and 08.1–08.4.
+- Course engine tests now fail when a module or task title, points or stars differ between `course.json`, the module README, the README table and the check file, or when a course workflow comment points to the wrong module or a task that does not exist.
+- `docs/changing-the-course.md`: a new section, "When you change a fact", says to search the whole repository for every copy of a fact and fix them all in the same PR.
+
+### Fixed
+
+- `course.json`, module 06 reset note: the GitHub App, its variable and its secret come from 03.4, not 06.4.
+- `course-check.yml` comment: module 06 takes apart `course-progress.yml`, not this file; task 03.4 makes the check required.
+- `course-engine.yml`: cancels outdated runs on pull requests only, so every push to `main` is tested, as module 01 teaches.
+- `course-progress.yml` comment: a release you publish yourself also starts the progress bot, not only one made with an App token.
+- Module 07: Dependabot adds a colon after a prefix that ends in a letter, a digit, `)` or `]`, not only a bracket.
+- `REVIEW.md` and `AGENTS.md` list the `[NN.reset]` tag; `npm run reset` names the old `progress/selftests.json` file it clears.
+
 ## [1.4.10] - 2026-12-19
 
 ### Fixed

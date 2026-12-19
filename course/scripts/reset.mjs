@@ -65,7 +65,7 @@ const quizScores = scoreIds.filter((id) => Number.isInteger(quiz?.[id])).map((id
 
 console.log(`\nReset ${label}. After you merge the PR:`);
 console.log(`  Tasks that go back to To do: ${done.length ? done.join(', ') : 'none done yet'}`);
-console.log(`  Old self-test scores cleared: ${quizScores.length ? quizScores.join(', ') : 'none'}`);
+console.log(`  Old self-assessed scores (progress/selftests.json) cleared: ${quizScores.length ? quizScores.join(', ') : 'none'}`);
 console.log(`  Files put back as the course ships them (${plan.restore.length}):`);
 for (const f of plan.restore) console.log(`    ${f}`);
 console.log(`  Files you created that are deleted (${plan.remove.length}):`);
