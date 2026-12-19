@@ -268,7 +268,7 @@ Your 06.4 bot also pushes to `results` after every merge, and so does the progre
 <details>
 <summary>Hint 2: the privileged job and the npm cache</summary>
 
-This job holds a token that can push to a protected branch. Do not restore an npm cache that a PR run could have written: `package-manager-cache: false` (see `course-progress.yml`).
+This job holds a token that can push to a protected branch. Do not restore an npm cache that a PR run could have written: give `setup-node` no `cache:` input, and `package-manager-cache: false` to switch off its automatic npm cache (module 04, section 3; see `course-progress.yml`).
 </details>
 
 ### 08.4 ⭐⭐⭐ Release (35 points)

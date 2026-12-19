@@ -51,7 +51,7 @@ A handy trick while learning: dump a context to the log.
 
 ### Operators and functions
 
-Expressions support `==`, `!=`, `<`, `&&`, `||`, `!` and parentheses. Strings use **single** quotes. Comparisons of strings ignore case.
+Expressions support `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!` and parentheses. Strings use **single** quotes. Comparisons of strings ignore case.
 
 `a || b` returns `a` if it is truthy, else `b`. It is the standard way to write a fallback: `${{ vars.GREETING || 'Hello' }}`. Empty string, `0`, `null` and `false` are falsy.
 

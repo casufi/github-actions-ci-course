@@ -12,6 +12,20 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.4.9] - 2026-12-19
+
+### Fixed
+
+- Module 01: `pull_request_target` runs on the default branch (workflow file and commit) since December 8, 2025, whatever branch the PR targets (1.4.7 said the base branch).
+- Modules 01 and 03: `pull_request_target` is blocked by default in public repositories since December 2, 2026, unless an Actions event policy allows it.
+- Module 01: `schedule` runs in UTC unless the new `timezone:` key names an IANA time zone (it said always UTC).
+- Modules 04 and 08: `package-manager-cache: false` only switches off setup-node's automatic npm cache (when `package.json` names npm in `packageManager`); a job that must not restore a cache also sets no `cache:`.
+- Module 01: **Re-run failed jobs** also reruns the jobs that depend on them; practice question 2 points to section 2 for `$GITHUB_ENV`.
+
+### Changed
+
+- Module 02 lists all comparison operators. Module 03: the checkout guard also applies to older major versions. Module 05 names the newest REST API version and how long `2022-11-28` is supported. README: the module 07 title and where the GitHub App comes from.
+
 ## [1.4.8] - 2026-12-19
 
 ### Added

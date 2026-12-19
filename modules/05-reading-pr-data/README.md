@@ -69,7 +69,7 @@ if (!res.ok) throw new Error(`GitHub API ${res.status}: ${await res.text()}`);
 
 1. **Base URL:** use `GITHUB_API_URL`, which the runner sets. It is `https://api.github.com` on github.com and something else on GitHub Enterprise; tests can point it at a fake server.
 2. **Auth and permissions:** pass the token in `Authorization`. The job needs the matching `permissions` (`pull-requests: read` for PR files).
-3. **Versioning:** pin `X-GitHub-Api-Version`, so a new API version cannot change responses under you. Versions and their breaking changes are listed in the docs.
+3. **Versioning:** pin `X-GitHub-Api-Version`, so a new API version cannot change responses under you. Versions and their breaking changes are listed in the docs. The newest is `2026-03-10`; this course pins `2022-11-28`, which is also the default when the header is missing and is supported until March 10, 2028. Move to a new version deliberately, after reading its breaking changes.
 4. **Pagination:** list endpoints return 30 items by default, at most 100 per page. Loop with `page=N` until a short page, or follow the `Link: <...>; rel="next"` header. A PR with 150 changed files is not unusual. Forgetting pagination is the most common API bug.
 
 **Rate limits:** `GITHUB_TOKEN` can make 1,000 REST requests per hour per repository. CI scripts rarely hit it, but loops over many PRs can. The `x-ratelimit-remaining` response header tells you where you stand.

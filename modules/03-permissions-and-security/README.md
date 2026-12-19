@@ -153,7 +153,7 @@ jobs:
 
 The attacker edits `package.json` so that `npm install` runs their script. Game over. This pattern has compromised large open-source projects; it is called a **pwn request**.
 
-Since v7, `actions/checkout` refuses to check out fork PR code in `pull_request_target` and `workflow_run` unless you set `allow-unsafe-pr-checkout: true`. Treat it as a safety net, not as the fix: it does not stop PRs from branches of the same repository, or PR code fetched another way (`git fetch`, a downloaded tarball).
+Since v7 (and, since July 20, 2026, in every supported major version through its floating tag, such as `@v6`), `actions/checkout` refuses to check out fork PR code in `pull_request_target` and `workflow_run` unless you set `allow-unsafe-pr-checkout: true`. Treat it as a safety net, not as the fix: it does not stop PRs from branches of the same repository, or PR code fetched another way (`git fetch`, a downloaded tarball).
 
 ### The safe design: split privileged and unprivileged work
 
@@ -171,7 +171,7 @@ Why pass the PR number through the artifact? The `workflow_run` event has no `gi
 | `conclusion` | `'success'`, `'failure'`, ... |
 | `head_sha` | the commit A tested |
 
-When is `pull_request_target` fine? When the job never touches PR code: adding labels based on the PR's metadata, or a welcome comment.
+When is `pull_request_target` fine? When the job never touches PR code: adding labels based on the PR's metadata, or a welcome comment. Since December 2, 2026, public repositories on github.com also block it by default: such a workflow runs only if an Actions event policy explicitly allows it, which makes every use a deliberate decision.
 
 📖 [`pull_request_target`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request_target), [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run), [Mitigating the risks of untrusted code checkout](https://docs.github.com/en/actions/reference/security/secure-use#mitigating-the-risks-of-untrusted-code-checkout), [actions/checkout v7 notes](https://github.com/actions/checkout#checkout-v7), [actions/upload-artifact](https://github.com/actions/upload-artifact), [actions/download-artifact: downloading from other workflow runs](https://github.com/actions/download-artifact#download-artifacts-from-other-workflow-runs-or-repositories)
 
