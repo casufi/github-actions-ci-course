@@ -4,7 +4,15 @@ import { chmodSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from '
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { changelogSince, compareVersions, nextStep, prBody, repoFromUrl } from '../lib/update.mjs';
+import {
+	changelogSince,
+	compareVersions,
+	nextStep,
+	parseMergeTreeConflicts,
+	prBody,
+	repoFromUrl,
+	supportsMergeTree,
+} from '../lib/update.mjs';
 
 const SCRIPT = path.resolve(import.meta.dirname, '../scripts/update.mjs');
 
@@ -41,6 +49,29 @@ test('nextStep: step 1 before step 2, an open PR is waited for, not opened twice
 
 test('prBody passes the module 05/08 description check', () => {
 	assert.match(prBody('x'), /^## Summary\n\nx\n\n## Changelog\n\n- none$/);
+	const withConflicts = prBody('Sync.', { conflicts: ['PROGRESS.md'] });
+	assert.match(withConflicts, /^## Summary\n\nSync\./);
+	assert.match(withConflicts, /PROGRESS\.md/);
+	assert.match(withConflicts, /git checkout origin\/results -- "PROGRESS\.md"/);
+	assert.match(withConflicts, /Resolve conflicts/);
+	assert.match(withConflicts, /\n\n## Changelog\n\n- none$/);
+});
+
+test('supportsMergeTree and parseMergeTreeConflicts handle git versions and NUL output', () => {
+	assert.equal(supportsMergeTree('git version 2.37.9'), false);
+	assert.equal(supportsMergeTree('git version 2.38.0'), true);
+	assert.equal(supportsMergeTree('git version 2.43.0.windows.1'), true);
+	assert.equal(supportsMergeTree(''), false);
+
+	const out =
+		'deadbeef\0' +
+		'100644 aaa 1\tPROGRESS.md\0' +
+		'100644 bbb 2\tPROGRESS.md\0' +
+		'100644 ccc 3\tPROGRESS.md\0' +
+		'100644 ddd 2\tdir/a file.txt\0\0' +
+		'CONFLICT (content): Merge conflict in PROGRESS.md\0';
+	assert.deepEqual(parseMergeTreeConflicts(out), ['PROGRESS.md', 'dir/a file.txt']);
+	assert.deepEqual(parseMergeTreeConflicts('deadbeef\0'), []);
 });
 
 // End to end with real git repositories on disk and a fake `gh` that records its calls.
@@ -157,4 +188,75 @@ test('update refuses the template itself and a copy without upstream', { skip: p
 	r = run('--check');
 	assert.equal(r.status, 1);
 	assert.match(r.stderr, /is the course template/);
+});
+
+test('update detects sync conflicts, puts instructions in PR 2 and recovers on next update', {
+	skip: process.platform === 'win32',
+}, () => {
+	const { root, author, me, g, commit, course, run, ghLog } = setup();
+	// Seed PROGRESS.md on both branches with different edits to force a content conflict.
+	commit(author, 'PROGRESS.md', '# Progress\n\nOld table.\n', 'initial progress');
+	g(author, 'push', '-q', 'origin', 'main');
+	g(me, 'fetch', '-q', 'upstream', 'main');
+	g(me, 'push', '-q', 'origin', 'upstream/main:main', 'upstream/main:results');
+
+	// Learner bot updates PROGRESS.md on results.
+	const botDir = path.join(root, 'bot');
+	g(root, 'clone', '-q', '-b', 'results', 'copy.git', 'bot');
+	commit(botDir, 'PROGRESS.md', '# Progress\n\nLearner points: 40.\n', 'chore(progress): update');
+	g(botDir, 'push', '-q', 'origin', 'results');
+
+	// Template replaces PROGRESS.md with the frozen stub in 1.1.0.
+	commit(author, 'PROGRESS.md', '# Progress\n\nFrozen stub.\n', 'stub');
+	commit(author, 'course/course.json', course('1.1.0'), 'version 1.1.0');
+	g(author, 'push', '-q', 'origin', 'main');
+
+	let r = run('--check');
+	assert.equal(r.status, 0, r.stderr);
+	assert.match(r.stdout, /Step 2 \(course-sync -> results\) will conflict in:\n {2}- PROGRESS\.md/);
+
+	// Simulate merging PR 1 into main, then run step 2.
+	g(me, 'fetch', '-q', 'upstream', 'main');
+	g(me, 'push', '-q', 'origin', 'upstream/main:main');
+	r = run();
+	assert.equal(r.status, 0, r.stderr);
+	assert.match(r.stdout, /Conflict predicted/);
+	assert.match(r.stdout, /PROGRESS\.md/);
+	assert.match(r.stdout, /git checkout origin\/results -- "PROGRESS\.md"/);
+	assert.match(ghLog(), /Resolve conflicts/);
+	assert.match(ghLog(), /git checkout origin\/results -- "PROGRESS\.md"/);
+
+	// Learner resolves conflict on course-sync keeping results PROGRESS.md, re-runs update while PR 2 is open, then merges PR 2.
+	const resolve = path.join(root, 'resolve');
+	g(root, 'clone', '-q', '-b', 'course-sync', 'copy.git', 'resolve');
+	const id = ['-c', 'user.name=t', '-c', 'user.email=t@t', '-c', 'commit.gpgsign=false'];
+	try {
+		g(resolve, ...id, 'merge', '--no-edit', 'origin/results');
+		assert.fail('expected merge conflict in PROGRESS.md');
+	} catch (err) {
+		assert.match(err.stdout ?? '', /PROGRESS\.md/);
+	}
+	g(resolve, 'checkout', 'origin/results', '--', 'PROGRESS.md');
+	g(resolve, 'add', 'PROGRESS.md');
+	g(resolve, ...id, 'commit', '-q', '--no-edit');
+	g(resolve, 'push', '-q', 'origin', 'course-sync');
+
+	writeFileSync(path.join(root, 'open.txt'), 'course-sync https://github.com/octo/my-copy/pull/9\n');
+	r = run();
+	assert.equal(r.status, 0, r.stderr);
+	assert.match(r.stdout, /Already open/);
+
+	g(me, 'fetch', '-q', 'origin', 'course-sync');
+	g(me, 'push', '-q', 'origin', 'origin/course-sync:results');
+
+	// Next update (1.2.0) touches only README.md: force-updating course-sync works with no conflict.
+	commit(author, 'README.md', 'v2\n', 'docs');
+	commit(author, 'course/course.json', course('1.2.0'), 'version 1.2.0');
+	g(author, 'push', '-q', 'origin', 'main');
+	g(me, 'fetch', '-q', 'upstream', 'main');
+	g(me, 'push', '-q', 'origin', 'upstream/main:main');
+	writeFileSync(path.join(root, 'open.txt'), '');
+	r = run();
+	assert.equal(r.status, 0, r.stderr);
+	assert.doesNotMatch(r.stdout, /Conflict predicted/);
 });

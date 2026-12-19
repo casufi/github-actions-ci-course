@@ -22,6 +22,7 @@ export function scoreModules(course, target) {
 export function inResetScope(course, id, file) {
 	const m = findModule(course, id);
 	if (!m) return false;
+	if (file === `modules/${m.slug}/playground/README.md`) return false;
 	if (file.startsWith(`modules/${m.slug}/playground/`)) return true;
 	if (new RegExp(`^\\.github/workflows/m${id}-[^/]+\\.ya?ml$`).test(file)) return true;
 	return (m.reset?.paths ?? []).some((p) => file === p || file.startsWith(`${p.replace(/\/$/, '')}/`));

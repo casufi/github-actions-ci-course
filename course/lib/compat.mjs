@@ -6,6 +6,7 @@
 // functions catch that: `validateCourse` checks one registry on its own, and
 // `compareCourses` checks a new registry against the one it replaces.
 import { activeModules, allTasks } from './course.mjs';
+import { validateOwnership } from './ownership.mjs';
 import { compareBanks } from './quiz.mjs';
 
 const SEMVER_RE = /^(\d+)\.(\d+)\.(\d+)$/;
@@ -73,6 +74,7 @@ export function validateCourse(course) {
 			if (!t || t.retired) errors.push(`Level ${level.id} requires task ${id}, which is unknown or retired. Point it at the replacement.`);
 		}
 	}
+	errors.push(...validateOwnership(course));
 	return errors;
 }
 
