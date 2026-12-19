@@ -47,7 +47,7 @@
 				"sha256:a51160b387bcf81380e3895f10dfdb0f6621186387c4e0c639685cbf3d7960bb"
 			],
 			"explain": "A colon followed by a space inside an unquoted value breaks YAML parsing, and tabs are not valid YAML indentation. A block scalar (`run: |`) is the safe way to write scripts.",
-			"section": "#2-anatomy-of-a-workflow-file"
+			"section": "#reading-the-yaml-maps-lists-and-indentation"
 		},
 		{
 			"id": "01-pr-merge-commit",

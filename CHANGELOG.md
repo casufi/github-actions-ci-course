@@ -12,6 +12,16 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.6.1] - 2026-12-19
+
+### Added
+
+- Module 01, section 2: a subsection on reading the YAML of a workflow: maps and lists, what the `-` in `steps:` means (a new step), that all keys of one step start at the column of its first key and their order does not matter, the usual key order, four common indentation mistakes with the actionlint message for each, and how the editor's breadcrumb shows which step a key belongs to. The YAML traps box moved into it.
+
+### Changed
+
+- Quiz 01: the question `01-yaml-traps` links to the new subsection.
+
 ## [1.6.0] - 2026-12-19
 
 > **Migration note (copies from 1.5.0 or older):** `PROGRESS.md` on `main` is now a short permanent stub, so if the progress bot already updated `PROGRESS.md` on your `results` branch, PR 2 (`course-sync` → `results`) will have a one-time conflict in `PROGRESS.md`. A copy older than 1.4.3 can also conflict in playground files you edited (`modules/*/playground/`), because 1.4.3 re-indented them with tabs. Keep the `results` version of every conflicted file: click **Resolve conflicts** on the PR on GitHub, or run `git fetch origin && git switch -C course-sync origin/course-sync && git merge origin/results`, then `git checkout origin/results -- <file>` for each file that `git status` lists as conflicted, then `git commit --no-edit && git push origin course-sync`. Never push directly to `results`.

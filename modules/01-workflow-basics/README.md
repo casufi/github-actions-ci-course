@@ -2,7 +2,7 @@
 
 **Goal:** understand what runs, when and where, and write your first three workflows.
 
-**You will learn:** workflows, events (`push`, `pull_request`, `pull_request_target`, `workflow_dispatch`), jobs, steps and what they share, multi-line `run: |` scripts, runners, `timeout-minutes`, path filters and `concurrency`.
+**You will learn:** workflows and how to read their YAML, events (`push`, `pull_request`, `pull_request_target`, `workflow_dispatch`), jobs, steps and what they share, multi-line `run: |` scripts, runners, `timeout-minutes`, path filters and `concurrency`.
 
 **Tasks:** 01.1 ⭐ (10), 01.2 ⭐ (10), 01.3 ⭐⭐ (20), then an optional quiz (up to 8 bonus points).
 
@@ -59,12 +59,88 @@ A runner starts with **no copy of your code**. That is why almost every job star
 
 An optional top-level `run-name` gives each run its own title in the run list, and may use expressions: `run-name: Deploy to ${{ inputs.environment }}`. Without it, a run is named after the commit or PR.
 
-> **YAML traps in workflows**
+📖 Docs: [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), [`run-name`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#run-name), [`jobs.<job_id>.steps[*].uses`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsuses), [`jobs.<job_id>.steps[*].run`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsrun), [actions/checkout](https://github.com/actions/checkout)
+
+### Reading the YAML: maps, lists and indentation
+
+YAML has no braces or brackets for structure: **indentation** says what belongs to what. Besides plain values, a workflow file uses only two structures:
+
+- a **map** (like a JS object): `key: value` pairs. Keys that start at the same column belong to the same map. A key with nothing after its colon, such as `steps:` or `env:`, holds the more indented lines below it;
+- a **list** (like a JS array): each item starts with `- `, a dash and a space.
+
+`steps:` is a list, and every step is a map inside it:
+
+```yaml
+steps:
+  - uses: actions/checkout@v7            # a dash: step 1 starts
+  - name: Show the branch                # a dash: step 2 starts; its first key is name
+    if: github.ref == 'refs/heads/main'  # same column as name: still step 2
+    env:                                 # env holds a map...
+      BRANCH: ${{ github.ref_name }}     # ...so its keys go 2 spaces further in
+    run: echo "Branch $BRANCH"           # back at the column of name: still step 2
+```
+
+The same data as JSON:
+
+```json
+{
+  "steps": [
+    { "uses": "actions/checkout@v7" },
+    {
+      "name": "Show the branch",
+      "if": "github.ref == 'refs/heads/main'",
+      "env": { "BRANCH": "${{ github.ref_name }}" },
+      "run": "echo \"Branch $BRANCH\""
+    }
+  ]
+}
+```
+
+Three rules follow from this:
+
+1. **A dash starts a new step.** One step has one dash, in front of its first key. Do not put a dash in front of `if:` or `run:` of the same step.
+2. **All keys of a step start at the same column: the column of the first key after the dash,** two columns to the right of the dash itself.
+3. **The order of keys in a step does not matter.** A map has no order, so `if:` before or after `name:` means the same. The usual order reads top to bottom: what the step is (`name`, `id`), when it runs (`if`), then what it does: `uses` followed by its `with`, or `env` followed by `run`. `run` goes last because it is often a long block.
+
+Common mistakes, and what actionlint says about them:
+
+```yaml
+# ✗ A dash in front of if: starts a second step. The first step now has only a name.
+  - name: Show the branch
+  - if: github.ref == 'refs/heads/main'
+    run: echo "On main"
+# actionlint: step must run script with "run" section or run action with "uses" section
+
+# ✗ Keys at the column of the dash, not of name: they are no longer inside the step.
+  - name: Show the branch
+  if: github.ref == 'refs/heads/main'
+  run: echo "On main"
+# actionlint: could not parse as YAML: did not find expected '-' indicator
+
+# ✗ A key indented further than its neighbours: YAML reads it as part of the value above.
+  - name: Show the branch
+    if: github.ref == 'refs/heads/main'
+      run: echo "On main"
+# actionlint: could not parse as YAML: mapping values are not allowed in this context
+
+# ✗ The keys under env: are not indented, so they belong to the step, and env is empty.
+  - name: Greet
+    env:
+    GREETING: Hello
+    run: echo "$GREETING"
+# actionlint: unexpected key "GREETING" for step to run shell command
+```
+
+A missing space breaks things too: `-name: x` is a key called `-name`, not a list item, and `name:x` is plain text, not a key. A YAML error is often reported on a line next to the mistake rather than on it, so look a line or two above and below as well.
+
+Your editor helps. With a YAML or GitHub Actions extension, the breadcrumb bar above the file shows where the cursor is, for example `jobs › report › steps › 2 › if`: the `if` of the step at index 2, which is the third step, because the editor counts from 0. If a key shows up under the wrong step, its indentation is wrong. Indentation guides (the thin vertical lines) show which keys line up.
+
+> **Other YAML traps in workflows**
 > - `true` / `false` are booleans; `'true'` is a string. Inputs and expressions compare them differently.
 > - A colon followed by a space inside an unquoted value (`run: echo Note: done`) breaks parsing. Quote the value or use a block: `run: |`.
 > - Indent with spaces only (2 per level). Tabs are invalid YAML.
 
-📖 Docs: [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), [`run-name`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#run-name), [`jobs.<job_id>.steps[*].uses`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsuses), [`jobs.<job_id>.steps[*].run`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsrun), [actions/checkout](https://github.com/actions/checkout)
+📖 Docs: [About YAML syntax for workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#about-yaml-syntax-for-workflows), [`jobs.<job_id>.steps`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idsteps), [Learn YAML in Y minutes](https://learnxinyminutes.com/docs/yaml/) (linked from the GitHub docs), [YAML spec: collections](https://yaml.org/spec/1.2.2/#21-collections)
 
 ### Steps: what they share and how to pass data
 
