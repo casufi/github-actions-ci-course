@@ -46,6 +46,13 @@ const version = (ref) => {
 		return 'unknown';
 	}
 };
+// What step 2 would merge into results: course-sync when it already holds all of main (an open
+// PR 2, maybe with a conflict you resolved on it), otherwise main itself.
+const syncRef = () => {
+	const sync = `origin/${SYNC_BRANCH}`;
+	const has = spawnSync('git', ['merge-base', '--is-ancestor', 'origin/main', sync], { stdio: 'ignore' });
+	return has.status === 0 ? sync : 'origin/main';
+};
 let warnedOldGit = false;
 // Predict merge conflicts between results and the incoming course commit without touching the working tree.
 const detectConflicts = (resultsRef, targetRef) => {
@@ -120,7 +127,7 @@ if (values.check) {
 	const mine = version('origin/main');
 	const theirs = version('upstream/main');
 	console.log(`Your copy: course ${mine} (your main).  Template: course ${theirs}.`);
-	const incomingRef = notInMain > 0 ? 'upstream/main' : 'origin/main';
+	const incomingRef = notInMain > 0 ? 'upstream/main' : syncRef();
 	if (notInMain === 0) {
 		console.log('\n✔ Your main has every course change.');
 		if (notInResults > 0) {
@@ -168,10 +175,11 @@ const openPr = (base, head) =>
 // Point the temporary branch on GitHub at `ref`. When no PR is open yet, force-update it so
 // a previous branch that merged `results` (to resolve a conflict) can be reused cleanly.
 // When a PR is already open, keep any conflict-resolution merge commit already on it.
+// Returns the ref the branch on GitHub now points at.
 const pushBranch = (ref, branch, { isOpen = false } = {}) => {
 	if (isOpen) {
 		const check = spawnSync('git', ['merge-base', '--is-ancestor', ref, `origin/${branch}`], { stdio: 'ignore' });
-		if (check.status === 0) return;
+		if (check.status === 0) return `origin/${branch}`;
 	}
 	try {
 		const args = ['push', '--quiet', ...(isOpen ? [] : ['--force']), 'origin', `${ref}:refs/heads/${branch}`];
@@ -182,6 +190,7 @@ const pushBranch = (ref, branch, { isOpen = false } = {}) => {
 				`If an old ${branch} branch on GitHub is not part of the course history, delete it on GitHub and run npm run update again.`,
 		);
 	}
+	return ref;
 };
 const createPr = (base, head, title, summary, opts) =>
 	execFileSync('gh', ['pr', 'create', '--repo', copy, '--base', base, '--head', head, '--title', title, '--body', prBody(summary, opts)], {
@@ -201,8 +210,10 @@ if (next.step === 1) {
 	console.log(`Step 1 of 2: the course update for your main.\n\n${next.url ? '✔ Already open (now up to date with the template)' : '✔ Opened'}: ${url}`);
 	console.log('\nWait for its checks, merge it on GitHub, then run `npm run update` again for step 2.');
 } else if (next.step === 2) {
-	const conflicts = detectConflicts(`origin/${results}`, 'origin/main');
-	pushBranch('origin/main', SYNC_BRANCH, { isOpen: Boolean(next.url) });
+	// Predict from what course-sync holds after the push, so a conflict already resolved on an
+	// open PR 2 is not reported again.
+	const synced = pushBranch('origin/main', SYNC_BRANCH, { isOpen: Boolean(next.url) });
+	const conflicts = detectConflicts(`origin/${results}`, synced);
 	const url =
 		next.url ??
 		createPr(results, SYNC_BRANCH, '[course] Sync course updates', `Bring course ${version('origin/main')} from main into ${results}.`, {

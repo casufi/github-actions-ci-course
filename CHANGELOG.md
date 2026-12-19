@@ -22,7 +22,7 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 - `npm run update` and `npm run update:check` pre-check Step 2 (`course-sync` → `results`) with `git merge-tree` (Git 2.38+), print any predicted conflicting files and safe PR-based resolution steps, and put those instructions in the PR 2 description.
 - `docs/changing-the-course.md`: documents the ownership classes, priority rules and `seedUpdates`.
 - course-check (`integrity.mjs`) reads `ownership`: a task PR may not change any `course` or `generated` path, root config files such as `.gitignore` and `.editorconfig` included. A test keeps the two in agreement for every tracked file.
-- `npm run compat` checks each change against the base branch's `ownership` as well as the PR's, and reports a tracked path that the PR moves out of `generated` or `seed`.
+- `npm run compat` checks each change against the base branch's `ownership` as well as the PR's, and reports a tracked path or an `ownership` pattern that the PR moves out of `generated`, `seed` or `student`.
 - `biome.json`: the course's Biome settings: single quotes, semicolons, trailing commas, parentheses around arrow parameters, a 120-character line width, and files ignored by `.gitignore` left alone. Indentation comes from `.editorconfig`.
 
 ### Changed

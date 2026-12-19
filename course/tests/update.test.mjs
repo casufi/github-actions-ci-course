@@ -245,6 +245,11 @@ test('update detects sync conflicts, puts instructions in PR 2 and recovers on n
 	r = run();
 	assert.equal(r.status, 0, r.stderr);
 	assert.match(r.stdout, /Already open/);
+	// The conflict is resolved on course-sync, so neither command predicts it again.
+	assert.doesNotMatch(r.stdout, /Conflict predicted/);
+	r = run('--check');
+	assert.equal(r.status, 0, r.stderr);
+	assert.doesNotMatch(r.stdout, /will conflict/);
 
 	g(me, 'fetch', '-q', 'origin', 'course-sync');
 	g(me, 'push', '-q', 'origin', 'origin/course-sync:results');

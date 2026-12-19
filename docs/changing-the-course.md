@@ -105,7 +105,7 @@ A sync merge (`main` → `results`) conflicts only when both branches edited the
 
 Classification checks classes in order (`course`, `generated`, `seed`, `student`), so `modules/*/playground/README.md` is `course` while the rest of `playground/` is `seed`.
 
-course-check reads the same list: `integrity.mjs` blocks every `course` and `generated` path in a task PR, and `course/tests/integrity.test.mjs` checks that the two agree for every tracked file. A published path keeps its class. `npm run compat` checks each change against the base branch's `ownership` as well as the PR's, so a PR can't loosen a rule and use it at once, and it reports a tracked path that the PR moves out of `generated` or `seed`. To give a file a new owner, add a new path instead.
+course-check reads the same list: `integrity.mjs` blocks every `course` and `generated` path in a task PR, and `course/tests/integrity.test.mjs` checks that the two agree for every tracked file. A published path keeps its class. `npm run compat` checks each change against the base branch's `ownership` as well as the PR's, so a PR can't loosen a rule and use it at once, and it reports a tracked path or an `ownership` pattern that the PR moves out of `generated`, `seed` or `student` (`student` files are never in main, so each pattern is checked with an example path). To give a file a new owner, add a new path instead.
 
 **Exception for a real seed bug (`seedUpdates`).** If an existing `seed` file truly must be patched on `main`, add an entry to `seedUpdates` in `course/course.json` and mention the exact path in `CHANGELOG.md` under the same version:
 

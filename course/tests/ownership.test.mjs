@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loadCourse } from '../lib/course.mjs';
 import { git } from '../lib/git.mjs';
-import { checkOwnership, classifyPath, validateOwnership } from '../lib/ownership.mjs';
+import { checkOwnership, classifyPath, samplePath, validateOwnership } from '../lib/ownership.mjs';
 
 const course = loadCourse();
 const { ownership } = course;
@@ -164,6 +164,28 @@ test('moving an unchanged published seed file to another class is reported', () 
 	const { errors } = checkOwnership({ baseCourse: course, headCourse: head, headPaths: [notes] });
 	assert.equal(errors.length, 1);
 	assert.match(errors[0], /NOTES\.md: course\.json ownership moves it from "seed" to "course"/);
+});
+
+test('moving a student pattern to another class is reported without a file in main', () => {
+	const template = '.github/pull_request_template.md';
+	const head = clone(course);
+	head.ownership.student = head.ownership.student.filter((p) => p !== template);
+	head.ownership.course.push(template);
+	const { errors } = checkOwnership({ baseCourse: course, headCourse: head });
+	assert.equal(errors.length, 1);
+	assert.match(errors[0], /ownership\.student: "\.github\/pull_request_template\.md" no longer classifies as "student"/);
+
+	const dropped = clone(course);
+	dropped.ownership.student = dropped.ownership.student.filter((p) => p !== '.github/actions/**');
+	const gone = checkOwnership({ baseCourse: course, headCourse: dropped }).errors;
+	assert.match(gone.join('\n'), /"\.github\/actions\/\*\*" no longer classifies as "student" \(\.github\/actions\/x\/y is now "no class"\)/);
+});
+
+test('every ownership pattern has a sample path that it matches', () => {
+	for (const cls of ['course', 'generated', 'seed', 'student']) {
+		for (const p of ownership[cls]) assert.equal(classifyPath(samplePath(p), ownership) !== null, true, p);
+	}
+	assert.deepEqual(checkOwnership({ baseCourse: course, headCourse: course }).errors, []);
 });
 
 test('validateOwnership rejects malformed seedUpdates entries', () => {

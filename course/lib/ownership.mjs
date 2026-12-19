@@ -18,6 +18,11 @@ export function matchPattern(pattern, file) {
 	return new RegExp(`^${re}$`).test(file);
 }
 
+// An example path that `pattern` matches: each `**` becomes `x/y` and each `*` becomes `x`.
+export function samplePath(pattern) {
+	return pattern.replace(/\*\*/g, 'x/y').replace(/\*/g, 'x');
+}
+
 export function classifyPath(file, ownership) {
 	if (!ownership || typeof ownership !== 'object') return null;
 	for (const cls of CLASSES) {
@@ -125,6 +130,20 @@ export function checkOwnership({ baseCourse = null, headCourse, headPaths = [], 
 	}
 
 	if (baseOwnership) {
+		// Student paths are never tracked in main, so check the patterns themselves: an example
+		// path for every base pattern must keep its class.
+		for (const cls of ['generated', 'seed', 'student']) {
+			for (const pattern of baseOwnership[cls] ?? []) {
+				const sample = samplePath(pattern);
+				if (classifyPath(sample, baseOwnership) !== cls) continue;
+				const now = classifyPath(sample, ownership);
+				if (now !== cls) {
+					addError(
+						`ownership.${cls}: "${pattern}" no longer classifies as "${cls}" (${sample} is now "${now ?? 'no class'}"). A path keeps its owner once published.`,
+					);
+				}
+			}
+		}
 		const tracked = new Set([...headPaths, ...changes.map((c) => c.path)]);
 		for (const file of tracked) {
 			const before = classifyPath(file, baseOwnership);
