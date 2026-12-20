@@ -85,6 +85,42 @@ The commit author is your choice in `git config`. To show the App as the author,
 
 📖 [Making authenticated API requests with a GitHub App in a GitHub Actions workflow](https://docs.github.com/en/apps/creating-github-apps/authenticating-with-a-github-app/making-authenticated-api-requests-with-a-github-app-in-a-github-actions-workflow), [actions/create-github-app-token](https://github.com/actions/create-github-app-token#readme)
 
+### Real-world pattern: one repository writes to another
+
+A common setup: a separate deployment repository computes the next version and writes it into the `package.json` of the project's repository. The job then clones and pushes a **second** repository. `GITHUB_TOKEN` cannot do that: it only reaches the repository whose workflow runs. An App installed on both repositories can:
+
+```yaml
+- id: app-token
+  uses: actions/create-github-app-token@v3
+  with:
+    client-id: ${{ vars.DEPLOY_BOT_CLIENT_ID }}
+    private-key: ${{ secrets.DEPLOY_BOT_PRIVATE_KEY }}
+    repositories: my-app           # a token for the other repository (same owner)
+    permission-contents: write     # and no more than the push needs
+- uses: actions/checkout@v7
+  with:
+    repository: my-org/my-app      # clone the other repository...
+    token: ${{ steps.app-token.outputs.token }}
+    path: my-app                   # ...into a folder of its own
+- working-directory: my-app
+  env:
+    VERSION: ${{ steps.next.outputs.version }}   # computed by an earlier step
+  run: |
+    npm version "$VERSION" --no-git-tag-version  # writes package.json and package-lock.json
+    # git config user.name / user.email as in section 1
+    git commit -am "chore: set version $VERSION"
+    git push
+```
+
+What to think about:
+
+- **Install the App on the target repository.** `repositories:` limits the token to the repositories you list, and `permission-<name>` inputs limit what it may do there.
+- **The push starts the target's workflows**, because it is an App push (section 2). That is usually wanted: the project's CI checks the new version. If the target has its own bot that reacts to pushes, the loop guards of section 4 apply there.
+- **A protected target branch** needs the App on its ruleset's bypass list (as in task 06.4), or a pull request instead of a push. For a production repository, a PR that a person merges is often the safer design.
+- **One owner per file.** Once another repository writes `version`, a person editing it by hand in the project creates conflicts. Decide which side owns the field, and say so in the project's README.
+
+📖 [actions/checkout: checkout multiple repos](https://github.com/actions/checkout#checkout-multiple-repos-private), [create-github-app-token: a token for several repositories](https://github.com/actions/create-github-app-token#create-a-token-for-multiple-repositories-in-the-current-owners-installation), [`permission-<permission name>`](https://github.com/actions/create-github-app-token#permission-permission-name), [`npm version`](https://docs.npmjs.com/cli/commands/npm-version)
+
 ## 4. Loop guards
 
 A bot that reacts to pushes and also pushes can loop. Use more than one guard, because each has gaps:
