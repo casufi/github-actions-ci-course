@@ -16,6 +16,7 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ### Added
 
+- Module 02, section 3: a subsection "Reading a value from a file": `node -p` and `jq` on a checked-out file, paths relative to the working directory, assigning to a variable before writing `$GITHUB_OUTPUT` so that a failure stops the step, and `undefined`/`null` for a missing field. Task 02.2 Hint 1 points to it.
 - Module 01, section 2: a subsection "When a job needs `actions/checkout`": every job starts with an empty working directory, checkout is needed only when a step reads or runs a repository file, contexts, secrets, variables, `echo`, the job summary and the preinstalled tools work without it, and checkout is per job.
 
 ### Changed
