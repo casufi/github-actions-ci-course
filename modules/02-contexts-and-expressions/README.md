@@ -202,7 +202,7 @@ Submit each task as a PR into `results` titled `[02.N] ...`, as in [module 01](.
 
 ### 02.1 ⭐ Conditions with if (10 points)
 
-Create `.github/workflows/m02-conditions.yml`, on `pull_request` and `push` for `results`, with one job `report` (timeout 10 minutes or less) that:
+Create `.github/workflows/m02-conditions.yml`, on `pull_request` and `push` for `results`, with one job `report` (timeout 10 minutes or less). It reads no repository files, so it needs no checkout ([module 01](../01-workflow-basics/README.md#when-a-job-needs-actionscheckout)). The job:
 
 - **skips draft pull requests** with a job-level `if` (it must still run on pushes);
 - has a step that runs only on `pull_request` and one that runs only on `push`;
@@ -252,7 +252,7 @@ Create `.github/workflows/m02-outputs.yml`, on `pull_request` and `push` for `re
   - writes `short_sha`, the first 7 characters of the run's commit SHA (`github.sha`; on a PR this is the temporary merge commit from section 1, which is fine here), to `$GITHUB_OUTPUT`;
   - writes one variable to `$GITHUB_ENV`, which a later step of `prepare` uses;
 - **`prepare`** publishes both values as job outputs `version` and `short_sha`.
-- **`report`** needs `prepare`, maps both outputs into `env`, and writes them to the job summary, for example `v1.4.2 (abc1234)`.
+- **`report`** needs `prepare`, maps both outputs into `env`, and writes them to the job summary, for example `v1.4.2 (abc1234)`. It reads no files, so it needs no checkout: the values arrive through `needs`.
 
 Both jobs: timeout 10 minutes or less.
 
@@ -284,7 +284,7 @@ The [`playground/`](playground/) has a small module with tests. Create `.github/
 - job `test` with a matrix: `node` = 22, 24, 26 on `os` = `ubuntu-latest`, **plus** one extra combination added with `include`: `windows-latest` with Node.js 26;
 - `fail-fast: false`;
 - `runs-on` and the job `name` use the matrix values;
-- `actions/setup-node@v7` installs `matrix.node`; then run only the playground tests: `node --test "modules/02-contexts-and-expressions/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
+- checkout (the tests are files of the repository), then `actions/setup-node@v7` installs `matrix.node`; then run only the playground tests: `node --test "modules/02-contexts-and-expressions/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
 - `timeout-minutes` of 15 or less.
 
 This workflow should add four checks to the PR, one per cell.

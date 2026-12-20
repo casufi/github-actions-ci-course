@@ -55,6 +55,16 @@ jobs:                            # WHAT: a map of jobs, keyed by job id
 
 A runner starts with **no copy of your code**. That is why almost every job starts with `actions/checkout`.
 
+#### When a job needs `actions/checkout`
+
+Every job starts on a fresh runner with an **empty** working directory. `actions/checkout` clones the repository into it, and nothing else does. So:
+
+- A job needs checkout when one of its steps reads or runs a file from the repository: a script (`node scripts/x.mjs`), tests, `package.json`, a local action (`uses: ./...`).
+- A job that only uses contexts and tools does **not** need it: `github.*`, `inputs.*`, `env`, `vars`, `secrets`, `echo`, writing to `$GITHUB_STEP_SUMMARY` or `$GITHUB_OUTPUT`, and the preinstalled `node` or `gh` (without a checkout, `gh` needs `--repo "$GITHUB_REPOSITORY"`). All of these come from GitHub and the runner, not from your files.
+- Checkout is per job, not per workflow: in a workflow with two jobs that both read files, both jobs check out. Steps of one job share the clone (below).
+
+Leaving out a checkout that a job does not need makes it faster, and keeps your code away from jobs that hold write tokens (module 03). When you are not sure, look at the job's steps: if none of them names a file of the repository, it needs no checkout. Each task in this course says when a job needs it or must not have it.
+
 `uses: owner/repo@ref` runs an action published in another repository. `@v7` is a moving tag that points to the latest 7.x release. In module 07 you will learn why teams lock actions to exact commits.
 
 An optional top-level `run-name` gives each run its own title in the run list, and may use expressions: `run-name: Deploy to ${{ inputs.environment }}`. Without it, a run is named after the commit or PR.
@@ -466,7 +476,7 @@ Create `.github/workflows/m01-manual.yml`, a pretend "deploy" you start by hand:
   - `dry_run`: `boolean`, default `true`;
   - `reason`: `string`, required;
 - `run-name` includes the chosen environment, so the run list reads like "Deploy to production";
-- one job with the id `deploy`, `timeout-minutes` between 1 and 10, that prints all three values;
+- one job with the id `deploy`, `timeout-minutes` between 1 and 10, that prints all three values. It reads no repository files, so it needs no checkout ([When a job needs `actions/checkout`](#when-a-job-needs-actionscheckout));
 - inputs reach the script through `env`. Writing `${{ inputs.* }}` inside a `run:` script fails the check.
 
 course-check grades this task by reading the file; it does not run the workflow. After merging, open **Actions → your workflow → Run workflow** and try it, or from a terminal: `gh workflow run m01-manual.yml -f environment=production -f reason="First try"`, then `gh run watch`. The button (and `gh workflow run`) only works once the file is on the default branch, which is why this task has no runtime check. When you change the workflow later, `gh workflow run m01-manual.yml --ref <your-branch> ...` runs your branch's version before that PR is merged.
@@ -499,7 +509,7 @@ The folder [`playground/`](playground/) holds a tiny module (`sum.mjs`), its tes
 
 - triggers: `pull_request` and `push`, both only for `results`, and only when files under `modules/01-workflow-basics/playground/**` or the workflow file itself (`.github/workflows/m01-pipeline.yml`) change;
 - workflow-level `concurrency`: the group name combines the workflow name with the PR branch (or, for a push, the pushed branch), so runs of different workflows or different PRs never cancel each other; cancel in-progress runs **only** for pull requests;
-- job `lint` runs `node modules/01-workflow-basics/playground/lint.mjs`;
+- job `lint` runs `node modules/01-workflow-basics/playground/lint.mjs`. Both jobs run files from the repository, so each of them starts with its own checkout;
 - job `test` starts only after `lint` succeeds and runs only the playground tests: `node --test "modules/01-workflow-basics/playground/*.test.mjs"`. Keep the quotes, so Node expands the pattern itself. A bare `node --test` searches the **whole repository** and also picks up the course's own checks in `course/checks/`, which fail in this job ([Node test runner docs](https://nodejs.org/api/test.html#running-tests-from-the-command-line));
 - both jobs have `timeout-minutes` between 1 and 10.
 

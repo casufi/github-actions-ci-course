@@ -12,6 +12,16 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-20
+
+### Added
+
+- Module 01, section 2: a subsection "When a job needs `actions/checkout`": every job starts with an empty working directory, checkout is needed only when a step reads or runs a repository file, contexts, secrets, variables, `echo`, the job summary and the preinstalled tools work without it, and checkout is per job.
+
+### Changed
+
+- Tasks say whether a job needs a checkout where it was not stated: 01.2 and 02.1 and the `report` job of 02.2 need none; both jobs of 01.3, and the workflows of 02.3, 03.3 (tests), 04.2, 04.3, 05.1, 05.2, 05.3 and 08.1 check out.
+
 ## [1.6.2] - 2026-12-20
 
 ### Added

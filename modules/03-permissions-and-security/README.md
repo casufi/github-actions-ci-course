@@ -274,7 +274,7 @@ The script receives a `context` object; `context.payload` is the event payload. 
 **`.github/workflows/m03-pr-tests.yml`** (give it a `name`, for example `PR tests`):
 
 - only `pull_request` for `results`, read-only permissions, with a `paths:` filter on `modules/03-permissions-and-security/playground/**` and `.github/workflows/m03-pr-*.yml` (so the tests, and the comment after them, run only for module 03);
-- runs only the playground tests: `node --test "modules/03-permissions-and-security/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
+- checks out the code and runs only the playground tests: `node --test "modules/03-permissions-and-security/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
 - writes the PR number and `passed`/`failed` to a file (JSON is fine) and uploads it with `actions/upload-artifact@v7`. Failing tests must still produce the file, so the comment workflow can say "failed", and must still turn the run red. Run the tests in their own step with an `id`, then write the file and upload it in later steps with `if: ${{ !cancelled() }}`, reading the test step's result from `steps.<id>.outcome` (`success` or `failure`). Do not copy the `if`/`else` from `pr-preview.yml`: it records the result but exits with 0, so a PR with broken tests would get a green check.
 
 **`.github/workflows/m03-pr-comment.yml`**:
