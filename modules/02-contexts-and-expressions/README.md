@@ -105,7 +105,9 @@ Remember the model: steps of a job share a disk but not a shell; jobs share noth
   run: echo "$VERSION $BUILD_KIND"
 ```
 
-`$GITHUB_OUTPUT` creates named, explicit outputs; prefer it. `$GITHUB_ENV` is convenient but invisible: a later reader cannot see where a variable came from. Multiline values need the `name<<DELIMITER` syntax described in the docs.
+`$GITHUB_OUTPUT` creates named, explicit outputs; prefer it. `$GITHUB_ENV` is convenient but invisible: a later reader cannot see where a variable came from.
+
+Both reach **only the later steps of the same job**. Another job runs on another runner and never sees them. To hand a value to another job, publish a step output as a job output (next subsection). Also, an expression cannot read a shell variable: `${{ $VERSION }}` is an error, because `${{ }}` is evaluated by GitHub before any shell runs. Expressions read contexts, such as `steps.<id>.outputs.version`. Multiline values need the `name<<DELIMITER` syntax described in the docs.
 
 📖 [Setting an output parameter](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-output-parameter), [Setting an environment variable](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-environment-variable), [Multiline strings](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#multiline-strings)
 
@@ -131,6 +133,8 @@ Values often live in a file of the repository: the version in `package.json`, th
 📖 [Node.js `-p`](https://nodejs.org/api/cli.html#-p---print-script), [jq manual](https://jqlang.org/manual/), [Software installed on GitHub-hosted runners](https://github.com/actions/runner-images#available-images)
 
 ### Between jobs: job outputs and `needs`
+
+For a value, the only way between jobs is a chain of three links: a step writes `$GITHUB_OUTPUT`, the job lists it under `outputs:`, and a job that `needs` it reads `needs.<job>.outputs.<name>`. `$GITHUB_ENV` is not part of it.
 
 ```yaml
 jobs:
@@ -271,7 +275,7 @@ Create `.github/workflows/m02-outputs.yml`, on `pull_request` and `push` for `re
 - **`prepare`** checks out the code, then in a step with an `id`:
   - reads `version` from [`playground/package.json`](playground/package.json) and writes it to `$GITHUB_OUTPUT`;
   - writes `short_sha`, the first 7 characters of the run's commit SHA (`github.sha`; on a PR this is the temporary merge commit from section 1, which is fine here), to `$GITHUB_OUTPUT`;
-  - writes one variable to `$GITHUB_ENV`, which a later step of `prepare` uses;
+  - writes one more variable to `$GITHUB_ENV`, and uses it in a later step **of `prepare`**. This part is only practice with `$GITHUB_ENV` inside one job: it never reaches `report`, and the two values travel to `report` only as job outputs (section 3);
 - **`prepare`** publishes both values as job outputs `version` and `short_sha`.
 - **`report`** needs `prepare`, maps both outputs into `env`, and writes them to the job summary, for example `v1.4.2 (abc1234)`. It reads no files, so it needs no checkout: the values arrive through `needs`.
 
