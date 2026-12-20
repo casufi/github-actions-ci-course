@@ -208,7 +208,7 @@ Create `.github/workflows/m02-conditions.yml`, on `pull_request` and `push` for 
 - has a step that runs only on `pull_request` and one that runs only on `push`;
 - has a step with `if: failure()` and a step with `if: always()`;
 - maps an optional secret `DEMO_TOKEN` into `env` and runs one step **only when it is set** (`secrets` cannot appear in `if`);
-- reads a repository variable `GREETING` with a fallback, so the workflow works whether or not the variable exists.
+- maps a repository variable `GREETING` into `env` too, with a fallback value in the same expression, so the workflow works whether or not the variable exists, and prints it from there. The check looks for the fallback in an `env:` block, not in a `run:` script: values reach scripts through `env` ([module 01, section 3](../01-workflow-basics/README.md#never-paste-values-into-scripts)).
 
 Then try it: add a `DEMO_TOKEN` secret and a `GREETING` variable (**Settings → Secrets and variables → Actions**, or `gh secret set DEMO_TOKEN` and `gh variable set GREETING --body "Hello"`), re-run the workflow (**Re-run jobs** on the run page, or push a commit), and see what changes. Print the secret and watch it become `***`. To see the draft condition, turn your PR into a draft (`gh pr ready --undo`) and push a commit: the job is skipped. Turning the PR into a draft and back starts nothing by itself, because `converted_to_draft` and `ready_for_review` are not default `types`, and **Re-run jobs** replays the old event, in which the PR was not a draft. In a real project, add `ready_for_review` to the `types` (section 2).
 

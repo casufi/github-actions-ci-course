@@ -21,6 +21,7 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ### Changed
 
+- Task 02.1: the `GREETING` bullet now says that the variable and its fallback go into `env`, which is where the check has always looked for them.
 - Task 01.1 Hint 3 and task 01.2 point to the new subsection; README rule 5 of "How points are credited" says how a pending task gets credited after a fix.
 
 ## [1.6.1] - 2026-12-19
