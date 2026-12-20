@@ -266,7 +266,7 @@ Then create `.github/workflows/m07-composite.yml` on `pull_request` to `results`
 - a matrix over both package folders: `modules/07-organizing-ci/playground/packages/versions` and `modules/07-organizing-ci/playground/packages/tags`;
 - checks out, then calls the action with `uses: $/.github/actions/node-project`, in a step with an `id`, passing the matrix folder as `working-directory`;
 - runs `npm test` in that folder;
-- writes the action's `node-version` output to the job summary through `env`.
+- maps the action's `node-version` output (`steps.<id>.outputs.node-version`) into `env` and appends it to `$GITHUB_STEP_SUMMARY`, the job summary ([module 01, section 8](../01-workflow-basics/README.md#8-reading-logs-and-debugging)).
 
 <details>
 <summary>Hint 1: the cache path</summary>
@@ -285,13 +285,13 @@ Composite steps have no default shell. Add `shell: bash` to every `run` step.
 Create `.github/workflows/m07-node-test.yml`, triggered by `workflow_call`:
 
 - input `working-directory`: `type: string`, `required: true`;
-- one job that checks out, uses your 07.1 action, runs the package's tests, and exposes the number of passing tests as a job output `passed`;
+- one job that checks out, uses your 07.1 action, runs the package's tests, and exposes the number of passing tests as a job output `passed`, mapped from a step output ([module 02, section 3](../02-contexts-and-expressions/README.md#between-jobs-job-outputs-and-needs));
 - workflow output `passed` mapped from that job output.
 
 Then `.github/workflows/m07-ci.yml` on `pull_request` to `results`:
 
 - two jobs, one per package, each calling the reusable workflow with `uses: $/.github/workflows/m07-node-test.yml`, its own `permissions`, and no `secrets: inherit`;
-- a third job that `needs` both and writes both `passed` values to the summary through `env`.
+- a third job that `needs` both, maps both `passed` values (`needs.<job>.outputs.passed`) into `env` and appends them to `$GITHUB_STEP_SUMMARY`.
 
 <details>
 <summary>Hint 1: counting passing tests</summary>

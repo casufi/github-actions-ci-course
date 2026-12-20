@@ -220,8 +220,8 @@ Submit each task as a PR into `results` titled `[04.N] ...`, as in [module 01](.
    - `pull_request` and `push` for `results`, only when files under `modules/04-node-in-ci/playground/**` or the workflow file itself (`.github/workflows/m04-node.yml`) change;
    - a job `build` with these steps:
      - checkout;
-     - `actions/setup-node@v7` that reads the Node.js version from `playground/.nvmrc` and caches npm, keyed on **the playground's** `package-lock.json` (not one in the repository root);
-     - `npm ci`, then `npm test`, both run in the playground folder (section 4).
+     - `actions/setup-node@v7` that reads the Node.js version from `playground/.nvmrc` (`node-version-file`, [section 1](#1-choosing-the-nodejs-version)) and caches npm (`cache: npm`), keyed on **the playground's** `package-lock.json` (`cache-dependency-path`, not one in the repository root; [section 3](#3-caching-dependencies));
+     - `npm ci`, then `npm test`, both run in the playground folder through `working-directory`: on the `npm ci` step, or once for the job in `defaults.run.working-directory` ([section 4](#4-working-directories)). The check reads that key, so a `cd` inside the script does not count.
 
 **Try it (optional, course-check does not check this):** push a second commit to the same PR and compare the setup-node step of the two runs: the second one should report a cache hit.
 
@@ -235,14 +235,15 @@ Submit each task as a PR into `results` titled `[04.N] ...`, as in [module 01](.
 
 Write `playground/scripts/check-todos.mjs`, a dependency-free ESM script:
 
+- imports only Node.js built-ins, written with the `node:` prefix (`node:fs`, not `fs`; [section 5](#5-nodejs-scripts-for-ci));
 - usage, from the playground folder: `node scripts/check-todos.mjs [dir]`. `dir` is optional (default `src`) and relative to the current folder. The script scans `.js`, `.mjs` and `.ts` files in it and all its subfolders, skipping `node_modules`;
-- a line with `TODO` → a **warning** annotation: `::warning file=<path>,line=<n>::<message>`. A `TODO` directly followed by an issue reference in parentheses, such as `TODO(#12)`, is fine and is not reported;
+- a line with `TODO` → a **warning** annotation ([module 01, section 8](../01-workflow-basics/README.md#8-reading-logs-and-debugging)): `::warning file=<path>,line=<n>::<message>`. A `TODO` directly followed by an issue reference in parentheses, such as `TODO(#12)`, is fine and is not reported;
 - a line with `FIXME` → an **error** annotation in the same format;
 - `<path>` is relative to the current directory, with forward slashes, for example `src/deep/b.ts`;
-- writes `count=<number of findings>` to `$GITHUB_OUTPUT` and a Markdown table to `$GITHUB_STEP_SUMMARY`;
+- writes `count=<number of findings>` to `$GITHUB_OUTPUT` and a Markdown table to `$GITHUB_STEP_SUMMARY` ([section 5](#5-nodejs-scripts-for-ci) shows both from Node.js);
 - exit code `0` with only warnings, `1` with at least one FIXME, `2` if the directory does not exist (with a message on stderr).
 
-Then create `.github/workflows/m04-todos.yml`, on `pull_request` and `push` for `results`, with a `paths:` filter like 04.1's: the playground (`modules/04-node-in-ci/playground/**`) and this workflow's own file (`.github/workflows/m04-todos.yml`). After a checkout, it runs the script on the playground's `src` in a step with an `id`, and prints the count in a **later** step that reads the step output through `env`.
+Then create `.github/workflows/m04-todos.yml`, on `pull_request` and `push` for `results`, with a `paths:` filter like 04.1's: the playground (`modules/04-node-in-ci/playground/**`) and this workflow's own file (`.github/workflows/m04-todos.yml`). After a checkout, it runs the script on the playground's `src` in a step with an `id`, and prints the count in a **later** step that reads the step output (`steps.<id>.outputs.count`) through `env` ([module 02, section 3](../02-contexts-and-expressions/README.md#between-steps-github_output-and-github_env)).
 
 The grader runs your script against its own small test projects, so the format matters. **Try it (optional):** open the PR's **Files changed** tab afterwards: the warnings appear next to the lines in `src/`.
 
@@ -274,9 +275,9 @@ The workflow commands are just text, so run the script in a terminal and read th
 
 1. Write tests for [`playground/src/bump.mjs`](playground/src/bump.mjs) in `playground/test/*.test.mjs`, using only `node:test` and `node:assert/strict`. Do not change `src/bump.mjs`.
 2. Create `.github/workflows/m04-test.yml`, on `pull_request` and `push` for `results`, with a `paths:` filter on the playground and this workflow's own file (`.github/workflows/m04-test.yml`), and with a job `test` that checks out the code, installs the playground's dependencies and runs its tests with:
-   - coverage collected and the run failing below **90% lines**;
-   - a `spec` reporter to the log and a `junit` reporter to a file;
-   - the JUnit file uploaded as an artifact even when tests fail.
+   - coverage collected (`--experimental-test-coverage`) and the run failing below **90% lines** (`--test-coverage-lines=90`; [section 6](#6-nodetest));
+   - a `spec` reporter to the log and a `junit` reporter to a file (`--test-reporter` with `--test-reporter-destination`, section 6);
+   - the JUnit file uploaded with `actions/upload-artifact@v7` ([section 7](#7-artifacts)) even when tests fail (`if: ${{ !cancelled() }}`, [module 02](../02-contexts-and-expressions/README.md#status-check-functions)).
 
 Your workflow gates on lines only. The grader is stricter: it runs your tests itself and requires 90% line **and** 80% branch coverage of `src/bump.mjs`. Then it runs them **seven more times against versions of `bump.mjs` with a bug injected**. Each time, at least one of your tests must fail. Read the comments in `bump.mjs` carefully: they describe behaviour your tests should pin down.
 

@@ -39,7 +39,7 @@ test('reads a pull_request payload from GITHUB_EVENT_PATH', () => {
 	assert.equal(out(r, 'is_draft'), 'false', 'output is_draft=false');
 	assert.equal(out(r, 'author'), 'octocat', 'output author=octocat');
 	assert.deepEqual(JSON.parse(out(r, 'labels') ?? 'null'), ['ci', 'enhancement'], 'output labels as a one-line JSON array of names');
-	assert.match(r.summary, /Add the release workflow/, 'put the title in the job summary');
+	assert.match(r.summary, /Add the release workflow/, 'append the title to `$GITHUB_STEP_SUMMARY` (the job summary)');
 });
 
 test('drafts and PRs without labels', () => {
@@ -47,8 +47,8 @@ test('drafts and PRs without labels', () => {
 	p.pull_request.draft = true;
 	p.pull_request.labels = [];
 	const r = run(p);
-	assert.equal(out(r, 'is_draft'), 'true');
-	assert.deepEqual(JSON.parse(out(r, 'labels') ?? 'null'), []);
+	assert.equal(out(r, 'is_draft'), 'true', 'output is_draft=true for a draft');
+	assert.deepEqual(JSON.parse(out(r, 'labels') ?? 'null'), [], 'output labels=[] when the PR has no labels');
 });
 
 test('a push payload is a usage error (exit 2)', () => {

@@ -26,6 +26,15 @@ Raise the **minor** version (`1.0.0` → `1.1.0`) for:
 - a new task in a module that has fewer than 4 active tasks, or a new module, with ids never used before;
 - retiring a task or a module (below).
 
+## Writing a task and its check
+
+A learner may start a task a day after reading the module, so a task must make sense on its own:
+
+- **Every requirement the check enforces is in the task text.** If the check looks for a key, a flag, a file path, an expression or a job id, the task names it. A hint may explain how, but never be the only place a requirement appears.
+- **The check's messages use the task's words.** If the task says `$GITHUB_STEP_SUMMARY`, the message says `$GITHUB_STEP_SUMMARY` too, not only "the job summary".
+- **Name what comes from earlier and link back.** When a task relies on something taught before (the job summary, step outputs, `GH_TOKEN`, an App token), name it in the task and link to the section that explains it, for example `([module 01, section 8](../01-workflow-basics/README.md#8-reading-logs-and-debugging))`. Do not explain it again.
+- **Accept equivalent forms.** Where a value may sit in a step's or the job's `env:`, the check accepts both.
+
 ## Changing a task in substance: retire and replace
 
 A task "changes in substance" when a learner who completed the old version would not pass the new one, or when its points or difficulty change. Then:

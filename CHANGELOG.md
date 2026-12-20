@@ -12,6 +12,14 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.6.5] - 2026-12-21
+
+### Changed
+
+- All tasks, modules 01–08: every requirement a check enforces is now named in the task text, and a task names what it uses from an earlier module with a link back to that section instead of relying on memory. Examples: 02.2 says `$GITHUB_STEP_SUMMARY` and the full `package.json` path; 03.1 names `--edit-last`, `--create-if-none` and `GH_TOKEN`; 04.1 names `working-directory`; 04.2 the `node:` prefix; 05.2 the three API headers and `pull-requests: read`; 06.1 the fork `if`, `ref: ${{ github.head_ref }}` and the `git diff --quiet` test; 08.3 the commit step's `if:` on `steps.<id>.outputs.changed`.
+- Task checks: messages use the task's words (02.2 and 05.1 name `$GITHUB_STEP_SUMMARY`; 01.2 and 03.4 assertions that had no message now say what is expected). Checks 05.3, 06.4, 08.1, 08.3 and 08.4 also accept the value in the job's `env:`, not only the step's. Nothing that passed before fails now.
+- docs/changing-the-course.md: a section "Writing a task and its check" with these rules.
+
 ## [1.6.4] - 2026-12-20
 
 ### Changed

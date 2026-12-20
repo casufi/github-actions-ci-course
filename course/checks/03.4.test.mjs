@@ -19,7 +19,7 @@ const rule = (rules, type) => rules.find((r) => r.type === type);
 
 test('the exported ruleset targets results and is active', () => {
 	const r = load();
-	assert.equal(r.target, 'branch');
+	assert.equal(r.target, 'branch', 'export a **branch** ruleset (`"target": "branch"`)');
 	assert.equal(r.enforcement, 'active', 'enforcement must be `active` (not evaluate or disabled)');
 	const include = r.conditions?.ref_name?.include ?? [];
 	assert.ok(include.includes('refs/heads/results') || include.includes('~DEFAULT_BRANCH'), 'target the `results` branch');

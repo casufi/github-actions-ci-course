@@ -215,11 +215,11 @@ Submit each task as a PR into `results` titled `[03.N] ...`, as in [module 01](.
 
 ### 03.1 ⭐ Least-privilege GITHUB_TOKEN (10 points)
 
-1. Add top-level `permissions` to **every** workflow from modules 01 and 02. Most need only `contents: read`; `m01-manual.yml` does not even need that.
+1. Add top-level `permissions` ([section 2](#permissions)) to **every** workflow from modules 01 and 02; from this module on, the hygiene check requires them ([section 6](#6-ci-hygiene-new-rules)). Most need only `contents: read`; `m01-manual.yml` does not even need that.
 2. Create `.github/workflows/m03-token.yml` on `pull_request` for `results`:
    - top-level `permissions: {}`;
    - one job `comment` with `pull-requests: write` and nothing else that writes, and no checkout (it does not need the code);
-   - it posts a "sticky" comment on the PR with `gh pr comment`: the first run creates it, later runs edit the same comment instead of adding new ones;
+   - it posts a "sticky" comment on the PR with `gh pr comment` and its flags `--edit-last` and `--create-if-none`: the first run creates the comment, later runs edit the same comment instead of adding new ones. `gh` reads its token from the `GH_TOKEN` environment variable, so map the job's token into `env` as `GH_TOKEN` (Hint 1);
    - a `paths:` filter so it runs only for module 03: `.github/workflows/m03-token.yml` itself (otherwise it would not run on this PR) and `modules/03-permissions-and-security/playground/**`. Without it, every later PR in the course gets this comment, and in module 08 it would overwrite another bot comment.
 
 The grader checks that the comment from `github-actions[bot]` exists.
@@ -242,9 +242,9 @@ Every job log starts with a **Set up job** section. Expand it and find **GITHUB_
 
 [`vulnerable/m03-greet.yml`](vulnerable/m03-greet.yml) is a real-looking workflow with four injection points and a permission nobody uses. Copy it to `.github/workflows/m03-greet.yml` and fix it:
 
-- no untrusted expression inside any `run:` or `script:`; the PR title, body and branch reach the scripts through `env`;
+- no untrusted expression inside any `run:` or `script:`; the PR title, body and branch (`github.event.pull_request.title`, `github.event.pull_request.body`, `github.head_ref`) reach the scripts through `env` ([section 3](#3-script-injection));
 - the `github-script` step contains no `${{ }}` at all;
-- keep the behaviour: WIP warning, body line count, branch and title length in the summary;
+- keep the job id `greet`, the `edited` type in the trigger, and the behaviour: WIP warning, body line count (`wc -l`), branch and title length in the summary;
 - remove the write permission.
 
 Then **attack your own fix**: give the PR a title containing a double quote and a command substitution, for example `[03.2] Fix "injection" $(whoami)`. The grader checks that the title contains `"` and `$(` and that the workflow passed. (Try the original file with that title on a throwaway branch if you are curious why.)
@@ -284,8 +284,8 @@ The script receives a `context` object; `context.payload` is the event payload. 
 - one job with `actions: read` and `pull-requests: write`;
 - a job-level `if` on the run that triggered it: that it came from a `pull_request` (`github.event.workflow_run.event == 'pull_request'`). You may also check `github.event.workflow_run.conclusion`, but not only for `'success'`: then a failed test run never gets its "failed" comment;
 - **no checkout**;
-- downloads the artifact with `actions/download-artifact@v8` (`run-id` and `github-token` are needed to reach another run's artifacts);
-- validates the PR number (digits only) and the result before using them, then comments.
+- downloads the artifact with `actions/download-artifact@v8` (`run-id: ${{ github.event.workflow_run.id }}` and `github-token` are needed to reach another run's artifacts);
+- validates the PR number and the result before using them, then comments. The number must be digits only: the check looks for a `^[0-9]+$` (or `^\d+$`) test, or `Number.isInteger` (Hint 1).
 
 The grader checks both files and that the tests workflow passed. The comment workflow starts working after you merge (see section 4). Your 03.4 PR adds `playground/ruleset.json`; that file is in the playground, so the tests workflow runs on that PR, and the comment appears there. PRs of later modules do not match the `paths`, so they get no comment from it.
 

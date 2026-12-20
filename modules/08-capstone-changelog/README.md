@@ -180,8 +180,9 @@ Submit each task as a PR into `results` titled `[08.N] ...`, as in [module 01](.
    Exit `0` if the description is valid, `1` if not, `2` if `PR_NUMBER` is missing or not a number.
 3. Create `.github/workflows/m08-description.yml` on `pull_request` (`opened`, `edited`, `synchronize`, `reopened`) to `results`:
    - a checkout (the script and your validator are files of the repository), then a step that runs the script, with an `id` and `continue-on-error: true`, and the body passed through `env`;
-   - a step that creates or updates one sticky comment from the file;
-   - a step that fails the job if the description was invalid (section 4 shows the pattern).
+   - the job has `pull-requests: write` ([module 03, section 2](../03-permissions-and-security/README.md#permissions));
+   - a step that creates or updates one sticky comment from the file ([section 4](#4-sticky-comments));
+   - a last step with `if: steps.<id>.outcome == 'failure'` that fails the job if the description was invalid (section 4 shows the pattern).
 4. Clean up:
    - **delete `m05-description.yml`**: the new workflow replaces it;
    - delete `m03-token.yml` too: it was an exercise, and its `--edit-last` could overwrite your preview comment (section 4);
@@ -246,15 +247,15 @@ Split the file into three parts: lines before `## [Unreleased]`, the Unreleased 
 1. Write `playground/scripts/update-changelog.mjs`:
    - reads `PR_BODY`, `PR_NUMBER` and `CHANGELOG_PATH` (default: the playground's `CHANGELOG.md`) from the environment;
    - validates the body with your 05.3 validator and adds the entries with `addEntries`;
-   - writes the step output `changed=true` or `changed=false`;
+   - writes the step output `changed=true` or `changed=false` to `$GITHUB_OUTPUT`;
    - exit `1` (and leave the file alone) for an invalid body, `2` if `PR_NUMBER` is missing or not a number. A body with `- none` changes nothing.
 2. Create `.github/workflows/m08-changelog.yml`:
    - on `pull_request` `closed` to `results`, and the job runs only if the PR was merged;
    - one fixed concurrency group, `cancel-in-progress: false`;
-   - creates an App token, and checks out `results` with it;
+   - creates an App token, and checks out `results` with it, as your 06.4 bot does ([module 06, section 3](../06-committing-bots/README.md#3-github-app-installation-tokens));
    - installs the playground's dependencies;
    - runs the script in a step with an `id`, with the body passed through `env`;
-   - commits **only if `changed` is `true`**, with `[skip ci]` in the message, and pushes with `push-with-retry.mjs`;
+   - commits **only if `changed` is `true`**, in a step with `if: steps.<id>.outputs.changed == 'true'` (an `if` inside the script does not count), with `[skip ci]` in the message, and pushes with `push-with-retry.mjs`;
    - `GITHUB_TOKEN` gets no write scope.
 
 This task is proven after the merge: the PR you merge for 08.3 needs at least one changelog entry, and `PROGRESS.md` shows the task as pending until `(#<its number>)` is in `CHANGELOG.md` on `results`. The progress bot waits up to 4 minutes for it. If your bot took longer, run **Actions → Course progress → Run workflow** on `results` (or `gh workflow run course-progress.yml --ref results`).

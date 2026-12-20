@@ -15,23 +15,23 @@ test('is started by hand only', () => {
 test('input "environment" is a choice of staging or production, defaulting to staging', () => {
 	const i = inputs().environment;
 	assert.ok(i, 'add an `environment` input');
-	assert.equal(i.type, 'choice');
+	assert.equal(i.type, 'choice', '`environment` should have `type: choice`');
 	assert.ok(includes(i.options, 'staging') && includes(i.options, 'production'), 'options: staging, production');
-	assert.equal(i.default, 'staging');
+	assert.equal(i.default, 'staging', '`environment` should have `default: staging`');
 });
 
 test('input "dry_run" is a boolean that defaults to true', () => {
 	const i = inputs().dry_run;
 	assert.ok(i, 'add a `dry_run` input');
-	assert.equal(i.type, 'boolean');
+	assert.equal(i.type, 'boolean', '`dry_run` should have `type: boolean`');
 	assert.equal(i.default, true, 'default should be the boolean `true`');
 });
 
 test('input "reason" is a required string', () => {
 	const i = inputs().reason;
 	assert.ok(i, 'add a `reason` input');
-	assert.equal(i.type, 'string');
-	assert.equal(i.required, true);
+	assert.equal(i.type, 'string', '`reason` should have `type: string`');
+	assert.equal(i.required, true, '`reason` should have `required: true`');
 });
 
 test('run-name shows the chosen environment', () => {

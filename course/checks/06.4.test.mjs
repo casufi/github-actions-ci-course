@@ -36,7 +36,7 @@ test('pushes to the protected branch as the App, idempotently and safely', () =>
 	assert.match(scripts, /grep -q|grep -F|includes\(/, 'skip if the PR is already recorded (idempotent)');
 	assert.match(scripts, /push-with-retry\.mjs/, 'push with your 06.3 script');
 	assert.match(scripts, /\[skip ci\]/i, 'this commit only changes a log file: add [skip ci]');
-	const envs = JSON.stringify(all.map((s) => s.env ?? {}));
+	const envs = JSON.stringify([job().env ?? {}, ...all.map((s) => s.env ?? {})]);
 	assert.match(envs, /github\.event\.pull_request\.title/, 'pass the PR title through env');
 	assert.equal(job().permissions?.contents === 'write', false, 'the push uses the App token, so GITHUB_TOKEN needs no write scope');
 });
