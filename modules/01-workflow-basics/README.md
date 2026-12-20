@@ -412,7 +412,9 @@ Your PR shows the runs of the `pull_request` event. Some of what you build runs 
 branches: [results, 'task/**']
 ```
 
-Push that commit. Each push to your branch now starts the workflow twice: once for `pull_request` (on the PR's merge commit) and once for `push` (on your branch). Open the run whose event is `push` in the Actions tab and check that the steps meant for pushes ran and the PR-only ones were skipped. Then take `'task/**'` out and push again, **before you merge**. course-check does not catch the extra pattern, and left in, it runs the workflow twice for every task PR from then on.
+Push that commit. Each push to your branch now starts the workflow twice: once for `pull_request` (on the PR's merge commit) and once for `push` (on your branch). Check in the push run that the steps meant for pushes ran and the PR-only ones were skipped. Then take `'task/**'` out and push again, **before you merge**. course-check does not catch the extra pattern, and left in, it runs the workflow twice for every task PR from then on.
+
+**Finding the push run.** In the **Actions** tab, pick your workflow in the list on the left, then open the **Event** filter above the runs and choose `push` (the **Branch** filter narrows it to your branch). The line under each run's title tells the two kinds apart: a PR run reads `Pull request #17 synchronize by <you>`, a push run reads `Commit 1a2b3c4 pushed by <you>`, and its title is the commit message. From a terminal: `gh run list --workflow <file>.yml --event push`. If there is no push run at all, the filter did not match: check that the pattern sits under `push:`, not `pull_request:`, that it matches your branch name, and, for a workflow with `paths:`, that the push changed a matching file.
 
 **Right after the merge.** Find the run in the Actions tab, or with `gh run list --workflow <file>.yml --limit 3`; for a failed run, `gh run view <run-id> --log-failed` prints the failed steps. If it failed:
 
