@@ -109,6 +109,27 @@ Remember the model: steps of a job share a disk but not a shell; jobs share noth
 
 📖 [Setting an output parameter](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-output-parameter), [Setting an environment variable](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-environment-variable), [Multiline strings](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#multiline-strings)
 
+### Reading a value from a file
+
+Values often live in a file of the repository: the version in `package.json`, the Node.js version in `.nvmrc`. A step reads such a value after a checkout (the file must be on the runner), with a tool the runner already has, and turns it into an output:
+
+```yaml
+- uses: actions/checkout@v7
+- id: pkg
+  run: |
+    name=$(node -p "require('./package.json').name")   # read a field of the root package.json
+    echo "name=$name" >> "$GITHUB_OUTPUT"                # -> steps.pkg.outputs.name
+```
+
+- `node -p "<expression>"` runs JavaScript and prints the result, and `require()` of a `.json` file parses it. Node.js is preinstalled on GitHub-hosted runners. A nested field works the same way: `require('./package.json').engines.node`.
+- The path is relative to the step's working directory: the repository root, unless the step sets `working-directory` (module 04). A file deeper in the repository is `./path/to/package.json`.
+- `jq`, a JSON tool, is preinstalled too: `jq -r .name package.json`. `-r` prints the raw text, without JSON quotes.
+- A plain text file such as `.nvmrc` needs no parser: `version=$(cat .nvmrc)`.
+- Assign to a variable first, then write the output. In `echo "name=$(node -p ...)"` a failing `node` goes unnoticed, because the line's exit code is `echo`'s. On a line of its own, `name=$(...)` fails the step (the default shell is `bash -e`, module 01, section 2).
+- A missing field is not an error: `node -p` prints `undefined` and `jq -r` prints `null`. When the value matters, test it, for example `[[ "$name" != undefined ]]`.
+
+📖 [Node.js `-p`](https://nodejs.org/api/cli.html#-p---print-script), [jq manual](https://jqlang.org/manual/), [Software installed on GitHub-hosted runners](https://github.com/actions/runner-images#available-images)
+
 ### Between jobs: job outputs and `needs`
 
 ```yaml
@@ -202,7 +223,7 @@ Submit each task as a PR into `results` titled `[02.N] ...`, as in [module 01](.
 
 ### 02.1 ⭐ Conditions with if (10 points)
 
-Create `.github/workflows/m02-conditions.yml`, on `pull_request` and `push` for `results`, with one job `report` (timeout 10 minutes or less) that:
+Create `.github/workflows/m02-conditions.yml`, on `pull_request` and `push` for `results`, with one job `report` (timeout 10 minutes or less). It reads no repository files, so it needs no checkout ([module 01](../01-workflow-basics/README.md#when-a-job-needs-actionscheckout)). The job:
 
 - **skips draft pull requests** with a job-level `if` (it must still run on pushes);
 - has a step that runs only on `pull_request` and one that runs only on `push`;
@@ -252,14 +273,14 @@ Create `.github/workflows/m02-outputs.yml`, on `pull_request` and `push` for `re
   - writes `short_sha`, the first 7 characters of the run's commit SHA (`github.sha`; on a PR this is the temporary merge commit from section 1, which is fine here), to `$GITHUB_OUTPUT`;
   - writes one variable to `$GITHUB_ENV`, which a later step of `prepare` uses;
 - **`prepare`** publishes both values as job outputs `version` and `short_sha`.
-- **`report`** needs `prepare`, maps both outputs into `env`, and writes them to the job summary, for example `v1.4.2 (abc1234)`.
+- **`report`** needs `prepare`, maps both outputs into `env`, and writes them to the job summary, for example `v1.4.2 (abc1234)`. It reads no files, so it needs no checkout: the values arrive through `needs`.
 
 Both jobs: timeout 10 minutes or less.
 
 <details>
 <summary>Hint 1: reading JSON in a shell step</summary>
 
-Node.js is preinstalled, so `node -p "require('./path/to/package.json').version"` prints a field. `node -e` with `JSON.parse(fs.readFileSync(...))` works too.
+Section 3, [Reading a value from a file](#reading-a-value-from-a-file), shows the tools. Mind the path: the file is in the playground, not in the repository root.
 </details>
 
 <details>
@@ -284,7 +305,7 @@ The [`playground/`](playground/) has a small module with tests. Create `.github/
 - job `test` with a matrix: `node` = 22, 24, 26 on `os` = `ubuntu-latest`, **plus** one extra combination added with `include`: `windows-latest` with Node.js 26;
 - `fail-fast: false`;
 - `runs-on` and the job `name` use the matrix values;
-- `actions/setup-node@v7` installs `matrix.node`; then run only the playground tests: `node --test "modules/02-contexts-and-expressions/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
+- checkout (the tests are files of the repository), then `actions/setup-node@v7` installs `matrix.node`; then run only the playground tests: `node --test "modules/02-contexts-and-expressions/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
 - `timeout-minutes` of 15 or less.
 
 This workflow should add four checks to the PR, one per cell.

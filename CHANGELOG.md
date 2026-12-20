@@ -12,6 +12,19 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.6.3] - 2026-12-20
+
+### Added
+
+- Module 01, section 2: a subsection "A step's `name` and `id`": both optional, what each is for, the default label without a name, the rules for an `id` (characters, unique within the job ignoring case), and when to add each.
+- Module 06, section 3: a sidebar "Real-world pattern: one repository writes to another": an App token limited with `repositories:` and `permission-contents`, `actions/checkout` with `repository:` and `path:`, and what to think about (installing the App, workflows the push starts, a protected target branch, who owns the field). No new task.
+- Module 02, section 3: a subsection "Reading a value from a file": `node -p` and `jq` on a checked-out file, paths relative to the working directory, assigning to a variable before writing `$GITHUB_OUTPUT` so that a failure stops the step, and `undefined`/`null` for a missing field. Task 02.2 Hint 1 points to it.
+- Module 01, section 2: a subsection "When a job needs `actions/checkout`": every job starts with an empty working directory, checkout is needed only when a step reads or runs a repository file, contexts, secrets, variables, `echo`, the job summary and the preinstalled tools work without it, and checkout is per job.
+
+### Changed
+
+- Tasks say whether a job needs a checkout where it was not stated: 01.2 and 02.1 and the `report` job of 02.2 need none; both jobs of 01.3, and the workflows of 02.3, 03.3 (tests), 04.2, 04.3, 05.1, 05.2, 05.3 and 08.1 check out.
+
 ## [1.6.2] - 2026-12-20
 
 ### Added

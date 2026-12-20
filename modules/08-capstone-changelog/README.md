@@ -179,7 +179,7 @@ Submit each task as a PR into `results` titled `[08.N] ...`, as in [module 01](.
 
    Exit `0` if the description is valid, `1` if not, `2` if `PR_NUMBER` is missing or not a number.
 3. Create `.github/workflows/m08-description.yml` on `pull_request` (`opened`, `edited`, `synchronize`, `reopened`) to `results`:
-   - a step that runs the script, with an `id` and `continue-on-error: true`, and the body passed through `env`;
+   - a checkout (the script and your validator are files of the repository), then a step that runs the script, with an `id` and `continue-on-error: true`, and the body passed through `env`;
    - a step that creates or updates one sticky comment from the file;
    - a step that fails the job if the description was invalid (section 4 shows the pattern).
 4. Clean up:

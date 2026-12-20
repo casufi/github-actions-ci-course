@@ -242,7 +242,7 @@ Write `playground/scripts/check-todos.mjs`, a dependency-free ESM script:
 - writes `count=<number of findings>` to `$GITHUB_OUTPUT` and a Markdown table to `$GITHUB_STEP_SUMMARY`;
 - exit code `0` with only warnings, `1` with at least one FIXME, `2` if the directory does not exist (with a message on stderr).
 
-Then create `.github/workflows/m04-todos.yml`, on `pull_request` and `push` for `results`, with a `paths:` filter like 04.1's: the playground (`modules/04-node-in-ci/playground/**`) and this workflow's own file (`.github/workflows/m04-todos.yml`). It runs the script on the playground's `src` in a step with an `id`, and prints the count in a **later** step that reads the step output through `env`.
+Then create `.github/workflows/m04-todos.yml`, on `pull_request` and `push` for `results`, with a `paths:` filter like 04.1's: the playground (`modules/04-node-in-ci/playground/**`) and this workflow's own file (`.github/workflows/m04-todos.yml`). After a checkout, it runs the script on the playground's `src` in a step with an `id`, and prints the count in a **later** step that reads the step output through `env`.
 
 The grader runs your script against its own small test projects, so the format matters. **Try it (optional):** open the PR's **Files changed** tab afterwards: the warnings appear next to the lines in `src/`.
 
@@ -273,7 +273,7 @@ The workflow commands are just text, so run the script in a terminal and read th
 ### 04.3 ⭐⭐ node:test with a coverage gate (20 points)
 
 1. Write tests for [`playground/src/bump.mjs`](playground/src/bump.mjs) in `playground/test/*.test.mjs`, using only `node:test` and `node:assert/strict`. Do not change `src/bump.mjs`.
-2. Create `.github/workflows/m04-test.yml`, on `pull_request` and `push` for `results`, with a `paths:` filter on the playground and this workflow's own file (`.github/workflows/m04-test.yml`), and with a job `test` that installs the playground's dependencies and runs its tests with:
+2. Create `.github/workflows/m04-test.yml`, on `pull_request` and `push` for `results`, with a `paths:` filter on the playground and this workflow's own file (`.github/workflows/m04-test.yml`), and with a job `test` that checks out the code, installs the playground's dependencies and runs its tests with:
    - coverage collected and the run failing below **90% lines**;
    - a `spec` reporter to the log and a `junit` reporter to a file;
    - the JUnit file uploaded as an artifact even when tests fail.

@@ -121,7 +121,7 @@ Write `playground/scripts/pr-info.mjs`:
 Then create `.github/workflows/m05-payload.yml`:
 
 - on `pull_request` for `results`, with `types: [opened, synchronize, reopened, labeled, unlabeled]`. Listing `types` replaces the default list (`opened`, `synchronize`, `reopened`), so name those too, or the workflow will not run when you open the PR;
-- runs your script in a step with an `id`;
+- checks out the code and runs your script in a step with an `id`;
 - a later step runs only when the PR has a label of your choice (for example `ci`), using `contains(fromJSON(steps.<id>.outputs.labels), '<label>')`.
 
 **Try it (optional, course-check does not check this):** add and remove the label on your PR (`gh pr edit --add-label ci`, `gh pr edit --remove-label ci`, or the **Labels** box on the PR page) and watch the step run and get skipped.
@@ -141,7 +141,7 @@ Write `playground/scripts/pr-files.mjs` (built-ins only, use the global `fetch`)
 - exit `1` with the HTTP status on stderr when the API returns an error;
 - outputs: `count` (number of files), `changed_modules` (sorted, unique JSON array of folder names under `modules/`), `workflows_changed` (`true` if any file under `.github/workflows/` changed).
 
-Then create `.github/workflows/m05-files.yml`, on `pull_request` for `results`, that lists the PR's files once with `gh` (`gh pr view --json files` or `gh api`) and once with your script. The runner already sets `GITHUB_API_URL` and `GITHUB_REPOSITORY`; pass `GITHUB_TOKEN` and `PR_NUMBER` to the script through `env`. Give the job the scope it needs to read PR files.
+Then create `.github/workflows/m05-files.yml`, on `pull_request` for `results`, that checks out the code (for your script) and lists the PR's files once with `gh` (`gh pr view --json files` or `gh api`) and once with your script. The runner already sets `GITHUB_API_URL` and `GITHUB_REPOSITORY`; pass `GITHUB_TOKEN` and `PR_NUMBER` to the script through `env`. Give the job the scope it needs to read PR files.
 
 The grader runs your script against a fake API server on localhost with 151 files over two pages, and checks the headers you send.
 
@@ -176,7 +176,7 @@ Write a library, a CLI and tests.
 
 **`playground/test/*.test.mjs`**: at least 5 test cases of your own with `node:test`.
 
-**`.github/workflows/m05-description.yml`** runs the CLI on `pull_request` for the `opened`, `edited`, `synchronize` and `reopened` types, passing the body through `env`.
+**`.github/workflows/m05-description.yml`** checks out the code and runs the CLI on `pull_request` for the `opened`, `edited`, `synchronize` and `reopened` types, passing the body through `env`.
 
 The grader runs about 20 hidden cases against your library, the CLI, and your tests. Its last check is your own PR: **this PR's description must pass your validator**. From now on, every PR you open is checked by it, which is exactly how such a check lives in a real team.
 
