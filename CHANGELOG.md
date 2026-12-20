@@ -22,6 +22,7 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 ### Changed
 
 - Experiments that course-check does not grade are marked **Try it (optional ...)** in tasks 01.3, 02.1, 04.1, 04.2 and 05.1. In 02.1 it now says how to print the secret (`echo "$DEMO_TOKEN"` in the gated step, removed afterwards) and what to compare.
+- Task 02.2: the second job is now called `report` instead of `use`, which reads like the `uses:` keyword, and the task names both job ids up front. The check accepts `report` and, for workflows written before 1.6.2, `use`. Section 3's example and practice question 4 use `report` too.
 - Task 02.1: the `GREETING` bullet now says that the variable and its fallback go into `env`, which is where the check has always looked for them.
 - Task 01.1 Hint 3 and task 01.2 point to the new subsection; README rule 5 of "How points are credited" says how a pending task gets credited after a fix.
 

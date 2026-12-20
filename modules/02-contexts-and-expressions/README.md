@@ -119,7 +119,7 @@ jobs:
     steps:
       - id: meta
         run: echo "version=1.2.3" >> "$GITHUB_OUTPUT"
-  use:
+  report:
     needs: prepare
     steps:
       - env:
@@ -245,14 +245,14 @@ In a green run the `failure()` step is always skipped, because nothing before it
 
 ### 02.2 ⭐⭐ Outputs between steps and jobs (20 points)
 
-Create `.github/workflows/m02-outputs.yml`, on `pull_request` and `push` for `results`, with two jobs:
+Create `.github/workflows/m02-outputs.yml`, on `pull_request` and `push` for `results`, with two jobs whose ids are `prepare` and `report`:
 
 - **`prepare`** checks out the code, then in a step with an `id`:
   - reads `version` from [`playground/package.json`](playground/package.json) and writes it to `$GITHUB_OUTPUT`;
   - writes `short_sha`, the first 7 characters of the run's commit SHA (`github.sha`; on a PR this is the temporary merge commit from section 1, which is fine here), to `$GITHUB_OUTPUT`;
   - writes one variable to `$GITHUB_ENV`, which a later step of `prepare` uses;
 - **`prepare`** publishes both values as job outputs `version` and `short_sha`.
-- **`use`** needs `prepare`, maps both outputs into `env`, and writes them to the job summary, for example `v1.4.2 (abc1234)`.
+- **`report`** needs `prepare`, maps both outputs into `env`, and writes them to the job summary, for example `v1.4.2 (abc1234)`.
 
 Both jobs: timeout 10 minutes or less.
 
@@ -273,7 +273,7 @@ The commit is in the `GITHUB_SHA` environment variable. Bash can take a substrin
 <details>
 <summary>Hint 3: the output is empty in the next job</summary>
 
-Three links must line up: the step `id`, the step output name in `$GITHUB_OUTPUT`, and the `outputs:` map on the job. A typo anywhere gives an empty string, not an error. Print `toJSON(needs)` in `use` to see what arrived.
+Three links must line up: the step `id`, the step output name in `$GITHUB_OUTPUT`, and the `outputs:` map on the job. A typo anywhere gives an empty string, not an error. Print `toJSON(needs)` in `report` to see what arrived.
 </details>
 
 ### 02.3 ⭐⭐ Matrix builds (20 points)
@@ -316,8 +316,8 @@ On Windows the default shell is PowerShell, not bash. A simple `node --test "pat
 3. Why can you not write `if: secrets.TOKEN != ''`, and what do you do instead?
    <details><summary>Answer</summary>The `secrets` context is not available in `if`. Map the secret to `env` at job or step level and test `env.TOKEN != ''`.</details>
 
-4. Job `use` reads `needs.prepare.outputs.version` and gets an empty string, with no error. Name two likely causes.
-   <details><summary>Answer</summary>The job does not declare `outputs.version` (or maps the wrong step id), the step has no `id` or writes a different name to `$GITHUB_OUTPUT`, or `use` does not list `prepare` in `needs`.</details>
+4. Job `report` reads `needs.prepare.outputs.version` and gets an empty string, with no error. Name two likely causes.
+   <details><summary>Answer</summary>The job does not declare `outputs.version` (or maps the wrong step id), the step has no `id` or writes a different name to `$GITHUB_OUTPUT`, or `report` does not list `prepare` in `needs`.</details>
 
 5. When should you prefer `$GITHUB_OUTPUT` over `$GITHUB_ENV`?
    <details><summary>Answer</summary>Almost always: outputs are named and referenced explicitly (`steps.id.outputs.x`), so readers can trace where a value comes from. `$GITHUB_ENV` silently changes the environment of all later steps.</details>
