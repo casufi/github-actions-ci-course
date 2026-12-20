@@ -152,6 +152,31 @@ Your editor helps. With a YAML or GitHub Actions extension, the breadcrumb bar a
 
 📖 Docs: [About YAML syntax for workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#about-yaml-syntax-for-workflows), [`jobs.<job_id>.steps`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idsteps), [Learn YAML in Y minutes](https://learnxinyminutes.com/docs/yaml/) (linked from the GitHub docs), [YAML spec: collections](https://yaml.org/spec/1.2.2/#21-collections)
 
+### A step's `name` and `id`
+
+Both keys are optional, and a step may have both, one of them, or neither. They do different jobs:
+
+```yaml
+- name: Choose the release channel   # for people: the label in the run log
+  id: channel                        # for the workflow: steps.channel.outputs.*
+  run: echo "value=beta" >> "$GITHUB_OUTPUT"
+- run: npm ci                        # no name: the log shows "Run npm ci"
+```
+
+| | `name` | `id` |
+| --- | --- | --- |
+| Who reads it | People: the step's label in the job's step list and log | The workflow: `steps.<id>.outputs.*`, `steps.<id>.outcome` (module 02) |
+| Without it | GitHub shows `Run <first line of run>`, or `Run <action>@<ref>` for a `uses` step | Nothing can refer to the step |
+| Rules | Any text; expressions are allowed | Letters, digits, `-` and `_`, starting with a letter or `_`; unique within the job, ignoring case. actionlint checks both |
+| Changing it later | Free | Update every `steps.<id>` that uses it |
+
+When to add them:
+
+- A `name` helps where the command does not explain itself: a multi-line script, or a step you will look for in a long log. A short `run: npm ci` reads fine as "Run npm ci" without one. Naming every step is a common team style, never a requirement.
+- An `id` belongs only on a step that something refers to. An unused `id` is noise, and course-check asks for an `id` wherever a task needs one.
+
+📖 [`jobs.<job_id>.steps[*].name`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsname), [`jobs.<job_id>.steps[*].id`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsid), [`steps` context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#steps-context)
+
 ### Steps: what they share and how to pass data
 
 The steps of a job run one after another on the same runner, in the same working directory (its path is in `$GITHUB_WORKSPACE`). So `actions/checkout` does not serve only the step after it: it clones the repository into that directory once, and every later step of the job sees those files. The same goes for any file a step writes:
