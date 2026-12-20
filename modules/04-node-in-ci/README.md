@@ -223,7 +223,7 @@ Submit each task as a PR into `results` titled `[04.N] ...`, as in [module 01](.
      - `actions/setup-node@v7` that reads the Node.js version from `playground/.nvmrc` and caches npm, keyed on **the playground's** `package-lock.json` (not one in the repository root);
      - `npm ci`, then `npm test`, both run in the playground folder (section 4).
 
-Push a second commit to the same PR and compare the setup-node step of the two runs: the second one should report a cache hit.
+**Try it (optional, course-check does not check this):** push a second commit to the same PR and compare the setup-node step of the two runs: the second one should report a cache hit.
 
 <details>
 <summary>Hint 1: paths in `with:`</summary>
@@ -244,7 +244,7 @@ Write `playground/scripts/check-todos.mjs`, a dependency-free ESM script:
 
 Then create `.github/workflows/m04-todos.yml`, on `pull_request` and `push` for `results`, with a `paths:` filter like 04.1's: the playground (`modules/04-node-in-ci/playground/**`) and this workflow's own file (`.github/workflows/m04-todos.yml`). It runs the script on the playground's `src` in a step with an `id`, and prints the count in a **later** step that reads the step output through `env`.
 
-The grader runs your script against its own small test projects, so the format matters. Open the PR's **Files changed** tab afterwards: the warnings appear next to the lines in `src/`.
+The grader runs your script against its own small test projects, so the format matters. **Try it (optional):** open the PR's **Files changed** tab afterwards: the warnings appear next to the lines in `src/`.
 
 <details>
 <summary>Hint 1: walking a directory</summary>

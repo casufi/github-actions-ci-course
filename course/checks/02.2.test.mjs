@@ -21,16 +21,24 @@ test('job "prepare" computes values in a step and exposes them as job outputs', 
 	assert.ok(scripts.includes(PKG), `read the version from ${PKG}`);
 	assert.match(scripts, /GITHUB_OUTPUT/, 'write step outputs to `$GITHUB_OUTPUT`');
 	assert.match(scripts, /GITHUB_ENV/, 'share a variable with later steps through `$GITHUB_ENV`');
-	assert.ok(steps(prepare).some((s) => s.id), 'give the step that sets outputs an `id`');
+	assert.ok(
+		steps(prepare).some((s) => s.id),
+		'give the step that sets outputs an `id`',
+	);
 	for (const key of ['version', 'short_sha']) {
-		assert.match(String(prepare.outputs?.[key] ?? ''), /steps\.[\w-]+\.outputs\./, `job output \`${key}\` should come from \`steps.<id>.outputs\``);
+		assert.match(
+			String(prepare.outputs?.[key] ?? ''),
+			/steps\.[\w-]+\.outputs\./,
+			`job output \`${key}\` should come from \`steps.<id>.outputs\``,
+		);
 	}
 });
 
-test('job "use" waits for prepare and reads its outputs through env', () => {
-	const use = find('use');
-	assert.ok(use, 'add a job with the id `use`');
-	assert.ok(includes(use.needs, 'prepare'), '`use` needs `prepare`');
+// Before 1.6.2 the second job was called `use`, which reads like the `uses:` keyword. Both ids pass.
+test('job "report" waits for prepare and reads its outputs through env', () => {
+	const use = find('report') ?? find('use');
+	assert.ok(use, 'add a job with the id `report`');
+	assert.ok(includes(use.needs, 'prepare'), `\`${use.id}\` needs \`prepare\``);
 	const envs = JSON.stringify([use.env, ...steps(use).map((s) => s.env)]);
 	assert.match(envs, /needs\.prepare\.outputs\.version/, 'map `needs.prepare.outputs.version` into `env`');
 	assert.match(envs, /needs\.prepare\.outputs\.short_sha/, 'map `needs.prepare.outputs.short_sha` into `env`');
@@ -39,7 +47,10 @@ test('job "use" waits for prepare and reads its outputs through env', () => {
 
 test('every job has a short timeout', () => {
 	for (const j of jobs(loadWorkflow(FILE))) {
-		assert.ok(Number.isInteger(j['timeout-minutes']) && j['timeout-minutes'] <= 10, `job "${j.id}": timeout-minutes of 10 or less`);
+		assert.ok(
+			Number.isInteger(j['timeout-minutes']) && j['timeout-minutes'] <= 10,
+			`job "${j.id}": timeout-minutes of 10 or less`,
+		);
 	}
 });
 

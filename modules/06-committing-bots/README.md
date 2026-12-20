@@ -271,6 +271,12 @@ Check that your App is a bypass actor of the `results` ruleset (task 03.4), and 
 `grep -qF -- "- #$PR " MERGED.md && exit 0` before appending. Note the space after the number: `#1` must not match `#12`.
 </details>
 
+<details>
+<summary>Hint 3: testing a bot that runs on the merge</summary>
+
+The merge of this PR is the bot's first real run. Before it, let actionlint and course-check check the file, and try the append part of your script (everything before the commit) in a terminal, with the environment variables set by hand, for example `PR=12 TITLE='Some title'`. Run it twice: the second run must change nothing. After the merge, find the bot's run and, if it failed, fix it as [module 01](../01-workflow-basics/README.md#testing-what-happens-after-the-merge) shows: the task stays pending until the bot records a PR named `[06.4] ...`: this one after a re-run, or the PR with your fix.
+</details>
+
 ---
 
 ## Practice questions

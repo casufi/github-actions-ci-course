@@ -119,7 +119,7 @@ jobs:
     steps:
       - id: meta
         run: echo "version=1.2.3" >> "$GITHUB_OUTPUT"
-  use:
+  report:
     needs: prepare
     steps:
       - env:
@@ -208,9 +208,9 @@ Create `.github/workflows/m02-conditions.yml`, on `pull_request` and `push` for 
 - has a step that runs only on `pull_request` and one that runs only on `push`;
 - has a step with `if: failure()` and a step with `if: always()`;
 - maps an optional secret `DEMO_TOKEN` into `env` and runs one step **only when it is set** (`secrets` cannot appear in `if`);
-- reads a repository variable `GREETING` with a fallback, so the workflow works whether or not the variable exists.
+- maps a repository variable `GREETING` into `env` too, with a fallback value in the same expression, so the workflow works whether or not the variable exists, and prints it from there. The check looks for the fallback in an `env:` block, not in a `run:` script: values reach scripts through `env` ([module 01, section 3](../01-workflow-basics/README.md#never-paste-values-into-scripts)).
 
-Then try it: add a `DEMO_TOKEN` secret and a `GREETING` variable (**Settings → Secrets and variables → Actions**, or `gh secret set DEMO_TOKEN` and `gh variable set GREETING --body "Hello"`), re-run the workflow (**Re-run jobs** on the run page, or push a commit), and see what changes. Print the secret and watch it become `***`. To see the draft condition, turn your PR into a draft (`gh pr ready --undo`) and push a commit: the job is skipped. Turning the PR into a draft and back starts nothing by itself, because `converted_to_draft` and `ready_for_review` are not default `types`, and **Re-run jobs** replays the old event, in which the PR was not a draft. In a real project, add `ready_for_review` to the `types` (section 2).
+**Try it (optional, course-check does not check this).** These experiments show what your conditions do. Add a `DEMO_TOKEN` secret and a `GREETING` variable (**Settings → Secrets and variables → Actions**, or `gh secret set DEMO_TOKEN` and `gh variable set GREETING --body "Hello"`), re-run the workflow (**Re-run jobs** on the run page, or push a commit), and compare the runs: the step gated on `DEMO_TOKEN` now runs, and `GREETING` shows your value instead of the fallback. To see masking, print the secret in that step for a moment (`echo "$DEMO_TOKEN"`): the log shows `***`. Remove the line afterwards. To see the draft condition, turn your PR into a draft (`gh pr ready --undo`) and push a commit: the job is skipped. Turning the PR into a draft and back starts nothing by itself, because `converted_to_draft` and `ready_for_review` are not default `types`, and **Re-run jobs** replays the old event, in which the PR was not a draft. In a real project, add `ready_for_review` to the `types` (section 2).
 
 <details>
 <summary>Hint 1: skip drafts, but not pushes</summary>
@@ -229,16 +229,30 @@ env:
 Then compare `env.DEMO_TOKEN` with an empty string in `if`.
 </details>
 
+<details>
+<summary>Hint 3: how do I see the push path before the merge?</summary>
+
+Your PR only shows `pull_request` runs; the `push` run comes when you merge. To see it earlier, add your task branches to the `push` filter for a while, `branches: [results, 'task/**']`, and push ([module 01](../01-workflow-basics/README.md#testing-what-happens-after-the-merge) explains the trick). Find the push run with the **Event** filter → `push` on the workflow's page in the Actions tab, or `gh run list --workflow m02-conditions.yml --event push`; its line reads `Commit ... pushed by`, not `Pull request #N`. In that run, check what your job-level `if`, the two event steps and the secret step did. Then remove `'task/**'` and push again before you merge.
+</details>
+
+<details>
+<summary>Hint 4: how do I see the failure() step run?</summary>
+
+In a green run the `failure()` step is always skipped, because nothing before it failed. To see it run, add a step that fails on purpose (`run: exit 1`) somewhere **before** it, and push. Look at a run where the job is not skipped: the PR run once the PR is ready for review, or the push run from Hint 3. In that run, the failing step is red, the steps after it without a status function are skipped, the `failure()` and `always()` steps run, and the whole job is red. Then delete the failing step and push again: course-check also waits for your workflow to pass, so it stays red while that step is there.
+
+📖 [Status check functions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions)
+</details>
+
 ### 02.2 ⭐⭐ Outputs between steps and jobs (20 points)
 
-Create `.github/workflows/m02-outputs.yml`, on `pull_request` and `push` for `results`, with two jobs:
+Create `.github/workflows/m02-outputs.yml`, on `pull_request` and `push` for `results`, with two jobs whose ids are `prepare` and `report`:
 
 - **`prepare`** checks out the code, then in a step with an `id`:
   - reads `version` from [`playground/package.json`](playground/package.json) and writes it to `$GITHUB_OUTPUT`;
   - writes `short_sha`, the first 7 characters of the run's commit SHA (`github.sha`; on a PR this is the temporary merge commit from section 1, which is fine here), to `$GITHUB_OUTPUT`;
   - writes one variable to `$GITHUB_ENV`, which a later step of `prepare` uses;
 - **`prepare`** publishes both values as job outputs `version` and `short_sha`.
-- **`use`** needs `prepare`, maps both outputs into `env`, and writes them to the job summary, for example `v1.4.2 (abc1234)`.
+- **`report`** needs `prepare`, maps both outputs into `env`, and writes them to the job summary, for example `v1.4.2 (abc1234)`.
 
 Both jobs: timeout 10 minutes or less.
 
@@ -259,7 +273,7 @@ The commit is in the `GITHUB_SHA` environment variable. Bash can take a substrin
 <details>
 <summary>Hint 3: the output is empty in the next job</summary>
 
-Three links must line up: the step `id`, the step output name in `$GITHUB_OUTPUT`, and the `outputs:` map on the job. A typo anywhere gives an empty string, not an error. Print `toJSON(needs)` in `use` to see what arrived.
+Three links must line up: the step `id`, the step output name in `$GITHUB_OUTPUT`, and the `outputs:` map on the job. A typo anywhere gives an empty string, not an error. Print `toJSON(needs)` in `report` to see what arrived.
 </details>
 
 ### 02.3 ⭐⭐ Matrix builds (20 points)
@@ -302,8 +316,8 @@ On Windows the default shell is PowerShell, not bash. A simple `node --test "pat
 3. Why can you not write `if: secrets.TOKEN != ''`, and what do you do instead?
    <details><summary>Answer</summary>The `secrets` context is not available in `if`. Map the secret to `env` at job or step level and test `env.TOKEN != ''`.</details>
 
-4. Job `use` reads `needs.prepare.outputs.version` and gets an empty string, with no error. Name two likely causes.
-   <details><summary>Answer</summary>The job does not declare `outputs.version` (or maps the wrong step id), the step has no `id` or writes a different name to `$GITHUB_OUTPUT`, or `use` does not list `prepare` in `needs`.</details>
+4. Job `report` reads `needs.prepare.outputs.version` and gets an empty string, with no error. Name two likely causes.
+   <details><summary>Answer</summary>The job does not declare `outputs.version` (or maps the wrong step id), the step has no `id` or writes a different name to `$GITHUB_OUTPUT`, or `report` does not list `prepare` in `needs`.</details>
 
 5. When should you prefer `$GITHUB_OUTPUT` over `$GITHUB_ENV`?
    <details><summary>Answer</summary>Almost always: outputs are named and referenced explicitly (`steps.id.outputs.x`), so readers can trace where a value comes from. `$GITHUB_ENV` silently changes the environment of all later steps.</details>

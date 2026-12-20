@@ -12,6 +12,20 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-20
+
+### Added
+
+- Module 01: a subsection "Testing what happens after the merge" after "How to submit a task". It lists what runs only after the merge or only from the default branch (`push` to `results`, `pull_request` `closed`, `workflow_run`, `workflow_dispatch`, `schedule`, Dependabot, CODEOWNERS), shows how to see the push path before the merge by adding `'task/**'` to the `push` filter for a while and how to find the push run in the Actions tab (the **Event** filter, `Commit ... pushed by` versus `Pull request #N`, `gh run list --event push`), and what to do when an after-merge run fails (Re-run jobs replays the same file, `gh workflow run --ref`, a pending task is checked again on the next PR that names it).
+- Hints on testing before or right after the merge: 01.3 Hint 4 (the push run and the PR run share a concurrency group), 02.1 Hint 3 (the push path) and Hint 4 (make a step fail on purpose to see the `failure()` step run), 03.3 Hint 3 (finding `workflow_run` runs, re-running the tests workflow to try a fix), 03.4 Hint 4 (check the App token by running Course progress by hand), 06.4 Hint 3, 07.3 Hint 4 (Dependabot jobs, CODEOWNERS errors before the merge), 08.3 Hint 3 and 08.4 Hint 3 (run the scripts locally on a copy of the changelog; a release run that failed halfway).
+
+### Changed
+
+- Experiments that course-check does not grade are marked **Try it (optional ...)** in tasks 01.3, 02.1, 04.1, 04.2 and 05.1. In 02.1 it now says how to print the secret (`echo "$DEMO_TOKEN"` in the gated step, removed afterwards) and what to compare.
+- Task 02.2: the second job is now called `report` instead of `use`, which reads like the `uses:` keyword, and the task names both job ids up front. The check accepts `report` and, for workflows written before 1.6.2, `use`. Section 3's example and practice question 4 use `report` too.
+- Task 02.1: the `GREETING` bullet now says that the variable and its fallback go into `env`, which is where the check has always looked for them.
+- Task 01.1 Hint 3 and task 01.2 point to the new subsection; README rule 5 of "How points are credited" says how a pending task gets credited after a fix.
+
 ## [1.6.1] - 2026-12-19
 
 ### Added

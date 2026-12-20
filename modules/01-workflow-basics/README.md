@@ -397,6 +397,33 @@ Every PR you open also runs a hygiene check over **all** your workflows. The rul
 
 A PR merged with a red course-check is not counted.
 
+### Testing what happens after the merge
+
+Your PR shows the runs of the `pull_request` event. Some of what you build runs only later, or only from the workflow file on the default branch (`results` in your copy):
+
+- **`push` to `results`** runs after the merge, because the merge is a push to `results`. You can see it before the merge with the trick below.
+- **`pull_request` with `types: [closed]`** (the bots of 06.4 and 08.3) runs when the PR is merged. Before the merge, run the script part locally with the environment variables set by hand.
+- **`workflow_run`, `workflow_dispatch` and `schedule`** run only from the file on the default branch. GitHub cannot run them before the merge; check them right after it.
+- **Dependabot** reads `dependabot.yml` from the default branch, and **CODEOWNERS** review requests come from the file on the PR's base branch. Before the merge, course-check and actionlint check the files.
+
+**The push path before the merge.** Add your task branches to the `push` filter for a while, next to `results`:
+
+```yaml
+branches: [results, 'task/**']
+```
+
+Push that commit. Each push to your branch now starts the workflow twice: once for `pull_request` (on the PR's merge commit) and once for `push` (on your branch). Check in the push run that the steps meant for pushes ran and the PR-only ones were skipped. Then take `'task/**'` out and push again, **before you merge**. course-check does not catch the extra pattern, and left in, it runs the workflow twice for every task PR from then on.
+
+**Finding the push run.** In the **Actions** tab, pick your workflow in the list on the left, then open the **Event** filter above the runs and choose `push` (the **Branch** filter narrows it to your branch). The line under each run's title tells the two kinds apart: a PR run reads `Pull request #17 synchronize by <you>`, a push run reads `Commit 1a2b3c4 pushed by <you>`, and its title is the commit message. From a terminal: `gh run list --workflow <file>.yml --event push`. If there is no push run at all, the filter did not match: check that the pattern sits under `push:`, not `pull_request:`, that it matches your branch name, and, for a workflow with `paths:`, that the push changed a matching file.
+
+**Right after the merge.** Find the run in the Actions tab, or with `gh run list --workflow <file>.yml --limit 3`; for a failed run, `gh run view <run-id> --log-failed` prints the failed steps. If it failed:
+
+- **Re-run jobs** replays the same event on the same commit, so with the same workflow file. That helps when the cause was outside the file (a missing secret or variable, an App that is not installed, a ruleset), not when the file has a bug.
+- A bug in the file needs a new PR. Once a `workflow_dispatch` workflow is on the default branch, you can run your branch's version of it before merging the fix: `gh workflow run <file>.yml --ref <your-branch>`.
+- A task proven after the merge (06.4, 08.3, 08.4) stays pending, not failed. The next merged PR that names the task is checked again.
+
+📖 [Events that trigger workflows](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows), [Re-running workflows and jobs](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs), [`gh workflow run`](https://cli.github.com/manual/gh_workflow_run)
+
 ### 01.1 ⭐ Hello, CI (10 points)
 
 Create `.github/workflows/m01-hello.yml` that:
@@ -427,7 +454,7 @@ Section 8 shows the idea. Appending in bash is `>>`, and quote the variable: `>>
 <details>
 <summary>Hint 3: why does it run twice?</summary>
 
-After merging you will see the workflow run again: the merge itself is a `push` to `results`. That is expected, and it is a common pattern: PRs are checked before the merge, the branch is checked after.
+After merging you will see the workflow run again: the merge itself is a `push` to `results`. That is expected, and it is a common pattern: PRs are checked before the merge, the branch is checked after. To see the push run before you merge, see [Testing what happens after the merge](#testing-what-happens-after-the-merge).
 </details>
 
 ### 01.2 ⭐ Manual runs with inputs (10 points)
@@ -442,7 +469,7 @@ Create `.github/workflows/m01-manual.yml`, a pretend "deploy" you start by hand:
 - one job with the id `deploy`, `timeout-minutes` between 1 and 10, that prints all three values;
 - inputs reach the script through `env`. Writing `${{ inputs.* }}` inside a `run:` script fails the check.
 
-course-check grades this task by reading the file; it does not run the workflow. After merging, open **Actions → your workflow → Run workflow** and try it, or from a terminal: `gh workflow run m01-manual.yml -f environment=production -f reason="First try"`, then `gh run watch`. The button (and `gh workflow run`) only works once the file is on the default branch, which is why this task has no runtime check.
+course-check grades this task by reading the file; it does not run the workflow. After merging, open **Actions → your workflow → Run workflow** and try it, or from a terminal: `gh workflow run m01-manual.yml -f environment=production -f reason="First try"`, then `gh run watch`. The button (and `gh workflow run`) only works once the file is on the default branch, which is why this task has no runtime check. When you change the workflow later, `gh workflow run m01-manual.yml --ref <your-branch> ...` runs your branch's version before that PR is merged.
 
 <details>
 <summary>Hint 1: run-name</summary>
@@ -478,7 +505,7 @@ The folder [`playground/`](playground/) holds a tiny module (`sum.mjs`), its tes
 
 Because the workflow file itself is in `paths`, the PR that adds it triggers the pipeline. The grader waits for it to pass. Then try the filter: a later PR that changes only files outside `playground/` (a README, for example) should not start the pipeline at all.
 
-Experiment: push two commits quickly and watch the first run get cancelled in the Actions tab.
+**Try it (optional, course-check does not check this):** push two commits quickly and watch the first run get cancelled in the Actions tab.
 
 <details>
 <summary>Hint 1: one value or another</summary>
@@ -498,6 +525,12 @@ Experiment: push two commits quickly and watch the first run get cancelled in th
 <summary>Hint 3: lint fails on my change</summary>
 
 That means the linter works. It rejects trailing spaces and files without a final newline. Read its annotations.
+</details>
+
+<details>
+<summary>Hint 4: trying the push path, a run was cancelled or waits</summary>
+
+If you add `'task/**'` to the `push` filter to see the push run before the merge ([Testing what happens after the merge](#testing-what-happens-after-the-merge)), the push run and the PR run get the same concurrency group: the PR's branch and the pushed branch are the same branch. Whichever starts second either cancels the first (a PR run may cancel) or waits for it (a push run may not). That is your group working as designed. Remove the pattern again before you merge.
 </details>
 
 ---

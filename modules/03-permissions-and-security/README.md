@@ -301,6 +301,14 @@ The grader checks both files and that the tests workflow passed. The comment wor
 Workflow A ran attacker-controlled code, so the attacker could have written anything into the artifact, including `1 --repo victim/repo` or a newline and another command.
 </details>
 
+<details>
+<summary>Hint 3: checking the comment workflow after the merge</summary>
+
+GitHub cannot run it before the merge: `workflow_run` uses only the file on the default branch. After the merge it starts each time the tests workflow completes, which first happens on your 03.4 PR. Its runs are attached to the latest commit of `results`, so they do not appear among the PR's checks: look in the Actions tab, or `gh run list --workflow m03-pr-comment.yml --limit 3`. If you merge a fix of the comment workflow, you do not need a new PR to try it: **Re-run jobs** on a tests run of an open PR completes the tests workflow again, and that starts the comment workflow from the fixed file.
+
+📖 [`workflow_run`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#workflow_run)
+</details>
+
 ### 03.4 ⭐⭐ Protect results with a ruleset (20 points)
 
 Make `course-check` actually required, without breaking the progress bot.
@@ -338,6 +346,12 @@ The ruleset UI suggests checks that ran recently. `course-check` is the job name
 <summary>Hint 3: the bot stopped working</summary>
 
 Open the latest **Course progress** run. If the push was rejected, the App is not on the bypass list, is not installed on the repository, or lacks Contents write. If the token step was skipped, the variable is missing.
+</details>
+
+<details>
+<summary>Hint 4: checking the App before you merge</summary>
+
+Run the progress bot by hand: **Actions → Course progress → Run workflow** on `results`, or `gh workflow run course-progress.yml --ref results`. The step **Bot token from the course GitHub App** must run and pass: that proves the variable, the private key and the installation. The bypass is proven only by a push, and the bot pushes only when `PROGRESS.md` changes, so check the run after merging this PR too (Hint 3).
 </details>
 
 ---
