@@ -505,7 +505,7 @@ The folder [`playground/`](playground/) holds a tiny module (`sum.mjs`), its tes
 
 Because the workflow file itself is in `paths`, the PR that adds it triggers the pipeline. The grader waits for it to pass. Then try the filter: a later PR that changes only files outside `playground/` (a README, for example) should not start the pipeline at all.
 
-Experiment: push two commits quickly and watch the first run get cancelled in the Actions tab.
+**Try it (optional, course-check does not check this):** push two commits quickly and watch the first run get cancelled in the Actions tab.
 
 <details>
 <summary>Hint 1: one value or another</summary>
