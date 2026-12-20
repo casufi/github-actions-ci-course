@@ -12,6 +12,14 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.6.4] - 2026-12-20
+
+### Changed
+
+- Module 02, section 3: `$GITHUB_OUTPUT` and `$GITHUB_ENV` reach only later steps of the same job; an expression cannot read a shell variable (`${{ $VERSION }}` is an error); for a value, the only way between jobs is step output, job `outputs:`, `needs.<job>.outputs` (files go as artifacts).
+- Task 02.2: `short_sha` is now the short SHA that git chooses (`git rev-parse --short HEAD`, the job has a checkout) instead of exactly 7 characters; Hint 2 explains both ways. The check never counted the characters.
+- Task 02.2: the `$GITHUB_ENV` bullet says it is practice inside `prepare` only and that the values reach `report` as job outputs.
+
 ## [1.6.3] - 2026-12-20
 
 ### Added
