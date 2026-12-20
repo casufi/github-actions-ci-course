@@ -332,6 +332,14 @@ The verify action splits `args` on whitespace and newlines. A step can collect t
 `git ls-remote --tags https://github.com/github/gh-actions-lock 'verify/*'`, or the repository's Tags page.
 </details>
 
+<details>
+<summary>Hint 4: Dependabot and CODEOWNERS do nothing on my PR</summary>
+
+Both read their file from `results`, so they start working after the merge. Then open **Insights → Dependency graph → Dependabot**: it lists `github-actions` and when Dependabot last checked it. **Recent update jobs** shows the runs with their logs, and **Check for updates** starts one now. The runs also appear in the Actions tab as `dynamic/dependabot/dependabot-updates`. A PR requests reviews with the CODEOWNERS file of its base branch, but GitHub shows the file's errors before the merge: open the file on your branch on GitHub, or run `gh api "repos/{owner}/{repo}/codeowners/errors?ref=<your-branch>"`, the same question the grader asks.
+
+📖 [Re-running Dependabot jobs](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/manage-your-dependency-security/re-run-dependabot-jobs), [Dependabot on GitHub Actions runners](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependabot-on-actions)
+</details>
+
 ---
 
 ## Practice questions

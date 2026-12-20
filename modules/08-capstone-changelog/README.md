@@ -271,6 +271,21 @@ Your 06.4 bot also pushes to `results` after every merge, and so does the progre
 This job holds a token that can push to a protected branch. Do not restore an npm cache that a PR run could have written: give `setup-node` no `cache:` input, and `package-manager-cache: false` to switch off its automatic npm cache (module 04, section 3; see `course-progress.yml`).
 </details>
 
+<details>
+<summary>Hint 3: trying the bot before the merge</summary>
+
+The workflow runs on the merge itself, so try the script first, on a copy of the changelog, from the repository root (`gh pr view` reads your PR's description):
+
+```bash
+cp modules/08-capstone-changelog/playground/CHANGELOG.md /tmp/CHANGELOG.md
+PR_BODY="$(gh pr view --json body --jq .body)" PR_NUMBER=7 CHANGELOG_PATH=/tmp/CHANGELOG.md GITHUB_OUTPUT=/tmp/out \
+	node modules/08-capstone-changelog/playground/scripts/update-changelog.mjs
+cat /tmp/out /tmp/CHANGELOG.md
+```
+
+Run it twice: the second run must write `changed=false`. After the merge, find the bot's run as [module 01](../01-workflow-basics/README.md#testing-what-happens-after-the-merge) shows. If it failed, the task stays pending: fix the bot in a new PR named `[08.3] ...`, with at least one changelog entry.
+</details>
+
 ### 08.4 ⭐⭐⭐ Release (35 points)
 
 1. Write `playground/scripts/release.mjs`. Usage: `node release.mjs --version <x.y.z> [--date YYYY-MM-DD] [--notes <file>]` (parse it with `util.parseArgs`). It:
@@ -299,6 +314,14 @@ Tag after `push-with-retry.mjs`: if the push had to rebase, `HEAD` is the rebase
 <summary>Hint 2: "Resource not accessible by integration"</summary>
 
 The App needs **Contents: write** to create releases. Check its permissions, and accept the new permissions on its installation if you changed them.
+</details>
+
+<details>
+<summary>Hint 3: trying the release before the merge, and a run that failed halfway</summary>
+
+The **Run workflow** button appears only after the merge, so try the script first on the copy from 08.3 Hint 3, which has entries in Unreleased: `CHANGELOG_PATH=/tmp/CHANGELOG.md node modules/08-capstone-changelog/playground/scripts/release.mjs --version 0.2.0 --notes /tmp/notes.md`, then read both files.
+
+If a run on GitHub fails halfway, look at what it already pushed before running it again. Once the release commit is on `results`, that version is in `CHANGELOG.md` and Unreleased is empty, so the same run fails a second time. Fix the workflow in a new PR named `[08.4] ...` with a changelog entry (your 08.3 bot adds it to Unreleased), merge it, and release the next version, for example `0.2.1`.
 </details>
 
 ---

@@ -12,6 +12,17 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.6.2] - 2026-12-20
+
+### Added
+
+- Module 01: a subsection "Testing what happens after the merge" after "How to submit a task". It lists what runs only after the merge or only from the default branch (`push` to `results`, `pull_request` `closed`, `workflow_run`, `workflow_dispatch`, `schedule`, Dependabot, CODEOWNERS), shows how to see the push path before the merge by adding `'task/**'` to the `push` filter for a while, and what to do when an after-merge run fails (Re-run jobs replays the same file, `gh workflow run --ref`, a pending task is checked again on the next PR that names it).
+- Hints on testing before or right after the merge: 01.3 Hint 4 (the push run and the PR run share a concurrency group), 02.1 Hint 3 (the push path), 03.3 Hint 3 (finding `workflow_run` runs, re-running the tests workflow to try a fix), 03.4 Hint 4 (check the App token by running Course progress by hand), 06.4 Hint 3, 07.3 Hint 4 (Dependabot jobs, CODEOWNERS errors before the merge), 08.3 Hint 3 and 08.4 Hint 3 (run the scripts locally on a copy of the changelog; a release run that failed halfway).
+
+### Changed
+
+- Task 01.1 Hint 3 and task 01.2 point to the new subsection; README rule 5 of "How points are credited" says how a pending task gets credited after a fix.
+
 ## [1.6.1] - 2026-12-19
 
 ### Added

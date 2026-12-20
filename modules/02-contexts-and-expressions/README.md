@@ -229,6 +229,12 @@ env:
 Then compare `env.DEMO_TOKEN` with an empty string in `if`.
 </details>
 
+<details>
+<summary>Hint 3: how do I see the push path before the merge?</summary>
+
+Your PR only shows `pull_request` runs; the `push` run comes when you merge. To see it earlier, add your task branches to the `push` filter for a while, `branches: [results, 'task/**']`, and push ([module 01](../01-workflow-basics/README.md#testing-what-happens-after-the-merge) explains the trick). In the run whose event is `push`, check what your job-level `if`, the two event steps and the secret step did. Then remove `'task/**'` and push again before you merge.
+</details>
+
 ### 02.2 ⭐⭐ Outputs between steps and jobs (20 points)
 
 Create `.github/workflows/m02-outputs.yml`, on `pull_request` and `push` for `results`, with two jobs:
