@@ -60,7 +60,7 @@ A runner starts with **no copy of your code**. That is why almost every job star
 Every job starts on a fresh runner with an **empty** working directory. `actions/checkout` clones the repository into it, and nothing else does. So:
 
 - A job needs checkout when one of its steps reads or runs a file from the repository: a script (`node scripts/x.mjs`), tests, `package.json`, a local action (`uses: ./...`).
-- A job that only uses contexts and tools does **not** need it: `github.*`, `inputs.*`, `env`, `vars`, `secrets`, `echo`, writing to `$GITHUB_STEP_SUMMARY` or `$GITHUB_OUTPUT`, and the preinstalled `node` or `gh` (without a checkout, `gh` needs `--repo "$GITHUB_REPOSITORY"`). All of these come from GitHub and the runner, not from your files.
+- A job that only uses contexts and tools does **not** need it: `github.*` (PR data such as `github.event.pull_request.title` included), `inputs.*`, `env`, `vars`, `secrets`, values from another job (`needs.<job>.outputs.*`), `echo`, writing to `$GITHUB_STEP_SUMMARY` or `$GITHUB_OUTPUT`, and the preinstalled `node` or `gh` (without a checkout, `gh` needs `--repo "$GITHUB_REPOSITORY"`). All of these come from GitHub and the runner, not from your files.
 - Checkout is per job, not per workflow: in a workflow with two jobs that both read files, both jobs check out. Steps of one job share the clone (below).
 
 Leaving out a checkout that a job does not need makes it faster, and keeps your code away from jobs that hold write tokens (module 03). When you are not sure, look at the job's steps: if none of them names a file of the repository, it needs no checkout. Each task in this course says when a job needs it or must not have it.
