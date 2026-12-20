@@ -274,7 +274,7 @@ Create `.github/workflows/m02-outputs.yml`, on `pull_request` and `push` for `re
 
 - **`prepare`** checks out the code, then in a step with an `id`:
   - reads `version` from [`playground/package.json`](playground/package.json) and writes it to `$GITHUB_OUTPUT`;
-  - writes `short_sha`, the first 7 characters of the run's commit SHA (`github.sha`; on a PR this is the temporary merge commit from section 1, which is fine here), to `$GITHUB_OUTPUT`;
+  - writes `short_sha`, the short form of the run's commit SHA (`github.sha`; on a PR this is the temporary merge commit from section 1, which is fine here), to `$GITHUB_OUTPUT`. Let git choose the length, as `git log --oneline` does: the job already has a checkout. The check does not count the characters;
   - writes one more variable to `$GITHUB_ENV`, and uses it in a later step **of `prepare`**. This part is only practice with `$GITHUB_ENV` inside one job: it never reaches `report`, and the two values travel to `report` only as job outputs (section 3);
 - **`prepare`** publishes both values as job outputs `version` and `short_sha`.
 - **`report`** needs `prepare`, maps both outputs into `env`, and writes them to the job summary, for example `v1.4.2 (abc1234)`. It reads no files, so it needs no checkout: the values arrive through `needs`.
@@ -290,9 +290,9 @@ Section 3, [Reading a value from a file](#reading-a-value-from-a-file), shows th
 <details>
 <summary>Hint 2: a short SHA</summary>
 
-The commit is in the `GITHUB_SHA` environment variable. Bash can take a substring with `${VAR::7}`.
+After the checkout, the run's commit is `HEAD`, and `git rev-parse --short HEAD` prints its short form. Git picks a length that is unique among the commits it has (at least 7), so it is safer than a fixed cut. `actions/checkout` fetches only the run's commit by default (`fetch-depth: 1`), so in CI that is usually 7; with the full history (`fetch-depth: 0`) it is the same length `git log --oneline` shows. Without a checkout, the commit is still in the `GITHUB_SHA` environment variable, and bash can take a fixed-length substring with `${VAR::7}`.
 
-📖 [Default environment variables](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#default-environment-variables)
+📖 [`git rev-parse --short`](https://git-scm.com/docs/git-rev-parse#Documentation/git-rev-parse.txt---shortlength), [Default environment variables](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#default-environment-variables)
 </details>
 
 <details>
