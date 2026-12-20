@@ -235,6 +235,14 @@ Then compare `env.DEMO_TOKEN` with an empty string in `if`.
 Your PR only shows `pull_request` runs; the `push` run comes when you merge. To see it earlier, add your task branches to the `push` filter for a while, `branches: [results, 'task/**']`, and push ([module 01](../01-workflow-basics/README.md#testing-what-happens-after-the-merge) explains the trick). Find the push run with the **Event** filter → `push` on the workflow's page in the Actions tab, or `gh run list --workflow m02-conditions.yml --event push`; its line reads `Commit ... pushed by`, not `Pull request #N`. In that run, check what your job-level `if`, the two event steps and the secret step did. Then remove `'task/**'` and push again before you merge.
 </details>
 
+<details>
+<summary>Hint 4: how do I see the failure() step run?</summary>
+
+In a green run the `failure()` step is always skipped, because nothing before it failed. To see it run, add a step that fails on purpose (`run: exit 1`) somewhere **before** it, and push. Look at a run where the job is not skipped: the PR run once the PR is ready for review, or the push run from Hint 3. In that run, the failing step is red, the steps after it without a status function are skipped, the `failure()` and `always()` steps run, and the whole job is red. Then delete the failing step and push again: course-check also waits for your workflow to pass, so it stays red while that step is there.
+
+📖 [Status check functions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions#status-check-functions)
+</details>
+
 ### 02.2 ⭐⭐ Outputs between steps and jobs (20 points)
 
 Create `.github/workflows/m02-outputs.yml`, on `pull_request` and `push` for `results`, with two jobs:
