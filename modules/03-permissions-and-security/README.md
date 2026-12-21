@@ -82,7 +82,7 @@ A `permissions:` block in YAML overrides this default, up or down. The setting i
     persist-credentials: false
 ```
 
-📖 [actions/checkout: usage](https://github.com/actions/checkout#usage)
+📖 [actions/checkout: usage](https://github.com/actions/checkout#usage), [Secrets: how secrets work](https://docs.github.com/en/actions/concepts/security/secrets#how-secrets-work)
 
 ### What the token cannot do
 

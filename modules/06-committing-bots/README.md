@@ -53,7 +53,7 @@ Events caused by `GITHUB_TOKEN` start **no new workflow runs** (the exceptions a
 
 The side effect: the checks on the bot's commit **do not start by themselves**. The PR's merge box shows **Approve workflows to run**, and until someone with write access clicks it, the required `course-check` does not report on the new head commit, so the ruleset blocks the merge. You will see this in task 06.1. Approving works, but only for that commit: every bot push needs it again. Closing and reopening the PR also works, because `reopened` then comes from you, not from the bot, and so does a commit of your own pushed to the PR branch. Re-running the earlier check does not help: it checks the old commit, not the bot's new head commit. The real fix is section 3: pushes made with a GitHub App token start workflows normally.
 
-📖 [When `GITHUB_TOKEN` triggers workflow runs](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs)
+📖 [When `GITHUB_TOKEN` triggers workflow runs](https://docs.github.com/en/actions/concepts/security/github_token#when-github_token-triggers-workflow-runs), [Re-running workflows and jobs (a re-run uses the original `GITHUB_SHA`)](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/re-run-workflows-and-jobs)
 
 ## 3. GitHub App installation tokens
 

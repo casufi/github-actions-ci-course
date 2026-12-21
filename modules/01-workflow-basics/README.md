@@ -340,7 +340,7 @@ Quotes around the expression do not help. `run: echo '${{ inputs.reason }}'` bre
 
 This matters most for text that strangers control, such as PR titles and bodies. Module 03 covers it in depth.
 
-📖 [Secure use reference: script injection](https://docs.github.com/en/actions/reference/security/secure-use#good-practices-for-mitigating-script-injection-attacks)
+📖 [Script injections](https://docs.github.com/en/actions/concepts/security/script-injections#understanding-the-risk-of-script-injections), [Secure use reference: script injection](https://docs.github.com/en/actions/reference/security/secure-use#good-practices-for-mitigating-script-injection-attacks)
 
 ## 4. Filters: branches and paths
 
@@ -416,7 +416,7 @@ concurrency:
 - **`cancel-in-progress: true`** cancels the running one when a new one arrives. Great for PRs, where only the latest commit matters. **Bad for `main`**, where you usually want every commit checked, or for deploys and bots, where cancelling halfway can leave things broken. That is why the expression above cancels only on `pull_request`.
 - Without `cancel-in-progress`, a new run waits as `pending` until the running one finishes. Only one run can wait: when another run arrives, the waiting one is cancelled and the newest one waits instead. Module 06 shows how to queue all of them (`queue: max`) for bots that must not skip anything.
 
-📖 [Concurrency concept](https://docs.github.com/en/actions/concepts/workflows-and-actions/concurrency), [Control workflow concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), [`concurrency`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency)
+📖 [Concurrency concept](https://docs.github.com/en/actions/concepts/workflows-and-actions/concurrency), [Control workflow concurrency](https://docs.github.com/en/actions/how-tos/write-workflows/choose-when-workflows-run/control-workflow-concurrency), [`concurrency`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#concurrency), [`github` context: `github.run_id`, `github.head_ref`](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context)
 
 ## 8. Reading logs and debugging
 

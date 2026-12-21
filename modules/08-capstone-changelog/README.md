@@ -55,7 +55,7 @@ The format this course uses:
 - Link references at the bottom make each version heading a link to its diff.
 - Versions follow Semantic Versioning: a breaking change bumps major, a feature minor, a fix patch. The biggest change decides, and the parts after the bumped one reset to 0: from 1.4.2, a feature and a fix give 1.5.0, a breaking change gives 2.0.0.
 
-📖 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), [Types of changes](https://keepachangelog.com/en/1.1.0/#types), [What about GitHub Releases?](https://keepachangelog.com/en/1.1.0/#github-releases), [Semantic Versioning](https://semver.org/spec/v2.0.0.html)
+📖 [Keep a Changelog 1.1.0](https://keepachangelog.com/en/1.1.0/), [Types of changes](https://keepachangelog.com/en/1.1.0/#types), [What about GitHub Releases?](https://keepachangelog.com/en/1.1.0/#github-releases), [Semantic Versioning](https://semver.org/spec/v2.0.0.html) (rules 6–8: patch, minor and major, and which parts reset to 0)
 
 ## 3. PR templates
 

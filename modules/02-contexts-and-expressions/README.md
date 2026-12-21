@@ -37,7 +37,7 @@ To get the latest commit you pushed to the PR (the newest commit on the branch y
 
 **What is in `github.ref`?** The full name of the branch or tag that started the run, with its prefix: `refs/heads/main` for a push to the branch `main`, `refs/tags/v1.0.0` for the tag `v1.0.0`, and `refs/pull/<PR number>/merge`, the temporary merge commit above, for a `pull_request` run. That is why a condition "only on main" is written `github.ref == 'refs/heads/main'`, not `github.ref == 'main'`. The short name without the prefix (`main`, `v1.0.0`) is in `github.ref_name`.
 
-📖 [`pull_request` event: `GITHUB_SHA` and `GITHUB_REF`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request), [`push` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push)
+📖 [`github` context: `github.ref` and `github.ref_name`](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context), [`pull_request` event: `GITHUB_SHA` and `GITHUB_REF`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request), [`push` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push)
 
 Not every context is available everywhere: each key of a workflow (`if:`, `runs-on:`, `env:`, `with:`...) allows only some contexts in its expressions. Two examples:
 
