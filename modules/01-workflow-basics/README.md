@@ -53,6 +53,8 @@ jobs:                            # WHAT: a map of jobs, keyed by job id
           npm --version
 ```
 
+An optional top-level `run-name` gives each run its own title in the run list, and may use expressions: `run-name: Deploy to ${{ inputs.environment }}`. Without it, a run is named after the commit or PR.
+
 A runner starts with **no copy of your code**. That is why almost every job starts with `actions/checkout`.
 
 #### When a job needs `actions/checkout`
@@ -65,9 +67,32 @@ Every job starts on a fresh runner with an **empty** working directory. `actions
 
 Leaving out a checkout that a job does not need makes it faster, and keeps your code away from jobs that hold write tokens (module 03). When you are not sure, look at the job's steps: if none of them names a file of the repository, it needs no checkout. Each task in this course says when a job needs it or must not have it.
 
-`uses: owner/repo@ref` runs an action published in another repository. `@v7` is a moving tag that points to the latest 7.x release. In module 07 you will learn why teams lock actions to exact commits.
+#### Actions: `uses` and `with`
 
-An optional top-level `run-name` gives each run its own title in the run list, and may use expressions: `run-name: Deploy to ${{ inputs.environment }}`. Without it, a run is named after the commit or PR.
+A step does one of two things: `run:` runs a shell script, and `uses:` runs an **action**, a ready-made step that someone published. One step cannot have both keys. A job has as many steps as it needs, of either kind and in any order, so several `uses` steps in a row are normal:
+
+```yaml
+steps:
+  - uses: actions/checkout@v7       # an action: clone the repository
+  - uses: actions/setup-node@v7     # another action: install Node.js
+    with:                           # its inputs, as key: value
+      node-version: 24
+  - run: npm ci                     # a script
+  - run: npm test                   # another script
+```
+
+`uses: owner/repo@ref` names an action published in another repository. `@v7` is a moving tag that points to the latest 7.x release. In module 07 you will learn why teams lock actions to exact commits.
+
+`with:` belongs to the `uses` step and passes the action's **inputs**. Every action documents them in two places in its repository:
+
+- the **README** (`https://github.com/<owner>/<repo>`), usually with a "Usage" section and examples;
+- **`action.yml`** in the repository root: the exact list of `inputs` (each with a `description`, and a `default` or `required`) and `outputs`. Open it at the tag you use, for example [`actions/setup-node` at `v7`](https://github.com/actions/setup-node/blob/v7/action.yml).
+
+For example, `actions/setup-node` takes `node-version` (the version to install, such as `24`), `node-version-file` (a file to read the version from, such as `.nvmrc`) and `cache` (`npm` to keep npm's downloads between runs). Module 04, [section 1](../04-node-in-ci/README.md#1-choosing-the-nodejs-version) covers them all; the full list is in its [README](https://github.com/actions/setup-node#usage).
+
+An input's value does not have to be typed out: it can be an expression, `${{ ... }}`, that GitHub replaces with a value before the step runs, such as `node-version: ${{ matrix.node }}`. Module 02, [section 1](../02-contexts-and-expressions/README.md#expressions-in-with-and-other-keys) shows how.
+
+An input you leave out takes its default. A misspelt input is not an error: the action ignores it, and the step's log shows only a warning, `Unexpected input(s) ..., valid inputs are [...]`. actionlint reports it before you push, but only for actions and versions it knows, so read that warning in the log too. An action's outputs are read like a step's: give the step an `id` and use `steps.<id>.outputs.<name>` (module 02).
 
 📖 Docs: [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), [`run-name`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#run-name), [`jobs.<job_id>.steps[*].uses`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsuses), [`jobs.<job_id>.steps[*].run`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsrun), [actions/checkout](https://github.com/actions/checkout)
 
@@ -533,7 +558,7 @@ YAML has real booleans: `default: true` is a boolean, `default: 'true'` is a str
 The folder [`playground/`](playground/) holds a tiny module (`sum.mjs`), its tests and a toy linter (`lint.mjs`). Build a real pipeline for it in `.github/workflows/m01-pipeline.yml`:
 
 - triggers: `pull_request` and `push`, both only for `results`, and only when files under `modules/01-workflow-basics/playground/**` or the workflow file itself (`.github/workflows/m01-pipeline.yml`) change;
-- workflow-level `concurrency`: the group name combines the workflow name with the PR branch (or, for a push, the pushed branch), so runs of different workflows or different PRs never cancel each other; cancel in-progress runs **only** for pull requests;
+- workflow-level `concurrency` ([section 7](#7-concurrency)): the group name combines the workflow name (`github.workflow`) with the PR branch (or, for a push, the pushed branch), so runs of different workflows or different PRs never cancel each other; cancel in-progress runs **only** for pull requests: `cancel-in-progress` is an expression that compares `github.event_name` with `'pull_request'` (Hint 2), not a plain `true` or `false`;
 - job `lint` runs `node modules/01-workflow-basics/playground/lint.mjs`. Both jobs run files from the repository, so each of them starts with its own checkout;
 - job `test` starts only after `lint` succeeds and runs only the playground tests: `node --test "modules/01-workflow-basics/playground/*.test.mjs"`. Keep the quotes, so Node expands the pattern itself. A bare `node --test` searches the **whole repository** and also picks up the course's own checks in `course/checks/`, which fail in this job ([Node test runner docs](https://nodejs.org/api/test.html#running-tests-from-the-command-line));
 - both jobs have `timeout-minutes` between 1 and 10.

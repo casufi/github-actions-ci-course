@@ -114,7 +114,12 @@ test('m05-description.yml checks every PR description, safely', () => {
 	const all = jobs(doc).flatMap(steps);
 	const step = all.find((s) => /check-pr-description\.mjs/.test(String(s.run ?? '')));
 	assert.ok(step, 'run check-pr-description.mjs');
-	assert.match(JSON.stringify(step.env ?? {}), /PR_BODY.*github\.event\.pull_request\.body/, 'pass the body as env PR_BODY');
+	const job = jobs(doc).find((j) => steps(j).includes(step));
+	assert.match(
+		JSON.stringify([job.env ?? {}, step.env ?? {}]),
+		/PR_BODY.*github\.event\.pull_request\.body/,
+		'pass the body as env PR_BODY',
+	);
 });
 
 test('the workflow ran and passed on this PR (your PR description must be valid)', runtime, async () => {

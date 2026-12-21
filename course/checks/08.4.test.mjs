@@ -73,7 +73,8 @@ test('m08-release.yml: a manual, serialised release as the App', () => {
 	assert.match(scripts, /git tag/, 'create the tag');
 	assert.match(scripts, /gh release create[^\n]*--notes-file/, '`gh release create ... --notes-file`');
 	assert.match(scripts, /--verify-tag/, '`--verify-tag`: fail if the tag was not pushed');
-	assert.match(JSON.stringify(all.map((s) => s.env ?? {})), /inputs\.version/, 'pass the version through env');
-	assert.match(JSON.stringify(all.map((s) => s.env ?? {})), new RegExp(`steps\\.${app.id}\\.outputs\\.token`), 'gh uses the App token (GH_TOKEN)');
+	const envs = JSON.stringify([job.env ?? {}, ...all.map((s) => s.env ?? {})]);
+	assert.match(envs, /inputs\.version/, 'pass the version through env');
+	assert.match(envs, new RegExp(`steps\\.${app.id}\\.outputs\\.token`), 'gh uses the App token (GH_TOKEN)');
 	assert.notEqual(job.permissions?.contents, 'write', 'GITHUB_TOKEN needs no write scope; the App does the writing');
 });

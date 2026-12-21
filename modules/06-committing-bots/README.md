@@ -204,8 +204,8 @@ Submit each task as a PR into `results` titled `[06.N] ...`, as in [module 01](.
 Create `.github/workflows/m06-autofix.yml`:
 
 - on `pull_request` to `results`, only when `modules/06-committing-bots/playground/data/**` or `modules/06-committing-bots/playground/generate.mjs` change;
-- one job with the id `regenerate`, skipped for PRs from forks, with `contents: write`;
-- checks out the PR branch, runs `node modules/06-committing-bots/playground/generate.mjs` (it finds its files by itself, from any folder), and commits and pushes `generated/contributors.md` **only if it changed**, as `github-actions[bot]`, with `GITHUB_TOKEN`.
+- one job with the id `regenerate`, skipped for PRs from forks (`if: github.event.pull_request.head.repo.full_name == github.repository`), with `contents: write` ([section 1](#1-committing-from-a-workflow)). It pushes, so it needs a `concurrency` group too ([section 8](#8-ci-hygiene), Hint 1);
+- checks out the PR branch (`ref: ${{ github.head_ref }}`), runs `node modules/06-committing-bots/playground/generate.mjs` (it finds its files by itself, from any folder), and commits and pushes `generated/contributors.md` **only if it changed** (test with `git diff --quiet` or `git status --porcelain`), as `github-actions[bot]` (set with `git config user.name` and `git config user.email`), with `GITHUB_TOKEN`. Section 1 shows each of these.
 
 In your PR, add a contributor **without** running the generator: a new file such as `data/linus.json` with `{ "name": "Linus", "commits": 12 }`. The bot should commit the regenerated file to your branch.
 
@@ -227,8 +227,8 @@ You checked out the merge commit. Pass `ref: ${{ github.head_ref }}` to `actions
 
 Change `m06-autofix.yml` so the bot pushes with your **GitHub App** token, and its commit gets a normal `course-check` run without approving or reopening:
 
-- an `actions/create-github-app-token@v3` step (with an `id`) using `vars.COURSE_BOT_CLIENT_ID` and `secrets.COURSE_BOT_PRIVATE_KEY`; checkout uses its token;
-- the job is also skipped when a bot caused the event;
+- an `actions/create-github-app-token@v3` step (with an `id`, [section 3](#3-github-app-installation-tokens)) using `vars.COURSE_BOT_CLIENT_ID` and `secrets.COURSE_BOT_PRIVATE_KEY`, which you stored in [task 03.4](../03-permissions-and-security/README.md#034--protect-results-with-a-ruleset-20-points); checkout uses its token (`token: ${{ steps.<id>.outputs.token }}`);
+- the job is also skipped when a bot caused the event: add `github.event.sender.type != 'Bot'` to the job's `if`, next to the fork check ([section 4](#4-loop-guards));
 - no `[skip ci]`: the point is that CI runs on the bot commit;
 - commit as your App (`<app-slug>[bot]`), not as `github-actions[bot]`.
 
@@ -286,11 +286,11 @@ Racing jobs that push need a `concurrency` group too. A workflow-level group per
 Create `.github/workflows/m06-merged.yml` that records every merged PR in `playground/MERGED.md` on `results`:
 
 - on `pull_request` `closed` to `results`; job id `record`, runs only if the PR was merged;
-- one fixed `concurrency` group for all runs, `cancel-in-progress: false`;
-- creates an App token, and checks out `results` with it (`ref: results`, `token:`);
+- one fixed `concurrency` group for all runs, `cancel-in-progress: false` ([section 5](#5-concurrency-cancel-or-queue));
+- creates an App token (`actions/create-github-app-token@v3` in a step with an `id`, as in 06.2), and checks out `results` with it (`ref: results`, `token:`);
 - `GITHUB_TOKEN` gets no write scope;
-- appends a line like `- #12 Title of the PR`, but **skips** if the PR is already recorded (re-runs must not duplicate it);
-- the title goes through `env` (module 03);
+- appends a line like `- #12 Title of the PR`, but **skips** if the PR is already recorded (re-runs must not duplicate it): test with `grep -qF` before appending (Hint 2);
+- the title (`github.event.pull_request.title`) goes through `env` ([module 03, section 3](../03-permissions-and-security/README.md#3-script-injection));
 - commits with `[skip ci]` and pushes with your `push-with-retry.mjs`.
 
 This task is proven **after** the merge: `PROGRESS.md` shows it as pending until your bot has recorded the PR's own number in `MERGED.md`. The progress bot waits up to 4 minutes for it. If your bot took longer, run **Actions → Course progress → Run workflow** on `results` (or `gh workflow run course-progress.yml --ref results`).

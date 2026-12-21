@@ -60,7 +60,7 @@ test('m08-description.yml keeps one sticky comment and fails on a bad descriptio
 	assert.equal(job.permissions?.['pull-requests'], 'write', 'the job needs `pull-requests: write` to comment');
 	const all = steps(job);
 	const run = all.find((s) => /changelog-preview\.mjs/.test(String(s.run ?? '')));
-	assert.match(JSON.stringify(run.env ?? {}), /pull_request\.body/, 'pass the body through env');
+	assert.match(JSON.stringify([job.env ?? {}, run.env ?? {}]), /pull_request\.body/, 'pass the body through env');
 	assert.ok(run.id && run['continue-on-error'] === true, 'give the preview step an `id` and `continue-on-error: true`, so the comment is posted even when it fails');
 	const comment = all.find((s) => /gh (pr|issue) comment|gh api|createComment|updateComment/.test(String(s.run ?? '') + String(s.with?.script ?? '')));
 	assert.ok(comment, 'a step that creates or updates the comment');

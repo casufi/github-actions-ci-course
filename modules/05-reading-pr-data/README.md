@@ -113,10 +113,10 @@ Submit each task as a PR into `results` titled `[05.N] ...`, as in [module 01](.
 
 Write `playground/scripts/pr-info.mjs`:
 
-- reads the payload from `GITHUB_EVENT_PATH`;
+- reads the payload from the file whose path is in `GITHUB_EVENT_PATH` ([section 1](#1-the-event-payload));
 - exit `2` with a message on stderr if the variable is missing or the event has no `pull_request`;
-- writes these step outputs: `number`, `is_draft` (`true`/`false`), `author` (login), `labels` (a one-line JSON array of label names, for example `["ci","enhancement"]`);
-- writes the PR number and title to the job summary.
+- writes these step outputs to `$GITHUB_OUTPUT` ([module 04, section 5](../04-node-in-ci/README.md#5-nodejs-scripts-for-ci)): `number`, `is_draft` (`true`/`false`), `author` (login), `labels` (a one-line JSON array of label names, for example `["ci","enhancement"]`);
+- appends the PR number and title to `$GITHUB_STEP_SUMMARY`, the job summary ([module 01, section 8](../01-workflow-basics/README.md#8-reading-logs-and-debugging)).
 
 Then create `.github/workflows/m05-payload.yml`:
 
@@ -137,11 +137,11 @@ Outputs are strings. `fromJSON` turns a JSON string back into an array that `con
 Write `playground/scripts/pr-files.mjs` (built-ins only, use the global `fetch`):
 
 - configuration from `GITHUB_API_URL` (default `https://api.github.com`), `GITHUB_REPOSITORY`, `GITHUB_TOKEN`, `PR_NUMBER`; exit `2` if one of the last three is missing;
-- fetches **all** files of the PR from `GET /repos/{owner}/{repo}/pulls/{number}/files`, with the recommended headers;
+- fetches **all** files of the PR from `GET /repos/{owner}/{repo}/pulls/{number}/files` (every page, [section 3](#3-the-rest-api-from-nodejs)), with the headers from section 3: `Authorization: Bearer <GITHUB_TOKEN>`, `Accept: application/vnd.github+json` and `X-GitHub-Api-Version`;
 - exit `1` with the HTTP status on stderr when the API returns an error;
-- outputs: `count` (number of files), `changed_modules` (sorted, unique JSON array of folder names under `modules/`), `workflows_changed` (`true` if any file under `.github/workflows/` changed).
+- outputs, written to `$GITHUB_OUTPUT`: `count` (number of files), `changed_modules` (sorted, unique JSON array of folder names under `modules/`), `workflows_changed` (`true` if any file under `.github/workflows/` changed).
 
-Then create `.github/workflows/m05-files.yml`, on `pull_request` for `results`, that checks out the code (for your script) and lists the PR's files once with `gh` (`gh pr view --json files` or `gh api`) and once with your script. The runner already sets `GITHUB_API_URL` and `GITHUB_REPOSITORY`; pass `GITHUB_TOKEN` and `PR_NUMBER` to the script through `env`. Give the job the scope it needs to read PR files.
+Then create `.github/workflows/m05-files.yml`, on `pull_request` for `results`, that checks out the code (for your script) and lists the PR's files once with `gh` (`gh pr view --json files` or `gh api`, with the token in `GH_TOKEN`; [section 2](#2-the-gh-cli)) and once with your script. The runner already sets `GITHUB_API_URL` and `GITHUB_REPOSITORY`; pass `GITHUB_TOKEN` and `PR_NUMBER` to the script through `env`. Give the job `pull-requests: read`, the scope that lists PR files (section 3; `permissions` are in [module 03, section 2](../03-permissions-and-security/README.md#permissions)).
 
 The grader runs your script against a fake API server on localhost with 151 files over two pages, and checks the headers you send.
 
@@ -172,11 +172,11 @@ Write a library, a CLI and tests.
   - `errors` is an array of human-readable strings that name the problem (for example the unknown type); `entries` is `[{ type, text }]` in order;
   - `null`, `undefined` or an empty body is invalid, not a crash.
 
-**`playground/scripts/check-pr-description.mjs`** reads the body from `PR_BODY`, prints each error as an `::error` annotation, writes the entries to the job summary if you like, and exits `0` or `1`.
+**`playground/scripts/check-pr-description.mjs`** reads the body from `PR_BODY`, prints each error as an `::error` annotation ([module 01, section 8](../01-workflow-basics/README.md#8-reading-logs-and-debugging)), writes the entries to the job summary if you like, and exits `0` or `1`.
 
 **`playground/test/*.test.mjs`**: at least 5 test cases of your own with `node:test`.
 
-**`.github/workflows/m05-description.yml`** checks out the code and runs the CLI on `pull_request` for the `opened`, `edited`, `synchronize` and `reopened` types, passing the body through `env`.
+**`.github/workflows/m05-description.yml`** checks out the code and runs the CLI on `pull_request` for the `opened`, `edited`, `synchronize` and `reopened` types, passing the body (`github.event.pull_request.body`) through `env` as `PR_BODY`, the name the CLI reads.
 
 The grader runs about 20 hidden cases against your library, the CLI, and your tests. Its last check is your own PR: **this PR's description must pass your validator**. From now on, every PR you open is checked by it, which is exactly how such a check lives in a real team.
 

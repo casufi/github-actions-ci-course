@@ -49,6 +49,26 @@ A handy trick while learning: dump a context to the log.
 
 📖 [Contexts reference](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#available-contexts), [Default environment variables](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#default-environment-variables), [Context availability](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability), [`github` context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context)
 
+### Expressions in `with:` and other keys
+
+An expression is not only for `if:`. You can write `${{ ... }}` as the **value** of most keys: a job's `name`, `runs-on` and `timeout-minutes`, values under `env:`, and the inputs of an action under a step's `with:` ([module 01, section 2](../01-workflow-basics/README.md#actions-uses-and-with)). GitHub evaluates the expression before the step runs, so the action receives only the result, a plain value, exactly as if you had typed it:
+
+```yaml
+- uses: actions/setup-node@v7
+  with:
+    node-version: ${{ vars.NODE_VERSION || '24' }}   # a repository variable (section 4), or 24
+- run: echo "$PR_TITLE"
+  env:
+    PR_TITLE: ${{ github.event.pull_request.title }} # text from the event, for the script below it
+```
+
+- Only the value can be an expression. The key (`node-version`, `PR_TITLE`) is always written out.
+- A value can mix text and expressions: `name: Tests on ${{ runner.os }}`.
+- Each key allows only some contexts. `with:` allows almost all of them, `matrix`, `steps`, `vars` and `secrets` included; `runs-on` does not allow `steps`. The [context availability](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability) table lists them per key.
+- Most actions receive a `with:` value as data, so text from the event is safe there. An input that is itself code is not: module 03 shows one, `actions/github-script`'s `script:`. A `run:` script is code too: pass such text through `env:` and read `"$PR_TITLE"` ([module 01, section 3](../01-workflow-basics/README.md#never-paste-values-into-scripts)).
+
+📖 [Expressions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions), [`jobs.<job_id>.steps[*].with`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepswith), [Context availability](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability)
+
 ### Operators and functions
 
 Expressions support `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!` and parentheses. Strings use **single** quotes. Comparisons of strings ignore case.
@@ -210,6 +230,7 @@ jobs:
 - The matrix runs one job for every combination of its lists; each of these jobs is called a **cell**. In the example, `os` has 1 value and `node` has 2, so 1 × 2 = 2 cells (Ubuntu with Node.js 22 and 24), and `include` adds a third: macOS with Node.js 24. Three jobs in total.
 - `include` adds a new combination when its values do not fit an existing one (as here), or adds extra keys to existing combinations when they do. `exclude` removes combinations.
 - `fail-fast: true` (the default) saves minutes but hides information: you see only the first failure. For test matrices, `false` is usually what you want.
+- Each cell reads its own values from the `matrix` context: `${{ matrix.node }}`, `${{ matrix.os }}`. Use them anywhere an expression is allowed ([section 1](#expressions-in-with-and-other-keys)): the job's `name` and `runs-on` above, `env:`, or an action's input under `with:`.
 - `max-parallel` limits how many cells run at once.
 - Test the versions you promise to support (for example, every Node.js LTS line still in maintenance), not every version that exists.
 
@@ -229,11 +250,11 @@ Submit each task as a PR into `results` titled `[02.N] ...`, as in [module 01](.
 
 Create `.github/workflows/m02-conditions.yml`, on `pull_request` and `push` for `results`, with one job `report` (timeout 10 minutes or less). It reads no repository files, so it needs no checkout ([module 01](../01-workflow-basics/README.md#when-a-job-needs-actionscheckout)). The job:
 
-- **skips draft pull requests** with a job-level `if` (it must still run on pushes);
-- has a step that runs only on `pull_request` and one that runs only on `push`;
-- has a step with `if: failure()` and a step with `if: always()`;
-- maps an optional secret `DEMO_TOKEN` into `env` and runs one step **only when it is set** (`secrets` cannot appear in `if`);
-- maps a repository variable `GREETING` into `env` too, with a fallback value in the same expression, so the workflow works whether or not the variable exists, and prints it from there. The check looks for the fallback in an `env:` block, not in a `run:` script: values reach scripts through `env` ([module 01, section 3](../01-workflow-basics/README.md#never-paste-values-into-scripts)).
+- **skips draft pull requests** with a job-level `if` on `github.event.pull_request.draft` (it must still run on pushes; [section 2](#2-if-running-jobs-and-steps-conditionally));
+- has a step that runs only on `pull_request` and one that runs only on `push`: each `if` compares `github.event_name` with the event's name (`github.event_name == 'push'`);
+- has a step with `if: failure()` and a step with `if: always()` ([Status check functions](#status-check-functions));
+- maps an optional secret `DEMO_TOKEN` into `env` and runs one step **only when it is set**: that step's `if` tests `env.DEMO_TOKEN`, because `secrets` cannot appear in `if` ([section 4](#4-env-variables-and-secrets));
+- maps a repository variable `GREETING` into `env` too, with a fallback value in the same expression (`vars.GREETING || '<fallback>'`, [Operators and functions](#operators-and-functions)), so the workflow works whether or not the variable exists, and prints it from there. The check looks for the fallback in an `env:` block, not in a `run:` script: values reach scripts through `env` ([module 01, section 3](../01-workflow-basics/README.md#never-paste-values-into-scripts)).
 
 **Try it (optional, course-check does not check this).** These experiments show what your conditions do. Add a `DEMO_TOKEN` secret and a `GREETING` variable (**Settings → Secrets and variables → Actions**, or `gh secret set DEMO_TOKEN` and `gh variable set GREETING --body "Hello"`), re-run the workflow (**Re-run jobs** on the run page, or push a commit), and compare the runs: the step gated on `DEMO_TOKEN` now runs, and `GREETING` shows your value instead of the fallback. To see masking, print the secret in that step for a moment (`echo "$DEMO_TOKEN"`): the log shows `***`. Remove the line afterwards. To see the draft condition, turn your PR into a draft (`gh pr ready --undo`) and push a commit: the job is skipped. Turning the PR into a draft and back starts nothing by itself, because `converted_to_draft` and `ready_for_review` are not default `types`, and **Re-run jobs** replays the old event, in which the PR was not a draft. In a real project, add `ready_for_review` to the `types` (section 2).
 
@@ -273,11 +294,11 @@ In a green run the `failure()` step is always skipped, because nothing before it
 Create `.github/workflows/m02-outputs.yml`, on `pull_request` and `push` for `results`, with two jobs whose ids are `prepare` and `report`:
 
 - **`prepare`** checks out the code, then in a step with an `id`:
-  - reads `version` from [`playground/package.json`](playground/package.json) and writes it to `$GITHUB_OUTPUT`;
+  - reads `version` from `modules/02-contexts-and-expressions/playground/package.json` ([open it](playground/package.json)) and writes it to `$GITHUB_OUTPUT` ([section 3](#between-steps-github_output-and-github_env)). Write that full path in the script: the check looks for it there, so a `cd` or `working-directory` with a shorter path fails;
   - writes `short_sha`, the short form of the run's commit SHA (`github.sha`; on a PR this is the temporary merge commit from section 1, which is fine here), to `$GITHUB_OUTPUT`. Let git choose the length, as `git log --oneline` does: the job already has a checkout. The check does not count the characters;
   - writes one more variable to `$GITHUB_ENV`, and uses it in a later step **of `prepare`**. This part is only practice with `$GITHUB_ENV` inside one job: it never reaches `report`, and the two values travel to `report` only as job outputs (section 3);
-- **`prepare`** publishes both values as job outputs `version` and `short_sha`.
-- **`report`** needs `prepare`, maps both outputs into `env`, and writes them to the job summary, for example `v1.4.2 (abc1234)`. It reads no files, so it needs no checkout: the values arrive through `needs`.
+- **`prepare`** publishes both values as job outputs `version` and `short_sha`, mapped from `steps.<id>.outputs` ([Between jobs](#between-jobs-job-outputs-and-needs)).
+- **`report`** needs `prepare`, maps both outputs (`needs.prepare.outputs.version` and `needs.prepare.outputs.short_sha`) into `env`, and appends them to `$GITHUB_STEP_SUMMARY`, the job summary ([module 01, section 8](../01-workflow-basics/README.md#8-reading-logs-and-debugging)), for example `v1.4.2 (abc1234)`. It reads no files, so it needs no checkout: the values arrive through `needs`.
 
 Both jobs: timeout 10 minutes or less.
 
@@ -306,10 +327,10 @@ Three links must line up: the step `id`, the step output name in `$GITHUB_OUTPUT
 The [`playground/`](playground/) has a small module with tests. Create `.github/workflows/m02-matrix.yml`:
 
 - triggers: `pull_request` and `push` for `results`, only when `modules/02-contexts-and-expressions/playground/**` or the workflow file itself (`.github/workflows/m02-matrix.yml`) change;
-- job `test` with a matrix: `node` = 22, 24, 26 on `os` = `ubuntu-latest`, **plus** one extra combination added with `include`: `windows-latest` with Node.js 26;
+- job `test` with a matrix ([section 5](#5-matrix-builds)): `node` = 22, 24, 26 on `os` = `ubuntu-latest`, **plus** one extra combination added with `include`: `windows-latest` with Node.js 26;
 - `fail-fast: false`;
 - `runs-on` and the job `name` use the matrix values;
-- checkout (the tests are files of the repository), then `actions/setup-node@v7` installs `matrix.node`; then run only the playground tests: `node --test "modules/02-contexts-and-expressions/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
+- checkout (the tests are files of the repository), then `actions/setup-node@v7` installs the cell's Node.js version: give the step `with: node-version: ${{ matrix.node }}`, an expression as the value of the action's `node-version` input ([section 1, expressions in `with:`](#expressions-in-with-and-other-keys); how `uses` and `with` work: [module 01](../01-workflow-basics/README.md#actions-uses-and-with); all setup-node inputs: [module 04, section 1](../04-node-in-ci/README.md#1-choosing-the-nodejs-version)); then run only the playground tests: `node --test "modules/02-contexts-and-expressions/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
 - `timeout-minutes` of 15 or less.
 
 This workflow should add four checks to the PR, one per cell.

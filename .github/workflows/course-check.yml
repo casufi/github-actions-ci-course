@@ -102,10 +102,12 @@ jobs:
               continue
             fi
             echo "::group::Task ${task}"
-            if node --test --test-reporter=spec "$file"; then
-              echo "- ✅ ${task}" >> "$GITHUB_STEP_SUMMARY"
-            else
-              echo "- ❌ ${task}" >> "$GITHUB_STEP_SUMMARY"
+            # spec: the full log. task-reporter: one annotation per failed check, titled with the
+            # task and the check, and the task's result with a link to its text in the job summary.
+            if ! TASK="$task" node --test \
+              --test-reporter=spec --test-reporter-destination=stdout \
+              --test-reporter=./course/lib/task-reporter.mjs --test-reporter-destination=stdout \
+              "$file"; then
               failed="$failed $task"
             fi
             echo "::endgroup::"

@@ -78,7 +78,7 @@ test('m08-changelog.yml runs after each merge, queued, as the App', () => {
 	assert.match(String(checkout?.with?.token ?? ''), new RegExp(`steps\\.${app.id}\\.outputs\\.token`), 'checkout with the App token');
 	const update = all.find((s) => /update-changelog\.mjs/.test(String(s.run ?? '')));
 	assert.ok(update.id, 'give the update step an `id`');
-	assert.match(JSON.stringify(update.env ?? {}), /pull_request\.body/, 'pass the body through env');
+	assert.match(JSON.stringify([job.env ?? {}, update.env ?? {}]), /pull_request\.body/, 'pass the body through env');
 	const commit = all.find((s) => /git commit/.test(String(s.run ?? '')));
 	assert.match(String(commit?.if ?? ''), new RegExp(`steps\\.${update.id}\\.outputs\\.changed`), "commit only `if: steps.<id>.outputs.changed == 'true'`");
 	const scripts = runScripts(job);

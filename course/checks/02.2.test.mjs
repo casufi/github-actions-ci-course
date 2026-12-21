@@ -18,7 +18,7 @@ test('job "prepare" computes values in a step and exposes them as job outputs', 
 	const prepare = find('prepare');
 	assert.ok(prepare, 'add a job with the id `prepare`');
 	const scripts = runScripts(prepare);
-	assert.ok(scripts.includes(PKG), `read the version from ${PKG}`);
+	assert.ok(scripts.includes(PKG), `read the version from ${PKG}, with that full path in the script`);
 	assert.match(scripts, /GITHUB_OUTPUT/, 'write step outputs to `$GITHUB_OUTPUT`');
 	assert.match(scripts, /GITHUB_ENV/, 'share a variable with later steps through `$GITHUB_ENV`');
 	assert.ok(
@@ -42,7 +42,7 @@ test('job "report" waits for prepare and reads its outputs through env', () => {
 	const envs = JSON.stringify([use.env, ...steps(use).map((s) => s.env)]);
 	assert.match(envs, /needs\.prepare\.outputs\.version/, 'map `needs.prepare.outputs.version` into `env`');
 	assert.match(envs, /needs\.prepare\.outputs\.short_sha/, 'map `needs.prepare.outputs.short_sha` into `env`');
-	assert.match(runScripts(use), /GITHUB_STEP_SUMMARY/, 'write both values to the job summary');
+	assert.match(runScripts(use), /GITHUB_STEP_SUMMARY/, 'append both values to `$GITHUB_STEP_SUMMARY` (the job summary)');
 });
 
 test('every job has a short timeout', () => {
