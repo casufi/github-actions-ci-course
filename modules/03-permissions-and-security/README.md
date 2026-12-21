@@ -70,7 +70,7 @@ gh api -X PUT "repos/{owner}/{repo}/actions/permissions/workflow" \
   -f default_workflow_permissions=read -F can_approve_pull_request_reviews=false
 ```
 
-A `permissions:` block in YAML overrides this default, up or down. In an organization the repository inherits the organization's setting, and an organization (or enterprise) set to read-only caps what repositories can choose.
+A `permissions:` block in YAML overrides this default, up or down. The setting is only about the token: it does not decide which secrets a workflow can read. In an organization the repository inherits the organization's setting, and an organization (or enterprise) set to read-only caps what repositories can choose.
 
 ### Don't leave the token on disk: `persist-credentials`
 
@@ -152,6 +152,8 @@ jobs:
 ```
 
 The attacker edits `package.json` so that `npm install` runs their script. Game over. This pattern has compromised large open-source projects; it is called a **pwn request**.
+
+`npm install` is not the only way in. Any tool that reads the checked-out PR files can run code from them: a linter loads its config and plugins from the PR (an `eslint.config.js` is JavaScript), and test runners and build tools do the same. "We only run a linter over the PR" is still a pwn request.
 
 Since v7 (and, since July 20, 2026, in every supported major version through its floating tag, such as `@v6`), `actions/checkout` refuses to check out fork PR code in `pull_request_target` and `workflow_run` unless you set `allow-unsafe-pr-checkout: true`. Treat it as a safety net, not as the fix: it does not stop PRs from branches of the same repository, or PR code fetched another way (`git fetch`, a downloaded tarball).
 

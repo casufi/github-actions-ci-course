@@ -336,6 +336,8 @@ An expression like `${{ inputs.reason }}` is replaced with text **before** bash 
   run: echo "Reason: $REASON"      # bash reads a variable; nothing to inject
 ```
 
+Quotes around the expression do not help. `run: echo '${{ inputs.reason }}'` breaks as soon as the value itself contains `'`, and `run: echo ${{ toJSON(inputs.reason) }}` only wraps the value in double quotes, inside which bash still runs `$(...)`. In every case the value is part of the script's text; through `env` it never is.
+
 This matters most for text that strangers control, such as PR titles and bodies. Module 03 covers it in depth.
 
 📖 [Secure use reference: script injection](https://docs.github.com/en/actions/reference/security/secure-use#good-practices-for-mitigating-script-injection-attacks)
@@ -410,7 +412,7 @@ concurrency:
 
 `${{ ... }}` is an expression, explained in module 02. For now: `github.workflow` is the workflow's name, `github.ref` is the branch or tag that started the run, `a || b` gives `b` when `a` is empty, and `==` compares. Copy the block as it is.
 
-- **`group`** is any string. Include `github.workflow`, or workflow A will cancel workflow B. Include the PR branch (`github.head_ref`, only set on PRs) with a fallback (`github.ref`), or PR #1 will cancel PR #2.
+- **`group`** is any string. Include `github.workflow`, or workflow A will cancel workflow B. Include the PR branch (`github.head_ref`, only set on PRs) with a fallback (`github.ref`), or PR #1 will cancel PR #2. Do not include a value that is different for every run, such as `github.run_id` (the run's unique number): then every run is alone in its group and nothing is ever cancelled.
 - **`cancel-in-progress: true`** cancels the running one when a new one arrives. Great for PRs, where only the latest commit matters. **Bad for `main`**, where you usually want every commit checked, or for deploys and bots, where cancelling halfway can leave things broken. That is why the expression above cancels only on `pull_request`.
 - Without `cancel-in-progress`, a new run waits as `pending` until the running one finishes. Only one run can wait: when another run arrives, the waiting one is cancelled and the newest one waits instead. Module 06 shows how to queue all of them (`queue: max`) for bots that must not skip anything.
 

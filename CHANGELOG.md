@@ -19,6 +19,7 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 - Module 02, section 1: what `github.ref` holds (`refs/heads/main`, `refs/tags/...`, `refs/pull/<N>/merge`) and `github.ref_name`; the context availability note now gives an example and the reason for each case (`secrets` in `if:`, `steps` in `runs-on:`).
 - Module 02, "Operators and functions": an example of a case-insensitive comparison with `github.ref`. Section 2: `if: !cancelled()` is named as broken, and quoting is shown as the second way to fix it.
 - Quiz 02: clearer text for `02-context-where` (what "steps in a job's runs-on:" means), `02-string-compare` (gives the value of `github.ref` on `main`) and `02-if-bang` (what "written correctly" means), with matching explanations. Options and answers are unchanged.
+- Facts that quiz questions of other modules rely on, now stated where the question's section points: module 01, quotes and `toJSON` around `${{ }}` in `run:` do not prevent injection, and `github.run_id` in a concurrency group cancels nothing; module 03, the Workflow permissions setting does not decide secrets, and running only a linter over PR code is still a pwn request; module 05, why `exec` is dangerous and `execFile` is not; module 06, your own push gets a bot-blocked check running, re-running the old check does not; module 08, how SemVer resets the lower parts of a version.
 
 ## [1.6.5] - 2026-12-21
 
