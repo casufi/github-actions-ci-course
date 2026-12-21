@@ -25,7 +25,19 @@ GitHub-hosted runners come with some Node.js preinstalled, but which one changes
 
 Keep the version in a file (`.nvmrc`, `.node-version`, or `package.json` `engines`/`volta`) so that `nvm use`, your editor and CI agree. A matrix (module 02) is the exception: there the version comes from `matrix.node`.
 
-📖 [setup-node usage](https://github.com/actions/setup-node#usage), [Node version file](https://github.com/actions/setup-node/blob/main/docs/advanced-usage.md#node-version-file), [Building and testing Node.js](https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs#specifying-the-nodejs-version)
+**What the action does.** `actions/setup-node` reads the version you asked for, takes that Node.js from the runner's tool cache or downloads it, and puts it first on `PATH`, so every later `node` and `npm` in the job is that version. With `cache:` it also restores npm's download cache at the start and saves it in a post step at the end of the job (section 3). It is an ordinary action: the inputs go under `with:` ([module 01, section 2](../01-workflow-basics/README.md#actions-uses-and-with)), and its [`action.yml`](https://github.com/actions/setup-node/blob/v7/action.yml) lists them all. The ones this course uses:
+
+| Input | What it does | Used in |
+| --- | --- | --- |
+| `node-version` | The version to install: a major (`26`), a full version (`26.1.0`), a range, or an alias such as `lts/*` | 02.3, with `${{ matrix.node }}` |
+| `node-version-file` | A file to read the version from: `.nvmrc`, `.node-version`, `package.json` and others. The path is from the repository root | 04.1, 07.1 |
+| `cache` | The package manager whose download cache to restore and save: `npm`, `yarn` or `pnpm` | 04.1, 07.1 (section 3) |
+| `cache-dependency-path` | The lockfile the cache key is built from, when it is not in the repository root | 04.1, 07.1 (section 3) |
+| `package-manager-cache` | `false` switches off the automatic npm cache | 08.3 (section 3) |
+
+Give one of `node-version` and `node-version-file`: with both, the action uses `node-version` and logs a warning. The action also has outputs, read with `steps.<id>.outputs.<name>`: `node-version` (the version it installed, which 07.1 uses) and `cache-hit`.
+
+📖 [setup-node usage](https://github.com/actions/setup-node#usage), [setup-node `action.yml`](https://github.com/actions/setup-node/blob/v7/action.yml), [Node version file](https://github.com/actions/setup-node/blob/main/docs/advanced-usage.md#node-version-file), [Building and testing Node.js](https://docs.github.com/en/actions/tutorials/build-and-test-code/nodejs#specifying-the-nodejs-version)
 
 ## 2. `npm ci`, not `npm install`
 

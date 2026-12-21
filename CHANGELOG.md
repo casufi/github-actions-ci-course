@@ -14,6 +14,12 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [1.6.5] - 2026-12-21
 
+### Added
+
+- Module 01, section 2: a subsection "Actions: `uses` and `with`": a step is either `uses` or `run`, a job may have several `uses` steps in a row, `with:` passes inputs, and where to find an action's inputs and outputs (its README and `action.yml`).
+- Module 04, section 1: what `actions/setup-node` does, a table of the inputs and outputs the course uses, and its `action.yml`. Task 02.3, the first task with setup-node, links to it.
+- course-check: each failed check of a task becomes an annotation titled with the task and the check, and the job summary lists the failed checks with a link to the task text.
+
 ### Changed
 
 - All tasks, modules 01–08: every requirement a check enforces is now named in the task text, and a task names what it uses from an earlier module with a link back to that section instead of relying on memory. Examples: 02.2 says `$GITHUB_STEP_SUMMARY` and the full `package.json` path; 03.1 names `--edit-last`, `--create-if-none` and `GH_TOKEN`; 04.1 names `working-directory`; 04.2 the `node:` prefix; 05.2 the three API headers and `pull-requests: read`; 06.1 the fork `if`, `ref: ${{ github.head_ref }}` and the `git diff --quiet` test; 08.3 the commit step's `if:` on `steps.<id>.outputs.changed`.

@@ -309,7 +309,7 @@ The [`playground/`](playground/) has a small module with tests. Create `.github/
 - job `test` with a matrix ([section 5](#5-matrix-builds)): `node` = 22, 24, 26 on `os` = `ubuntu-latest`, **plus** one extra combination added with `include`: `windows-latest` with Node.js 26;
 - `fail-fast: false`;
 - `runs-on` and the job `name` use the matrix values;
-- checkout (the tests are files of the repository), then `actions/setup-node@v7` installs `matrix.node`; then run only the playground tests: `node --test "modules/02-contexts-and-expressions/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
+- checkout (the tests are files of the repository), then `actions/setup-node@v7` installs `matrix.node`: pass it as the action's `node-version` input, `with: node-version: ${{ matrix.node }}`. How `uses` and `with` work: [module 01](../01-workflow-basics/README.md#actions-uses-and-with); the action's inputs: [module 04, section 1](../04-node-in-ci/README.md#1-choosing-the-nodejs-version); then run only the playground tests: `node --test "modules/02-contexts-and-expressions/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
 - `timeout-minutes` of 15 or less.
 
 This workflow should add four checks to the PR, one per cell.
