@@ -18,6 +18,8 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 - Module 01, section 2: a subsection "Actions: `uses` and `with`": a step is either `uses` or `run`, a job may have several `uses` steps in a row, `with:` passes inputs, and where to find an action's inputs and outputs (its README and `action.yml`).
 - Module 04, section 1: what `actions/setup-node` does, a table of the inputs and outputs the course uses, and its `action.yml`. Task 02.3, the first task with setup-node, links to it.
+- Module 02, section 1: a subsection "Expressions in `with:` and other keys": `${{ ... }}` as the value of an action's input, `name`, `runs-on`, `env:`, which contexts each key allows, and why `with:` is safe for event text while `run:` is not. Section 5 says each cell reads its values with `matrix.*`; task 02.3 names `with: node-version: ${{ matrix.node }}` and links to both.
+- Module 01, "Actions: `uses` and `with`": setup-node's main inputs (`node-version`, `node-version-file`, `cache`) with a link to its README, and that an input's value can be an expression.
 - course-check: each failed check of a task becomes an annotation titled with the task and the check, and the job summary lists the failed checks with a link to the task text.
 
 ### Changed

@@ -88,6 +88,10 @@ steps:
 - the **README** (`https://github.com/<owner>/<repo>`), usually with a "Usage" section and examples;
 - **`action.yml`** in the repository root: the exact list of `inputs` (each with a `description`, and a `default` or `required`) and `outputs`. Open it at the tag you use, for example [`actions/setup-node` at `v7`](https://github.com/actions/setup-node/blob/v7/action.yml).
 
+For example, `actions/setup-node` takes `node-version` (the version to install, such as `24`), `node-version-file` (a file to read the version from, such as `.nvmrc`) and `cache` (`npm` to keep npm's downloads between runs). Module 04, [section 1](../04-node-in-ci/README.md#1-choosing-the-nodejs-version) covers them all; the full list is in its [README](https://github.com/actions/setup-node#usage).
+
+An input's value does not have to be typed out: it can be an expression, `${{ ... }}`, that GitHub replaces with a value before the step runs, such as `node-version: ${{ matrix.node }}`. Module 02, [section 1](../02-contexts-and-expressions/README.md#expressions-in-with-and-other-keys) shows how.
+
 An input you leave out takes its default. A misspelt input is not an error: the action ignores it, and the step's log shows only a warning, `Unexpected input(s) ..., valid inputs are [...]`. actionlint reports it before you push, but only for actions and versions it knows, so read that warning in the log too. An action's outputs are read like a step's: give the step an `id` and use `steps.<id>.outputs.<name>` (module 02).
 
 📖 Docs: [Workflow syntax](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax), [`run-name`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#run-name), [`jobs.<job_id>.steps[*].uses`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsuses), [`jobs.<job_id>.steps[*].run`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepsrun), [actions/checkout](https://github.com/actions/checkout)

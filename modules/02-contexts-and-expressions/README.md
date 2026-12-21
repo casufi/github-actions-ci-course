@@ -49,6 +49,26 @@ A handy trick while learning: dump a context to the log.
 
 📖 [Contexts reference](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#available-contexts), [Default environment variables](https://docs.github.com/en/actions/reference/workflows-and-actions/variables#default-environment-variables), [Context availability](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability), [`github` context](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context)
 
+### Expressions in `with:` and other keys
+
+An expression is not only for `if:`. You can write `${{ ... }}` as the **value** of most keys: a job's `name`, `runs-on` and `timeout-minutes`, values under `env:`, and the inputs of an action under a step's `with:` ([module 01, section 2](../01-workflow-basics/README.md#actions-uses-and-with)). GitHub evaluates the expression before the step runs, so the action receives only the result, a plain value, exactly as if you had typed it:
+
+```yaml
+- uses: actions/setup-node@v7
+  with:
+    node-version: ${{ vars.NODE_VERSION || '24' }}   # a repository variable (section 4), or 24
+- run: echo "$PR_TITLE"
+  env:
+    PR_TITLE: ${{ github.event.pull_request.title }} # text from the event, for the script below it
+```
+
+- Only the value can be an expression. The key (`node-version`, `PR_TITLE`) is always written out.
+- A value can mix text and expressions: `name: Tests on ${{ runner.os }}`.
+- Each key allows only some contexts. `with:` allows almost all of them, `matrix`, `steps`, `vars` and `secrets` included; `runs-on` does not allow `steps`. The [context availability](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability) table lists them per key.
+- Most actions receive a `with:` value as data, so text from the event is safe there. An input that is itself code is not: module 03 shows one, `actions/github-script`'s `script:`. A `run:` script is code too: pass such text through `env:` and read `"$PR_TITLE"` ([module 01, section 3](../01-workflow-basics/README.md#never-paste-values-into-scripts)).
+
+📖 [Expressions](https://docs.github.com/en/actions/reference/workflows-and-actions/expressions), [`jobs.<job_id>.steps[*].with`](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-syntax#jobsjob_idstepswith), [Context availability](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability)
+
 ### Operators and functions
 
 Expressions support `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!` and parentheses. Strings use **single** quotes. Comparisons of strings ignore case.
@@ -210,6 +230,7 @@ jobs:
 - The matrix runs one job for every combination of its lists; each of these jobs is called a **cell**. In the example, `os` has 1 value and `node` has 2, so 1 × 2 = 2 cells (Ubuntu with Node.js 22 and 24), and `include` adds a third: macOS with Node.js 24. Three jobs in total.
 - `include` adds a new combination when its values do not fit an existing one (as here), or adds extra keys to existing combinations when they do. `exclude` removes combinations.
 - `fail-fast: true` (the default) saves minutes but hides information: you see only the first failure. For test matrices, `false` is usually what you want.
+- Each cell reads its own values from the `matrix` context: `${{ matrix.node }}`, `${{ matrix.os }}`. Use them anywhere an expression is allowed ([section 1](#expressions-in-with-and-other-keys)): the job's `name` and `runs-on` above, `env:`, or an action's input under `with:`.
 - `max-parallel` limits how many cells run at once.
 - Test the versions you promise to support (for example, every Node.js LTS line still in maintenance), not every version that exists.
 
@@ -309,7 +330,7 @@ The [`playground/`](playground/) has a small module with tests. Create `.github/
 - job `test` with a matrix ([section 5](#5-matrix-builds)): `node` = 22, 24, 26 on `os` = `ubuntu-latest`, **plus** one extra combination added with `include`: `windows-latest` with Node.js 26;
 - `fail-fast: false`;
 - `runs-on` and the job `name` use the matrix values;
-- checkout (the tests are files of the repository), then `actions/setup-node@v7` installs `matrix.node`: pass it as the action's `node-version` input, `with: node-version: ${{ matrix.node }}`. How `uses` and `with` work: [module 01](../01-workflow-basics/README.md#actions-uses-and-with); the action's inputs: [module 04, section 1](../04-node-in-ci/README.md#1-choosing-the-nodejs-version); then run only the playground tests: `node --test "modules/02-contexts-and-expressions/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
+- checkout (the tests are files of the repository), then `actions/setup-node@v7` installs the cell's Node.js version: give the step `with: node-version: ${{ matrix.node }}`, an expression as the value of the action's `node-version` input ([section 1, expressions in `with:`](#expressions-in-with-and-other-keys); how `uses` and `with` work: [module 01](../01-workflow-basics/README.md#actions-uses-and-with); all setup-node inputs: [module 04, section 1](../04-node-in-ci/README.md#1-choosing-the-nodejs-version)); then run only the playground tests: `node --test "modules/02-contexts-and-expressions/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
 - `timeout-minutes` of 15 or less.
 
 This workflow should add four checks to the PR, one per cell.
