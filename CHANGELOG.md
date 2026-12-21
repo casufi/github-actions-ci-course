@@ -12,6 +12,14 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.6.6] - 2026-12-21
+
+### Changed
+
+- Module 02, section 1: what `github.ref` holds (`refs/heads/main`, `refs/tags/...`, `refs/pull/<N>/merge`) and `github.ref_name`; the context availability note now gives an example and the reason for each case (`secrets` in `if:`, `steps` in `runs-on:`).
+- Module 02, "Operators and functions": an example of a case-insensitive comparison with `github.ref`. Section 2: `if: !cancelled()` is named as broken, and quoting is shown as the second way to fix it.
+- Quiz 02: clearer text for `02-context-where` (what "steps in a job's runs-on:" means), `02-string-compare` (gives the value of `github.ref` on `main`) and `02-if-bang` (what "written correctly" means), with matching explanations. Options and answers are unchanged.
+
 ## [1.6.5] - 2026-12-21
 
 ### Added
