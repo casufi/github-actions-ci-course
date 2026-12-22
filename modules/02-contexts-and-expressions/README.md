@@ -35,9 +35,16 @@
 
 To get the latest commit you pushed to the PR (the newest commit on the branch you want to merge, shown at the top of `git log` on that branch), use `github.event.pull_request.head.sha`. It is your own commit, not the temporary test commit in `GITHUB_SHA`, which is thrown away and never reaches the base branch. What reaches the base branch depends on how you merge: **Create a merge commit** keeps your commits, `head.sha` included, with the same SHAs, and adds a new merge commit on top; **squash** and **rebase** create new commits with different SHAs.
 
-📖 [`pull_request` event: `GITHUB_SHA` and `GITHUB_REF`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request), [`push` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push)
+**What is in `github.ref`?** The full name of the branch or tag that started the run, with its prefix: `refs/heads/main` for a push to the branch `main`, `refs/tags/v1.0.0` for the tag `v1.0.0`, and `refs/pull/<PR number>/merge`, the temporary merge commit above, for a `pull_request` run. That is why a condition "only on main" is written `github.ref == 'refs/heads/main'`, not `github.ref == 'main'`. The short name without the prefix (`main`, `v1.0.0`) is in `github.ref_name`.
 
-Not every context is available everywhere. For example `secrets` is not allowed in `if:`, and `steps` is not allowed in a job's `runs-on`. The docs have a table of where each context works.
+📖 [`github` context: `github.ref` and `github.ref_name`](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#github-context), [`pull_request` event: `GITHUB_SHA` and `GITHUB_REF`](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#pull_request), [`push` event](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows#push)
+
+Not every context is available everywhere: each key of a workflow (`if:`, `runs-on:`, `env:`, `with:`...) allows only some contexts in its expressions. Two examples:
+
+- `secrets` is not allowed in `if:`. `if: secrets.TOKEN != ''` is an error; practice question 3 at the end of this module shows the way around it.
+- `steps` is not allowed in a job's `runs-on:`. `runs-on: ${{ steps.pick.outputs.os }}` is an error: `runs-on` chooses the machine the job runs on, so it is read before the job starts, when none of its steps has run yet and the `steps` context is still empty. `matrix` is allowed there, because the matrix is known before the job starts (section 5).
+
+The docs have a table, [context availability](https://docs.github.com/en/actions/reference/workflows-and-actions/contexts#context-availability), that lists the contexts each key allows.
 
 A handy trick while learning: dump a context to the log.
 
@@ -71,7 +78,7 @@ An expression is not only for `if:`. You can write `${{ ... }}` as the **value**
 
 ### Operators and functions
 
-Expressions support `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!` and parentheses. Strings use **single** quotes. Comparisons of strings ignore case.
+Expressions support `==`, `!=`, `<`, `<=`, `>`, `>=`, `&&`, `||`, `!` and parentheses. Strings use **single** quotes. Comparisons of strings ignore case: `'refs/heads/main' == 'REFS/HEADS/MAIN'` is `true`, so on a push to `main` ([`github.ref`](#1-expressions-and-contexts) is `refs/heads/main`) `github.ref == 'REFS/HEADS/MAIN'` is true too.
 
 `a || b` returns `a` if it is truthy, else `b`. It is the standard way to write a fallback: `${{ vars.GREETING || 'Hello' }}`. Empty string, `0`, `null` and `false` are falsy.
 
@@ -90,7 +97,7 @@ jobs:
         run: ./deploy.sh
 ```
 
-`if:` is always an expression, so you may leave out `${{ }}`. Keep it out unless the condition starts with `!`: YAML treats a leading `!` as a tag, so write `if: ${{ !cancelled() }}`, or put something before it.
+`if:` is always an expression, so you may leave out `${{ }}`. Keep it out unless the condition starts with `!`: YAML treats a leading `!` as a tag, not as part of the condition, so `if: !cancelled()` does not work. Write `if: ${{ !cancelled() }}`, or quote the whole condition: `if: '!cancelled()'`.
 
 ### Status check functions
 

@@ -20,7 +20,7 @@
 		},
 		{
 			"id": "02-context-where",
-			"text": "Which of these are NOT allowed?",
+			"text": "Each option is a context used in an expression of a key; for example, \"steps in a job's runs-on:\" means `runs-on: ${{ steps.<id>.outputs.os }}`. Which of these are NOT allowed?",
 			"options": [
 				"secrets in a step's if:",
 				"steps in a job's runs-on:",
@@ -31,12 +31,12 @@
 				"sha256:13f39ded00717ce5afb6250099fd4dd066687781cb38f49a378bbaaea6fc2ab6",
 				"sha256:4e774db07850ecde822f0b672e08f2f5e91e9ab5a0afe654aa09e3f67d51128d"
 			],
-			"explain": "Not every context works everywhere: secrets are not allowed in if:, and steps (outputs of the same job) do not exist yet when runs-on is decided. github and matrix are fine there.",
+			"explain": "Not every context works everywhere: secrets are not allowed in if:, and the steps context (outputs of steps of the same job) is empty when runs-on is decided, because runs-on is read before the job starts. github in if: and matrix in runs-on: are fine.",
 			"section": "#1-expressions-and-contexts"
 		},
 		{
 			"id": "02-string-compare",
-			"text": "What is true about comparing strings in expressions?",
+			"text": "What is true about comparing strings in expressions? On a push to `main`, `github.ref` is `refs/heads/main`.",
 			"options": [
 				"Strings are written in single quotes",
 				"github.ref == 'REFS/HEADS/MAIN' is true on main",
@@ -47,7 +47,7 @@
 				"sha256:94db6fb63a182baca96a56aa188fe585a092f05b7928d7a95b64a55813a800cd",
 				"sha256:e867ef5526571e8d61812e0d7ac8dc460321ab3a0c0f5ca60ecdd657cf9b15eb"
 			],
-			"explain": "Expression literals use single quotes, and string comparisons ignore case.",
+			"explain": "Expression literals use single quotes, and string comparisons ignore case, so github.ref == 'REFS/HEADS/MAIN' is true when github.ref is refs/heads/main.",
 			"section": "#operators-and-functions"
 		},
 		{
@@ -84,7 +84,7 @@
 		},
 		{
 			"id": "02-if-bang",
-			"text": "Which of these `if:` lines work as intended?",
+			"text": "Which of these `if:` lines are written correctly, so that GitHub evaluates the condition shown in the line? A line that YAML reads as something else does not count.",
 			"options": [
 				"if: ${{ !cancelled() }}",
 				"if: github.event_name == 'push'",
@@ -96,7 +96,7 @@
 				"sha256:b5d5445b21a82907beeb44471f4cdfe03c41f3612bbdfd3bdf8621cc88460b53",
 				"sha256:df78d59071e3bfaa5c53e2195c0347888fe62e9d9fd716c2b2372ed4a13dc7d6"
 			],
-			"explain": "if: is always an expression, so ${{ }} is optional, except before a leading !: YAML reads `!` at the start of a value as a tag. Wrap it in ${{ }}.",
+			"explain": "if: is always an expression, so ${{ }} is optional, except before a leading !: YAML reads `!` at the start of a value as a tag, not as part of the condition, so `if: !cancelled()` does not work. Wrap it in ${{ }} or quote it.",
 			"section": "#2-if-running-jobs-and-steps-conditionally"
 		},
 		{
