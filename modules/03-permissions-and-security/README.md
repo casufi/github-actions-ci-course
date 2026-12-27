@@ -307,7 +307,7 @@ Submit each task as a PR into `results` titled `[03.N] ...`, as in [module 01](.
 
 ### 03.1 ⭐ Least-privilege GITHUB_TOKEN (10 points)
 
-1. Add top-level `permissions` ([section 2](#permissions)) to **every** workflow from modules 01 and 02; from this module on, the hygiene check requires them ([section 6](#6-ci-hygiene-new-rules)). Most need only `contents: read`; `m01-manual.yml` does not even need that.
+1. Add top-level `permissions` ([section 2](#permissions)) to **every** workflow from modules 01 and 02; from this module on, the hygiene check requires them ([section 6](#6-ci-hygiene-new-rules)). Those with a checkout need only `contents: read`; those without one (`m01-hello.yml`, `m01-manual.yml`, `m02-conditions.yml`) do not even need that: `permissions: {}`.
 2. While you edit those files, add `persist-credentials: false` under `with:` to every `actions/checkout` step in them ([section 2](#dont-leave-the-token-on-disk-persist-credentials)): none of these jobs pushes, so none needs the token on disk. This step is recommended, course-check does not check it. Leave the `course-*.yml` workflows alone.
 3. Create `.github/workflows/m03-token.yml` on `pull_request` for `results`:
    - top-level `permissions: {}`;

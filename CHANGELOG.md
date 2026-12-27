@@ -12,6 +12,19 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-27
+
+> **After the update:** the new rule checks all your workflows, so your next task or quiz PR may fail on a workflow that passed before. The message names the job and the step; delete that step. The likely one is the checkout in `m01-hello.yml`, which task 01.1 used to ask for. Points already earned stay.
+
+### Added
+
+- CI hygiene rule `no-unused-actions`, from module 01 on: a job has no `actions/checkout` or `actions/setup-node` step that nothing after it uses. It reports only clear cases (for example, a job that only runs `echo` or `gh ... --repo`) and stays silent when a later step might use the files or Node.js. Module 01, section 9 explains it.
+
+### Changed
+
+- Task 01.1 no longer asks for a checkout: its job reads no file of the repository. Task 03.1 names the workflows that need no `contents: read`.
+- Examples in module 01, section 2 and module 02, section 1 use what they check out or install; a test keeps it that way.
+
 ## [1.7.0] - 2026-12-27
 
 ### Fixed

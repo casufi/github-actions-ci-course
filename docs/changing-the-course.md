@@ -24,7 +24,8 @@ Raise the **patch** version (`1.0.0` → `1.0.1`) and add a line under it in [`C
 Raise the **minor** version (`1.0.0` → `1.1.0`) for:
 
 - a new task in a module that has fewer than 4 active tasks, or a new module, with ids never used before;
-- retiring a task or a module (below).
+- retiring a task or a module (below);
+- a new or stricter CI hygiene rule. Hygiene runs over all of a learner's workflows, so it can stop their next PR even though the old ones passed: the CHANGELOG entry says which workflows it may report and what to do. Report only what is certain, and make sure that no task asks for what the rule forbids.
 
 ## Writing a task and its check
 

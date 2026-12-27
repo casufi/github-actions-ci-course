@@ -47,15 +47,15 @@ jobs:                            # WHAT: a map of jobs, keyed by job id
     timeout-minutes: 10          # kill the job if it hangs (default: 360!)
     steps:
       - uses: actions/checkout@v7            # an action: clones your repo into the runner
-      - name: Show versions                   # optional, makes logs readable
+      - name: Show what was cloned            # optional, makes logs readable
         run: |                                # a shell script (bash on Linux runners)
-          node --version
-          npm --version
+          git log -1 --oneline
+          ls
 ```
 
 An optional top-level `run-name` gives each run its own title in the run list, and may use expressions: `run-name: Deploy to ${{ inputs.environment }}`. Without it, a run is named after the commit or PR.
 
-A runner starts with **no copy of your code**. That is why almost every job starts with `actions/checkout`.
+A runner starts with **no copy of your code**. That is why most jobs start with `actions/checkout`: their steps read or run files from the repository. A job whose steps use none of them needs no checkout.
 
 #### When a job needs `actions/checkout`
 
@@ -65,7 +65,7 @@ Every job starts on a fresh runner with an **empty** working directory. `actions
 - A job that only uses contexts and tools does **not** need it: `github.*` (PR data such as `github.event.pull_request.title` included), `inputs.*`, `env`, `vars`, `secrets`, values from another job (`needs.<job>.outputs.*`), `echo`, writing to `$GITHUB_STEP_SUMMARY` or `$GITHUB_OUTPUT`, and the preinstalled `node` or `gh` (without a checkout, `gh` needs `--repo "$GITHUB_REPOSITORY"`). All of these come from GitHub and the runner, not from your files.
 - Checkout is per job, not per workflow: in a workflow with two jobs that both read files, both jobs check out. Steps of one job share the clone (below).
 
-Leaving out a checkout that a job does not need makes it faster, and keeps your code away from jobs that hold write tokens (module 03). When you are not sure, look at the job's steps: if none of them names a file of the repository, it needs no checkout. Each task in this course says when a job needs it or must not have it.
+Leaving out a checkout that a job does not need makes it faster, and keeps your code away from jobs that hold write tokens (module 03). When you are not sure, look at the job's steps: if none of them names a file of the repository, it needs no checkout. Each task in this course says when a job needs it, and the hygiene rule `no-unused-actions` ([section 9](#9-ci-hygiene-enforced-from-this-module-on)) reports a checkout that no later step uses.
 
 #### Actions: `uses` and `with`
 
@@ -88,7 +88,7 @@ steps:
 - the **README** (`https://github.com/<owner>/<repo>`), usually with a "Usage" section and examples;
 - **`action.yml`** in the repository root: the exact list of `inputs` (each with a `description`, and a `default` or `required`) and `outputs`. Open it at the tag you use, for example [`actions/setup-node` at `v7`](https://github.com/actions/setup-node/blob/v7/action.yml).
 
-For example, `actions/setup-node` takes `node-version` (the version to install, such as `24`), `node-version-file` (a file to read the version from, such as `.nvmrc`) and `cache` (`npm` to keep npm's downloads between runs). Module 04, [section 1](../04-node-in-ci/README.md#1-choosing-the-nodejs-version) covers them all; the full list is in its [README](https://github.com/actions/setup-node#usage).
+For example, `actions/setup-node` takes `node-version` (the version to install, such as `24`), `node-version-file` (a file to read the version from, such as `.nvmrc`) and `cache` (`npm` to keep npm's downloads between runs). A job needs this action only when a later step runs `node`, `npm` or another tool that uses Node.js. Module 04, [section 1](../04-node-in-ci/README.md#1-choosing-the-nodejs-version) covers them all; the full list is in its [README](https://github.com/actions/setup-node#usage).
 
 An input's value does not have to be typed out: it can be an expression, `${{ ... }}`, that GitHub replaces with a value before the step runs, such as `node-version: ${{ matrix.node }}`. Module 02, [section 1](../02-contexts-and-expressions/README.md#expressions-in-with-and-other-keys) shows how.
 
@@ -112,7 +112,8 @@ steps:
     if: github.ref == 'refs/heads/main'  # same column as name: still step 2
     env:                                 # env holds a map...
       BRANCH: ${{ github.ref_name }}     # ...so its keys go 2 spaces further in
-    run: echo "Branch $BRANCH"           # back at the column of name: still step 2
+    # back at the column of name: still step 2
+    run: echo "$BRANCH is at $(git rev-parse --short HEAD)"
 ```
 
 The same data as JSON:
@@ -125,7 +126,7 @@ The same data as JSON:
       "name": "Show the branch",
       "if": "github.ref == 'refs/heads/main'",
       "env": { "BRANCH": "${{ github.ref_name }}" },
-      "run": "echo \"Branch $BRANCH\""
+      "run": "echo \"$BRANCH is at $(git rev-parse --short HEAD)\""
     }
   ]
 }
@@ -444,6 +445,9 @@ Every PR you open also runs a hygiene check over **all** your workflows. The rul
 1. **actionlint passes.** [actionlint](https://github.com/rhysd/actionlint) is the de facto linter for workflow files: it catches typos in keys, bad expressions and shell bugs (via shellcheck). Install it locally and run `actionlint` before you push; it saves round trips. How to install and run it: [Check workflows locally with actionlint](../../README.md#check-workflows-locally-with-actionlint).
 2. **Every workflow has a `name`.**
 3. **Every job has `timeout-minutes`** between 1 and 60.
+4. **No unused `actions/checkout` or `actions/setup-node`** (rule `no-unused-actions`). A checkout is unused when no later step of the job reads or runs a file from the repository ([When a job needs `actions/checkout`](#when-a-job-needs-actionscheckout)). `actions/setup-node` is unused when no later step runs `node`, `npm` or another tool that uses Node.js. An unused step costs time in every run and puts code where nobody needs it. The check reports only clear cases, for example a job that only prints values with `echo`. When a later step might use the files or Node.js, it says nothing, so a green check does not prove that every step is needed.
+
+   > Before course version 1.8.0, task 01.1 asked for a checkout that its job did not use. If your `m01-hello.yml` still has it, delete that step. Your points stay.
 
 ---
 
@@ -493,9 +497,9 @@ Create `.github/workflows/m01-hello.yml` that:
 - has a `name`;
 - runs on `pull_request` and on `push`, both only for the `results` branch;
 - has one job with the id `hello` on an Ubuntu GitHub-hosted runner, with `timeout-minutes` between 1 and 10;
-- checks out the repository with `actions/checkout@v7`;
-- prints the Node.js version (`node --version`);
-- writes a line of Markdown to the job summary (`$GITHUB_STEP_SUMMARY`).
+- prints the Node.js version (`node --version`; Node.js is preinstalled on the runner);
+- writes a line of Markdown to the job summary (`$GITHUB_STEP_SUMMARY`, [section 8](#8-reading-logs-and-debugging));
+- has no checkout: neither step reads a file of the repository ([When a job needs `actions/checkout`](#when-a-job-needs-actionscheckout)). An unused checkout fails the hygiene check ([section 9](#9-ci-hygiene-enforced-from-this-module-on)). Task 01.3 is where you need one.
 
 The grader also waits for your workflow to run on the PR and pass.
 

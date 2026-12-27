@@ -64,6 +64,7 @@ An expression is not only for `if:`. You can write `${{ ... }}` as the **value**
 - uses: actions/setup-node@v7
   with:
     node-version: ${{ vars.NODE_VERSION || '24' }}   # a repository variable (section 4), or 24
+- run: node --version
 - run: echo "$PR_TITLE"
   env:
     PR_TITLE: ${{ github.event.pull_request.title }} # text from the event, for the script below it
