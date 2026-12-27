@@ -131,6 +131,7 @@
 		},
 		{
 			"id": "03-env-files",
+			"status": "retired",
 			"text": "Why must untrusted text never be written to $GITHUB_ENV?",
 			"options": [
 				"A newline in it can add a second variable, such as NODE_OPTIONS, that every later step uses",
@@ -142,6 +143,21 @@
 				"sha256:1daf944631d6f2ca3fed9a5b6b446f319784fb45199d6b058fac18b38097aaf7"
 			],
 			"explain": "Environment files are plain NAME=value lines. An attacker's newline adds their own line, such as BASH_ENV=./evil.sh. (GitHub now refuses NODE_OPTIONS itself in this file, but not every dangerous name.) For multiline output values, use a random delimiter.",
+			"section": "#environment-files-are-an-injection-point-too"
+		},
+		{
+			"id": "03-env-injection",
+			"text": "Why must untrusted text never be written to $GITHUB_ENV?",
+			"options": [
+				"A newline in it can add a second variable, such as BASH_ENV, that every later step uses",
+				"$GITHUB_ENV is public on the run page",
+				"Values in it are limited to 10 characters",
+				"It makes the job fail"
+			],
+			"correct": [
+				"sha256:65cd0936f94f43e4c27f2f4abf6ea95fa581352828ef0fb3e10c37e09de53cd3"
+			],
+			"explain": "GitHub reads the file line by line, so an attacker's newline starts a line of their own, such as BASH_ENV=./evil.sh, which bash then runs before each later run: script. GitHub refuses NODE_OPTIONS in this file, but not every dangerous name.",
 			"section": "#environment-files-are-an-injection-point-too"
 		},
 		{

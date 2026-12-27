@@ -65,9 +65,15 @@ gh repo create my-ci-course --public --source . --remote origin --push
 gh repo set-default <your-user>/my-ci-course
 ```
 
-This repository uses SHA-256 git objects. `gh repo create --source` gives the new repository the same object format, but only in GitHub CLI versions whose `gh repo create --help` mentions `--hash-algorithm`; with an older `gh`, the push fails with a hash algorithm error, so update `gh` first.
+This repository uses SHA-256 git objects. `gh repo create --source` gives the new repository the same object format, but only in GitHub CLI 2.107.0 or later (`gh --version`); with an older `gh`, the push fails with a hash algorithm error, so update `gh` first.
+
+Or create the repository in the web UI: **+** (top right) → **New repository** → the name and visibility, no README, `.gitignore` or license, and **SHA-256** as the hash algorithm (it cannot be changed later). Then, instead of `gh repo create`, run `git remote add origin https://github.com/<your-user>/my-ci-course.git` and `git push -u origin main`. The `gh repo set-default` line is needed either way.
 
 `gh repo set-default` matters: with two remotes and no default, `gh` picks the one named `upstream`, so later `gh` commands would act on the original course instead of your copy.
+
+Two commands ignore this default: `gh secret` and `gh variable`. With an `upstream` remote, `gh variable set` tries to write to `upstream` without asking, and `gh secret set` asks which repository you mean (or stops with "multiple remotes detected" where it cannot ask). So the course always writes them with `--repo <your-user>/my-ci-course`.
+
+**If your shell is zsh** (the default on macOS): many commands in this course have a `# comment` at the end. In an interactive zsh without Oh My Zsh, that comment is passed to the command as extra arguments, and the command fails, for example with "accepts 1 arg(s), received 5". Run `setopt interactivecomments` once, or add it to `~/.zshrc`.
 
 ### 2. Create `results` and make it the default branch
 
@@ -78,6 +84,10 @@ git switch --track origin/results       # local results, following YOUR copy's r
 ```
 
 Write `--track origin/results` in full: a plain `git switch results` fails with "matches multiple remote tracking branches" when the course (`upstream`) also has a `results` branch, because git cannot guess which one you mean.
+
+To change the default branch in the web UI instead of `gh repo edit`: your copy → **Settings** → **General** → **Default branch** → the switch icon (two arrows) next to the branch name → choose `results` → **Update** → confirm.
+
+📖 [Changing the default branch](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-branches-in-your-repository/changing-the-default-branch)
 
 ### 3. Make the workflow token read-only by default
 
@@ -125,6 +135,16 @@ gh api -X POST "repos/{owner}/{repo}/rulesets" --input - <<'EOF'
 }
 EOF
 ```
+
+Or in the web UI: your copy → **Settings** → **Rules** → **Rulesets** → **New ruleset** → **New branch ruleset**, then:
+
+1. **Ruleset Name**: `main is the course`. **Enforcement status**: **Active**.
+2. **Bypass list** → **Add bypass** → **Repository admin**. Then open the ⋯ menu next to **Always allow** and choose **For pull requests only**.
+3. **Target branches** → **Add target** → **Include by pattern** → `main`.
+4. Rules: **Restrict deletions**, **Block force pushes**, and **Require a pull request before merging** with 0 required approvals. Leave the others off.
+5. Click **Create**.
+
+📖 [Creating rulesets for a repository](https://docs.github.com/en/repositories/configuring-branches-and-merges-in-your-repository/managing-rulesets/creating-rulesets-for-a-repository#creating-a-branch-or-tag-ruleset)
 
 ### 5. Start
 

@@ -410,10 +410,12 @@ Make `course-check` actually required, without breaking the progress bot.
 1. **Create a GitHub App** for the bot. This is in your **account** settings, not the repository's: your profile picture → **Settings** → **Developer settings** → **GitHub Apps** → **New GitHub App**. No webhook. Repository permissions: **Contents: Read and write**. Install it on this repository only (Hint 1 walks through the form).
 2. On the App's settings page (**General**), copy its **Client ID**, and under **Private keys** click **Generate a private key**: the browser downloads a `.pem` file. Store them in this repository, in your copy's folder:
    ```bash
-   gh variable set COURSE_BOT_CLIENT_ID --body "<Client ID>"
-   gh secret set COURSE_BOT_PRIVATE_KEY < path/to/downloaded-key.pem
+   gh variable set COURSE_BOT_CLIENT_ID --body "<Client ID>" --repo <your-user>/my-ci-course
+   gh secret set COURSE_BOT_PRIVATE_KEY --repo <your-user>/my-ci-course < path/to/downloaded-key.pem
    ```
    (or **Settings → Secrets and variables → Actions**, pasting the whole PEM file, including the `BEGIN` and `END` lines). The progress workflow picks them up automatically. Delete the downloaded file afterwards.
+
+   `--repo` matters: these two commands ignore the default repository you set in [step 1 of Getting started](../../README.md#1-make-your-own-copy), and `gh variable set` would try to write to `upstream`, the original course.
 3. **Create a branch ruleset** for `results`: repository **Settings** → **Rules** → **Rulesets** → **New ruleset** → **New branch ruleset**. Enforcement **Active**; under **Target branches**, **Add target** → **Include by pattern** → `results`. Rules: restrict deletions, block force pushes, require a pull request (0 approvals), require the status check `course-check`. Under **Bypass list**, **Add bypass** and pick your App.
 4. **Export** the ruleset (Settings → Rules → Rulesets → ⋯ → Export) and save it as [`playground/ruleset.json`](playground/) in your PR.
 

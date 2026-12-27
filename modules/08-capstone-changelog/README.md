@@ -116,7 +116,7 @@ A release here is four steps, in this order, by the App:
 3. `git tag vx.y.z` on that commit and push the tag;
 4. `gh release create vx.y.z --notes-file notes.md --verify-tag`.
 
-Without `--verify-tag`, if the tag from step 3 is missing, `gh release create` quietly creates the tag itself, on the latest commit of the default branch, which may be the wrong commit. With it, step 4 fails instead. If step 2 fails, nothing was published. If step 4 fails after step 3, do **not** re-run the workflow: **Re-run** starts the whole job again, and step 1 refuses a version that is already in the changelog. Fix the cause and create the release from the existing tag by hand: `gh release create vx.y.z --notes-file notes.md --verify-tag`, with that version's section of `CHANGELOG.md` as the notes.
+Without `--verify-tag`, if the tag from step 3 is missing, `gh release create` quietly creates the tag itself, on the latest commit of the default branch, which may be the wrong commit. With it, step 4 fails instead. If step 2 fails, nothing was published. If step 4 fails after step 3, do **not** re-run the workflow: **Re-run** starts the whole job again, and step 1 refuses a version that is already in the changelog. Fix the cause and create the release from the existing tag by hand: `gh release create vx.y.z --notes-file notes.md --verify-tag`, with that version's section of `CHANGELOG.md` as the notes, or on GitHub: **Releases** → **Draft a new release** → choose the existing tag → paste the notes → **Publish release**.
 
 `workflow_dispatch` takes the version as input. Inputs are set by people with write access, but treat them like any input: through `env`, and validated (your library rejects anything that is not `x.y.z` and greater than the last version).
 
