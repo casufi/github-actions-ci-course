@@ -3,8 +3,8 @@ import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
-import { parse } from 'yaml';
 import { activeRules, checkHygiene, moduleReached } from '../lib/hygiene.mjs';
+import { TASK_ACTIONS } from '../lib/task-actions.mjs';
 import { listWorkflowFiles } from '../lib/workflows.mjs';
 
 function repoWith(files) {
@@ -34,108 +34,51 @@ test('the course workflows follow the rules they enforce', () => {
 	assert.deepEqual(checkHygiene(files, '99', { includeCourse: true }), []);
 });
 
-// Which actions of a job with these steps does the rule call unused?
-function unusedIn(steps, { job = '', module = '01' } = {}) {
-	const body = steps.map((s) => `      - ${s.trim().replaceAll('\n', '\n        ')}\n`).join('');
-	const root = repoWith({
-		'a.yml': `name: A\non: push\njobs:\n  a:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n${job}    steps:\n${body}`,
-	});
-	const findings = checkHygiene(listWorkflowFiles(root), module, { root });
-	assert.ok(!findings.some((f) => f.rule === 'yaml'), `the test's own YAML is broken: ${findings[0]?.message}`);
-	return findings
-		.filter((f) => f.rule === 'no-unused-actions')
-		.map((f) => /`actions\/([\w-]+)@/.exec(f.message)[1]);
+// The extra actions the rule finds in a workflow `name` with these jobs: { id: [uses, ...] }.
+function extraIn(name, jobs) {
+	const body = Object.entries(jobs).map(
+		([id, uses]) =>
+			`  ${id}:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - run: echo\n${uses.map((u) => `      - uses: ${u}\n`).join('')}`,
+	);
+	const root = repoWith({ [name]: `name: A\non: push\njobs:\n${body.join('')}` });
+	const findings = checkHygiene(listWorkflowFiles(root), '01', { root });
+	assert.ok(findings.every((f) => f.rule === 'no-extra-actions'), JSON.stringify(findings));
+	return findings.map((f) => /^job "(.+?)" uses `(.+?)`/.exec(f.message).slice(1).join(' '));
 }
-const CHECKOUT = 'uses: actions/checkout@v7';
-const NODE = 'uses: actions/setup-node@v7\nwith:\n  node-version: 24';
 
-test('module 01: a checkout that no later step uses is flagged', () => {
-	for (const script of [
-		'echo "Hello"',
-		'node --version',
-		'echo "### Done" >> "$GITHUB_STEP_SUMMARY"',
-		'|\n  # README.md is not read here\n  echo "Deploying to $ENVIRONMENT (${{ github.ref_name }}), dry run: $DRY_RUN"',
-		'|\n  if [[ "$DRY_RUN" == "true" ]]; then\n    echo "dry"\n  else\n    echo "real" | tee -a "$GITHUB_STEP_SUMMARY"\n  fi',
-		'|\n  {\n    echo "### Report"\n    echo "Node.js $(node --version), $(date -u)"\n  } >> "$GITHUB_STEP_SUMMARY"',
-		'|\n  cat >> "$GITHUB_STEP_SUMMARY" <<EOF\n  ### Report\n  Run by $GITHUB_ACTOR, see package.json\n  EOF',
-		'gh pr comment "$PR" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body "Hi"',
-		'exit 1',
-	]) {
-		assert.deepEqual(unusedIn([CHECKOUT, `run: ${script}`]), ['checkout'], script);
-	}
-	assert.deepEqual(unusedIn([CHECKOUT]), ['checkout'], 'nothing after it');
-	assert.deepEqual(unusedIn(['run: cat README.md', CHECKOUT]), ['checkout'], 'only earlier steps read files');
-	assert.deepEqual(unusedIn([CHECKOUT, NODE, 'run: node --version']), ['checkout'], 'setup-node with a plain version reads no file');
+test('module 01: an action the task does not need is flagged, job by job', () => {
+	const checkout = 'actions/checkout@v7';
+	assert.deepEqual(extraIn('m01-hello.yml', { hello: [checkout] }), [`hello ${checkout}`]);
+	assert.deepEqual(extraIn('m02-outputs.yml', { prepare: [checkout], report: [checkout] }), [`report ${checkout}`]);
+	assert.deepEqual(extraIn('m04-node.yml', { build: [checkout, 'actions/setup-node@v7', 'actions/cache@v5'] }), ['build actions/cache@v5']);
+	assert.deepEqual(extraIn('m01-pipeline.yml', { lint: ['some/action@v1'], extra: ['docker://alpine:3'] }), ['lint some/action@v1', 'extra docker://alpine:3']);
+	assert.deepEqual(extraIn('m07-lock.yml', { verify: [checkout, 'github/gh-actions-lock@verify/v1.2.3'] }), []);
 });
 
-test('module 01: a checkout that a later step uses, or might use, is not flagged', () => {
-	for (const step of [
-		'run: node scripts/x.mjs',
-		'run: npm test',
-		'run: cat README.md',
-		'run: cat < README.md',
-		'run: cat "$FILE"',
-		'run: echo "$(cat .nvmrc)"',
-		'run: echo "$(( $(wc -l < a.txt) + 1 ))"',
-		'run: echo `cat .nvmrc`',
-		'run: echo *.md',
-		'run: |\n  for f in docs/*; do echo "$f"; done',
-		'run: "[ -f package.json ] && echo yes"',
-		'run: git log -1',
-		'run: ./build.sh',
-		'run: some-tool --check',
-		'run: $CMD',
-		'run: echo hi > docs/new.md',
-		'run: source ./env.sh',
-		'run: |\n  cat <<EOF\n  $(cat README.md)\n  EOF',
-		'run: echo "unclosed',
-		'run: gh pr view 1',
-		'run: gh pr comment 1 --repo o/r --body-file notes.md',
-		'run: Get-Content README.md\nshell: pwsh',
-		'run: echo hi\nworking-directory: docs',
-		'run: echo "$HASH"\nenv:\n  HASH: ${{ hashFiles(\'package.json\') }}',
-		'uses: ./.github/actions/local',
-		'uses: some/action@v1',
-		'uses: actions/setup-node@v7\nwith:\n  node-version-file: .nvmrc',
-		'uses: actions/upload-artifact@v7\nwith:\n  path: docs',
-	]) {
-		assert.ok(!unusedIn([CHECKOUT, step]).includes('checkout'), step);
-	}
-	assert.deepEqual(unusedIn([`${CHECKOUT}\nid: code`, 'run: echo "$SHA"\nenv:\n  SHA: ${{ steps.code.outputs.commit }}']), [], 'its output is used');
-	assert.deepEqual(unusedIn([CHECKOUT, 'run: echo hi'], { job: '    defaults:\n      run:\n        working-directory: docs\n' }), []);
+test("module 01: the learner's own actions and workflows outside the tasks are not judged", () => {
+	assert.deepEqual(extraIn('m07-composite.yml', { test: ['actions/checkout@v7', '$/.github/actions/node-project', './.github/actions/x'] }), []);
+	assert.deepEqual(extraIn('my-own.yml', { a: ['some/action@v1'] }), []);
 });
 
-test('module 01: setup-node is flagged when no later step can use Node.js', () => {
-	assert.deepEqual(unusedIn([NODE, 'run: echo hi']), ['setup-node']);
-	assert.deepEqual(unusedIn([CHECKOUT, NODE, 'run: echo hi']), ['checkout', 'setup-node']);
-	for (const run of ['node --version', 'npm ci', 'npx eslint .', './build.sh', 'echo "$(node -p 1+1)"']) {
-		assert.ok(!unusedIn([NODE, `run: ${run}`]).includes('setup-node'), run);
-	}
-});
-
-test('the workflow examples in the course have no unused actions', () => {
+test('the list of task actions matches the module READMEs', () => {
 	const modules = new URL('../../modules/', import.meta.url);
-	let seen = 0;
+	const named = new Set();
 	for (const dir of readdirSync(modules)) {
-		const readme = readFileSync(new URL(`${dir}/README.md`, modules), 'utf8');
-		for (const [, yaml] of readme.matchAll(/^```yaml\n(.*?)^```/gms)) {
-			if (!/uses: actions\/(checkout|setup-node)@/.test(yaml)) continue;
-			let doc;
-			try {
-				doc = parse(yaml);
-			} catch {
-				continue; // examples of broken YAML
+		const tasks = readFileSync(new URL(`${dir}/README.md`, modules), 'utf8').split('\n## Tasks')[1];
+		const nn = dir.slice(0, 2);
+		for (const [file] of tasks.matchAll(new RegExp(`\\bm${nn}-[a-z-]+\\.yml`, 'g'))) named.add(file);
+		assert.match(tasks, /#9-ci-hygiene-enforced-from-this-module-on/, `modules/${dir}: the tasks must state the rule and link to it`);
+		for (const [file, byJob] of Object.entries(TASK_ACTIONS)) {
+			if (!file.startsWith(`m${nn}-`)) continue;
+			for (const action of Object.values(byJob).flat()) {
+				// setup-node is allowed by the rule itself; a checkout may be called just that.
+				if (action === 'actions/setup-node') continue;
+				const pattern = action === 'actions/checkout' ? /checkout|checks? out/ : new RegExp(action);
+				assert.match(tasks, pattern, `modules/${dir}: no task names ${action}, which ${file} may use`);
 			}
-			// A whole workflow, or only its `steps:`, or only a list of steps.
-			const steps = Array.isArray(doc) ? doc : doc.steps;
-			if (!doc.jobs && !steps?.some((step) => step.run)) continue; // only the start of a job
-			const wf = doc.jobs ? doc : { jobs: { example: { steps } } };
-			const rule = activeRules('01').find((r) => r.id === 'no-unused-actions');
-			assert.deepEqual(rule.check(wf, {}), [], `modules/${dir}/README.md:\n${yaml}`);
-			seen += 1;
 		}
 	}
-	assert.ok(seen >= 5, `found only ${seen} examples`);
+	assert.deepEqual([...named].sort(), Object.keys(TASK_ACTIONS).sort());
 });
 
 const tidy = (extra) =>
@@ -167,7 +110,7 @@ test('module 03: untrusted expressions in scripts are flagged, env is fine', () 
 
 test('module 03: privileged workflows may not check out PR code', () => {
 	const pwn = (on, ref) =>
-		`name: A\non: ${on}\npermissions: {}\njobs:\n  a:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - uses: actions/checkout@v7\n        with:\n          ref: ${ref}\n      - run: npm test\n`;
+		`name: A\non: ${on}\npermissions: {}\njobs:\n  a:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - uses: actions/checkout@v7\n        with:\n          ref: ${ref}\n`;
 	const root = repoWith({
 		'target.yml': pwn('pull_request_target', '${{ github.event.pull_request.head.sha }}'),
 		'run.yml': pwn('workflow_run', '${{ github.event.workflow_run.head_sha }}'),

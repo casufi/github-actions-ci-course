@@ -303,7 +303,7 @@ Rulesets can be exported as JSON and imported again, so you can review them like
 
 ## Tasks
 
-Submit each task as a PR into `results` titled `[03.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[03.1, 03.2] ...`), or the whole module (`[03] ...`); see [How points are credited](../../README.md#how-points-are-credited). **Any PR that includes 03.2** (alone, with other tasks or as `[03]`) needs the attack payload from 03.2 in its title, for example `[03] Permissions and security "x" $(whoami)`: the 03.2 check looks for `"` and `$(` in the title.
+Submit each task as a PR into `results` titled `[03.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[03.1, 03.2] ...`), or the whole module (`[03] ...`); see [How points are credited](../../README.md#how-points-are-credited). **Any PR that includes 03.2** (alone, with other tasks or as `[03]`) needs the attack payload from 03.2 in its title, for example `[03] Permissions and security "x" $(whoami)`: the 03.2 check looks for `"` and `$(` in the title. In each job, use only the actions that the task names, plus `actions/setup-node` where the job runs `node` or `npm`: the hygiene rule `no-extra-actions` ([module 01, section 9](../01-workflow-basics/README.md#9-ci-hygiene-enforced-from-this-module-on)) checks it.
 
 ### 03.1 ⭐ Least-privilege GITHUB_TOKEN (10 points)
 
@@ -379,7 +379,7 @@ The script receives a `context` object; `context.payload` is the event payload. 
 - a job-level `if` on the run that triggered it: that it came from a `pull_request` (`github.event.workflow_run.event == 'pull_request'`). You may also check `github.event.workflow_run.conclusion`, but not only for `'success'`: then a failed test run never gets its "failed" comment;
 - **no checkout**;
 - downloads the artifact with `actions/download-artifact@v8` (`run-id: ${{ github.event.workflow_run.id }}` and `github-token` are needed to reach another run's artifacts);
-- validates the PR number and the result before using them, then comments. The number must be digits only: the check looks for a `^[0-9]+$` (or `^\d+$`) test, or `Number.isInteger` (Hint 1).
+- validates the PR number and the result before using them, then comments (with `gh pr comment` or `actions/github-script`). The number must be digits only: the check looks for a `^[0-9]+$` (or `^\d+$`) test, or `Number.isInteger` (Hint 1).
 
 The grader checks both files and that the tests workflow passed. The comment workflow starts working after you merge (see section 4). Your 03.4 PR adds `playground/ruleset.json`; that file is in the playground, so the tests workflow runs on that PR, and the comment appears there. PRs of later modules do not match the `paths`, so they get no comment from it.
 

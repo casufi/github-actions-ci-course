@@ -5,7 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
 import { loadCourse } from './course.mjs';
-import { scriptNeeds } from './shell.mjs';
+import { extraActions } from './task-actions.mjs';
 import { isCourseWorkflow, jobs, readWorkflow, steps, triggers } from './workflows.mjs';
 
 export const LOCKFILE = '.github/workflows/actions.lock';
@@ -48,30 +48,6 @@ export const UNTRUSTED_EXPRESSION = new RegExp(
 const PRIVILEGED_EVENTS = ['pull_request_target', 'workflow_run'];
 const UNTRUSTED_REF = /github\.event\.pull_request\.head|github\.head_ref|github\.event\.workflow_run\.head|refs\/pull\//;
 
-// Actions that never touch the repository's files. Any other action might.
-const FILELESS_ACTIONS = /^actions\/(download-artifact|create-github-app-token)@/;
-
-// What a step may need from the steps before it: { files, node }, see lib/shell.mjs.
-function stepNeeds(step, job, doc) {
-	const text = JSON.stringify(step);
-	const uses = String(step.uses ?? '');
-	if (/\bhashFiles\s*\(/i.test(text)) return { files: true, node: true };
-	if (uses.startsWith('actions/checkout@')) return { files: false, node: false };
-	if (uses.startsWith('actions/setup-node@')) {
-		const files = ['node-version-file', 'cache', 'cache-dependency-path'].some((k) => step.with?.[k]);
-		return { files, node: false };
-	}
-	if (FILELESS_ACTIONS.test(uses)) return { files: false, node: false };
-	if (typeof step.run !== 'string') return { files: true, node: true };
-	const defaults = { ...doc.defaults?.run, ...job.defaults?.run };
-	const shell = step.shell ?? defaults.shell ?? 'bash';
-	if (step['working-directory'] || defaults['working-directory'] || !/^(ba)?sh$/.test(shell)) {
-		return { files: true, node: true };
-	}
-	const ghKnowsRepo = [doc.env, job.env, step.env].some((env) => env?.GH_REPO);
-	return scriptNeeds(step.run, { ghKnowsRepo });
-}
-
 export const RULES = [
 	{
 		id: 'workflow-name',
@@ -103,35 +79,16 @@ export const RULES = [
 		},
 	},
 	{
-		id: 'no-unused-actions',
+		id: 'no-extra-actions',
 		since: '01',
-		docs: 'https://github.com/casufi/github-actions-ci-course/blob/main/modules/01-workflow-basics/README.md#when-a-job-needs-actionscheckout',
+		docs: 'https://github.com/casufi/github-actions-ci-course/blob/main/modules/01-workflow-basics/README.md#9-ci-hygiene-enforced-from-this-module-on',
 		description:
-			'No job has an `actions/checkout` or `actions/setup-node` step that nothing after it uses. The rule reports only clear cases: when a later step might need the files or Node.js, it stays silent.',
-		check(doc) {
-			const problems = [];
-			for (const job of jobs(doc)) {
-				const all = steps(job);
-				all.forEach((step, i) => {
-					const uses = String(step.uses ?? '');
-					const kind = /^actions\/(checkout|setup-node)@/.exec(uses)?.[1];
-					if (!kind) return;
-					// Its outputs (`steps.<id>.outputs.*`) are a use too.
-					if (step.id && new RegExp(`steps(\\.${step.id}\\b|\\[|\\))`).test(JSON.stringify(job))) return;
-					const later = all.slice(i + 1).map((s) => stepNeeds(s, job, doc));
-					if (kind === 'checkout' && !later.some((n) => n.files)) {
-						problems.push(
-							`job "${job.id}" does not need \`${uses}\`: no later step reads or runs a file from the repository. Delete the step (module 01, "When a job needs \`actions/checkout\`")`,
-						);
-					}
-					if (kind === 'setup-node' && !later.some((n) => n.node)) {
-						problems.push(
-							`job "${job.id}" does not need \`${uses}\`: no later step runs \`node\`, \`npm\` or a tool that needs Node.js. Delete the step (module 01, "Actions: \`uses\` and \`with\`")`,
-						);
-					}
-				});
-			}
-			return problems;
+			"In a task's workflow, every job uses only the actions the task names (plus `actions/setup-node` in a job that runs `node` or `npm`).",
+		check(doc, { file }) {
+			return extraActions(doc, path.basename(file)).map(({ job, uses, needed }) => {
+				const list = needed.length ? `only ${needed.map((n) => `\`${n}\``).join(', ')}` : 'no actions';
+				return `job "${job}" uses \`${uses}\`, which its task does not need: this job may use ${list}. Delete the step`;
+			});
 		},
 	},
 	{

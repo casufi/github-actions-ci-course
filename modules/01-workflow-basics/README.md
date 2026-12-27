@@ -65,7 +65,7 @@ Every job starts on a fresh runner with an **empty** working directory. `actions
 - A job that only uses contexts and tools does **not** need it: `github.*` (PR data such as `github.event.pull_request.title` included), `inputs.*`, `env`, `vars`, `secrets`, values from another job (`needs.<job>.outputs.*`), `echo`, writing to `$GITHUB_STEP_SUMMARY` or `$GITHUB_OUTPUT`, and the preinstalled `node` or `gh` (without a checkout, `gh` needs `--repo "$GITHUB_REPOSITORY"`). All of these come from GitHub and the runner, not from your files.
 - Checkout is per job, not per workflow: in a workflow with two jobs that both read files, both jobs check out. Steps of one job share the clone (below).
 
-Leaving out a checkout that a job does not need makes it faster, and keeps your code away from jobs that hold write tokens (module 03). When you are not sure, look at the job's steps: if none of them names a file of the repository, it needs no checkout. Each task in this course says when a job needs it, and the hygiene rule `no-unused-actions` ([section 9](#9-ci-hygiene-enforced-from-this-module-on)) reports a checkout that no later step uses.
+Leaving out a checkout that a job does not need makes it faster, and keeps your code away from jobs that hold write tokens (module 03). When you are not sure, look at the job's steps: if none of them names a file of the repository, it needs no checkout. Each task in this course says when a job needs it, and the hygiene rule `no-extra-actions` ([section 9](#9-ci-hygiene-enforced-from-this-module-on)) reports a checkout in a job that needs none.
 
 #### Actions: `uses` and `with`
 
@@ -445,7 +445,11 @@ Every PR you open also runs a hygiene check over **all** your workflows. The rul
 1. **actionlint passes.** [actionlint](https://github.com/rhysd/actionlint) is the de facto linter for workflow files: it catches typos in keys, bad expressions and shell bugs (via shellcheck). Install it locally and run `actionlint` before you push; it saves round trips. How to install and run it: [Check workflows locally with actionlint](../../README.md#check-workflows-locally-with-actionlint).
 2. **Every workflow has a `name`.**
 3. **Every job has `timeout-minutes`** between 1 and 60.
-4. **No unused `actions/checkout` or `actions/setup-node`** (rule `no-unused-actions`). A checkout is unused when no later step of the job reads or runs a file from the repository ([When a job needs `actions/checkout`](#when-a-job-needs-actionscheckout)). `actions/setup-node` is unused when no later step runs `node`, `npm` or another tool that uses Node.js. An unused step costs time in every run and puts code where nobody needs it. The check reports only clear cases, for example a job that only prints values with `echo`. When a later step might use the files or Node.js, it says nothing, so a green check does not prove that every step is needed.
+4. **No extra actions** (rule `no-extra-actions`). In a task's workflow, each job uses only the actions (`uses:`) that the task names for it. When the task names none for a job, that job has only `run:` steps. There are two exceptions:
+   - `actions/setup-node` is also fine in any job for which the course expects `node` scripts or `npm`, even if the task does not mention it. Two cases do not count: task 01.1, which only prints the preinstalled version, and module 07, where your own `node-project` action installs Node.js;
+   - your own actions from this repository (`uses: ./...` or `uses: $/...`, module 07) are not checked, and neither are workflows that belong to no task.
+
+   Every action costs time in each run, and it is someone else's code running next to your token. The check's message names the job, the extra action and the actions that the job may use.
 
    > Before course version 1.8.0, task 01.1 asked for a checkout that its job did not use. If your `m01-hello.yml` still has it, delete that step. Your points stay.
 
@@ -456,7 +460,7 @@ Every PR you open also runs a hygiene check over **all** your workflows. The rul
 ### How to submit a task
 
 1. Update `results` and branch off it: `git switch results && git pull && git switch -c task/01.1-hello`.
-2. Do the task. Change only your own files: `.github/workflows/m01-*.yml` and `modules/01-workflow-basics/playground/`.
+2. Do the task. Change only your own files: `.github/workflows/m01-*.yml` and `modules/01-workflow-basics/playground/`. In each job, use only the actions that the task names ([section 9](#9-ci-hygiene-enforced-from-this-module-on), `no-extra-actions`).
 3. Push and open a PR **into `results`** titled `[01.1] <anything>`. The tag in brackets tells the grader which task to check. You may also put several tasks of this module in one PR (`[01.1, 01.2] ...`) or the whole module (`[01] ...`); then all of them must pass. The rules are in [How points are credited](../../README.md#how-points-are-credited).
 4. Wait for **course-check**. Open its summary for details; failures show up as annotations. Fix and push until it is green.
 5. Merge. The progress bot updates `PROGRESS.md` on `results` a minute later.
@@ -499,7 +503,7 @@ Create `.github/workflows/m01-hello.yml` that:
 - has one job with the id `hello` on an Ubuntu GitHub-hosted runner, with `timeout-minutes` between 1 and 10;
 - prints the Node.js version (`node --version`; Node.js is preinstalled on the runner);
 - writes a line of Markdown to the job summary (`$GITHUB_STEP_SUMMARY`, [section 8](#8-reading-logs-and-debugging));
-- has no checkout: neither step reads a file of the repository ([When a job needs `actions/checkout`](#when-a-job-needs-actionscheckout)). An unused checkout fails the hygiene check ([section 9](#9-ci-hygiene-enforced-from-this-module-on)). Task 01.3 is where you need one.
+- uses no actions, not even a checkout: neither step reads a file of the repository ([When a job needs `actions/checkout`](#when-a-job-needs-actionscheckout)). An extra action fails the hygiene check ([section 9](#9-ci-hygiene-enforced-from-this-module-on)). Task 01.3 is where you need a checkout.
 
 The grader also waits for your workflow to run on the PR and pass.
 

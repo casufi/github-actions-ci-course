@@ -249,7 +249,7 @@ No new rule in this module. Module 08 adds `workflow-locked`.
 
 The [`playground/`](playground/) has two small npm packages in `packages/versions` and `packages/tags`, each with its own lockfile and tests.
 
-Submit each task as a PR into `results` titled `[07.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[07.1, 07.2] ...`), or the whole module (`[07] ...`); see [How points are credited](../../README.md#how-points-are-credited).
+Submit each task as a PR into `results` titled `[07.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[07.1, 07.2] ...`), or the whole module (`[07] ...`); see [How points are credited](../../README.md#how-points-are-credited). In each job, use only the actions that the task names (your `node-project` action already installs Node.js, so no `actions/setup-node` next to it): the hygiene rule `no-extra-actions` ([module 01, section 9](../01-workflow-basics/README.md#9-ci-hygiene-enforced-from-this-module-on)) checks it.
 
 ### 07.1 ⭐⭐ A composite action (20 points)
 
