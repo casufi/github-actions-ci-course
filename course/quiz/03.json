@@ -141,7 +141,7 @@
 			"correct": [
 				"sha256:1daf944631d6f2ca3fed9a5b6b446f319784fb45199d6b058fac18b38097aaf7"
 			],
-			"explain": "Environment files are plain NAME=value lines. An attacker's newline adds their own line. For multiline output values, use a random delimiter.",
+			"explain": "Environment files are plain NAME=value lines. An attacker's newline adds their own line, such as BASH_ENV=./evil.sh. (GitHub now refuses NODE_OPTIONS itself in this file, but not every dangerous name.) For multiline output values, use a random delimiter.",
 			"section": "#environment-files-are-an-injection-point-too"
 		},
 		{

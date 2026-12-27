@@ -318,7 +318,7 @@ The grader checks the lockfile like `--verify-local` does, asks GitHub for CODEO
 <details>
 <summary>Hint 1: a list of files as one input</summary>
 
-The verify action splits `args` on whitespace and newlines. A step can collect the files into a multiline output (`list<<EOF` ... `EOF` into `$GITHUB_OUTPUT`), and `args` can combine `--verify` with `${{ steps.<id>.outputs.list }}`. See [multiline strings](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#multiline-strings).
+The verify action splits `args` on whitespace and newlines. A step can collect the files into a multiline output (`list<<EOF` ... `EOF` into `$GITHUB_OUTPUT`), and `args` can combine `--verify` with `${{ steps.<id>.outputs.list }}`. See [module 02, several lines in one output](../02-contexts-and-expressions/README.md#several-lines-in-one-output).
 </details>
 
 <details>

@@ -157,15 +157,70 @@ actionlint already warns about the most common cases; the course's hygiene check
 
 ### Environment files are an injection point too
 
-`$GITHUB_ENV` and `$GITHUB_OUTPUT` are plain files of `NAME=value` lines. Writing untrusted text into them unchecked is injection one step later:
+`$GITHUB_ENV` and `$GITHUB_OUTPUT` are plain text files that GitHub reads line by line after the step ([module 02, section 3](../02-contexts-and-expressions/README.md#between-steps-github_output-and-github_env)). It cannot tell which lines your script meant to write and which came from inside somebody's text. So quoting the variable in the shell is not enough here.
 
-- Never write untrusted text to `$GITHUB_ENV`. A newline in it lets an attacker add a second line, say `NODE_OPTIONS=--require ./evil.js`, which every later step then runs with.
-- For multiline untrusted text in `$GITHUB_OUTPUT`, use a **random** delimiter, so the text cannot end the value early and add its own outputs:
+**`$GITHUB_ENV`: never write untrusted text to it.** A newline in the text starts a new line in the file, and that line sets a variable of the attacker's choice for every later step. For example, `BASH_ENV=./evil.sh` makes bash run `evil.sh`, a file from the checked-out PR, before each later `run:` script. (GitHub refuses `NODE_OPTIONS` in this file for the same reason, but not every dangerous name.)
+
+**`$GITHUB_OUTPUT`: use a random marker for untrusted text of several lines.** Take a job that puts the PR's commit messages into the job summary. The messages are not in the event payload, so one step asks the API for them and a later step prints them. The first version uses the fixed marker `EOF` from [module 02](../02-contexts-and-expressions/README.md#several-lines-in-one-output):
+
+```yaml
+# ❌ the marker is known in advance
+- id: commits
+  env:
+    GH_TOKEN: ${{ github.token }}
+    PR: ${{ github.event.pull_request.number }}
+  run: |
+    messages=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --jq '.[].commit.message')
+    {
+      echo "messages<<EOF"
+      printf '%s\n' "$messages"
+      echo "EOF"
+    } >> "$GITHUB_OUTPUT"
+- env:
+    MESSAGES: ${{ steps.commits.outputs.messages }}
+  run: printf '%s\n' "$MESSAGES" >> "$GITHUB_STEP_SUMMARY"
+```
+
+The PR's author writes the commit messages, and a message can have many lines. They read your workflow, see `EOF`, and commit with this message:
+
+```text
+Fix a typo
+EOF
+skip_tests=true
+rest<<EOF
+```
+
+After the step, `$GITHUB_OUTPUT` contains:
+
+```text
+messages<<EOF        ← your script
+Fix a typo           ← the attacker's text from here...
+EOF                  ← ends "messages" early
+skip_tests=true      ← a new output
+rest<<EOF            ← ...to here: opens another value, so that your last line fits
+EOF                  ← your script
+```
+
+GitHub now sees an output `skip_tests` that your script never wrote. If the same script writes `skip_tests=true` for PRs that change only documentation, and a later step has `if: steps.commits.outputs.skip_tests != 'true'`, the attacker has just switched your tests off.
+
+The fix is a marker that nobody can know when they write the commit message, because the step makes it up during the run. Only the script of the first step changes:
 
 ```bash
-delimiter="EOF_$(openssl rand -hex 8)"
-{ echo "body<<$delimiter"; printf '%s\n' "$BODY"; echo "$delimiter"; } >> "$GITHUB_OUTPUT"
+# ✅ a new marker in every run
+messages=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --jq '.[].commit.message')
+marker="EOF_$(openssl rand -hex 8)"        # for example EOF_ca43a8f7cfe08abf
+{
+  echo "messages<<$marker"
+  printf '%s\n' "$messages"
+  echo "$marker"
+} >> "$GITHUB_OUTPUT"
 ```
+
+The attacker's `EOF` is now an ordinary line of the text, and `skip_tests=true` stays inside `messages`.
+
+Often you can avoid the problem: do not put the text into an output at all. If it is in the event payload (a PR title or body), give it through `env` straight to the step that needs it. If a step had to fetch it, write it to a file in `$RUNNER_TEMP`, which later steps of the job can read.
+
+**Where you will meet this in the course:** no task requires a random marker. Hint 1 of task 07.3 uses a multiline output for a list of your own files, where a fixed marker is enough. Modules 05 and 08 work with PR descriptions, which are untrusted, and pass them through `env` and files instead of outputs.
 
 📖 [Multiline strings](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#multiline-strings), [Environment files](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#environment-files)
 
