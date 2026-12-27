@@ -71,6 +71,19 @@ test('module and task numbers in the course workflows point to what exists', () 
 	}
 });
 
+// gh secret and gh variable ignore `gh repo set-default`: with an `upstream` remote they would
+// act on the original course instead of the learner's copy.
+test('gh secret and gh variable commands in the course name the repository', () => {
+	const files = ['README.md', ...modules.map((m) => `modules/${m.slug}/README.md`)];
+	for (const file of files) {
+		for (const [command] of read(file).matchAll(/\bgh (?:secret|variable) (?:set|delete|list|get)\b[^`\n]*/g)) {
+			// A command name alone in running text (`gh variable set`) is not a command to copy.
+			if (/^gh \w+ \w+$/.test(command)) continue;
+			assert.match(command, / --repo /, `${file}: add --repo <your-user>/my-ci-course to: ${command}`);
+		}
+	}
+});
+
 test('PROGRESS.md on main is the frozen fact-free stub', () => {
 	const progress = read('PROGRESS.md');
 	assert.match(progress, /Course progress/);

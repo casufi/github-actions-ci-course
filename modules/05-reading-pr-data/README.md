@@ -124,7 +124,7 @@ Then create `.github/workflows/m05-payload.yml`:
 - checks out the code and runs your script in a step with an `id`;
 - a later step runs only when the PR has a label of your choice (for example `ci`), using `contains(fromJSON(steps.<id>.outputs.labels), '<label>')`.
 
-**Try it (optional, course-check does not check this):** add and remove the label on your PR (`gh pr edit --add-label ci`, `gh pr edit --remove-label ci`, or the **Labels** box on the PR page) and watch the step run and get skipped.
+**Try it (optional, course-check does not check this):** add and remove the label on your PR (`gh pr edit --add-label ci`, `gh pr edit --remove-label ci`, or the **Labels** box on the PR page) and watch the step run and get skipped. The label must exist in your repository first, and `ci` is not one of GitHub's default labels: create it with `gh label create ci`, or on GitHub under **Issues** → **Labels** → **New label**.
 
 <details>
 <summary>Hint 1: why JSON in an output?</summary>
