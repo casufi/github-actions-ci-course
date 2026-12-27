@@ -181,7 +181,9 @@ actionlint already warns about the most common cases; the course's hygiene check
   run: printf '%s\n' "$MESSAGES" >> "$GITHUB_STEP_SUMMARY"
 ```
 
-The PR's author writes the commit messages, and a message can have many lines. They read your workflow, see `EOF`, and commit with this message:
+GitHub reads the value from the line after `messages<<EOF` up to the **first** line that is exactly `EOF`. That works as long as no message contains such a line.
+
+**The attack.** The PR's author writes the commit messages, and a message can have many lines. They read your workflow, see `EOF`, and commit with this message:
 
 ```text
 Fix a typo
@@ -203,7 +205,7 @@ EOF                  ← your script
 
 GitHub now sees an output `skip_tests` that your script never wrote. If the same script writes `skip_tests=true` for PRs that change only documentation, and a later step has `if: steps.commits.outputs.skip_tests != 'true'`, the attacker has just switched your tests off.
 
-The fix is a marker that nobody can know when they write the commit message, because the step makes it up during the run. Only the script of the first step changes:
+**The fix** is a marker that nobody can know when they write the commit message, because the step makes it up during the run. Only the script of the first step changes:
 
 ```bash
 # ✅ a new marker in every run
