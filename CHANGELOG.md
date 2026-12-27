@@ -12,6 +12,13 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.6.7] - 2026-12-27
+
+### Added
+
+- Module 03, section 2: a subsection "Which actions may run: Actions permissions": what each option of the repository setting allows, that it checks only `uses:` and does not stop a hostile pull request (and what does), and a recommended, ungraded choice for your copy of the course.
+- Module 07, section 6: how that setting treats workflows in the lockfile (locked commits satisfy the SHA option; allowlist entries need `@*`, not a tag).
+
 ## [1.6.6] - 2026-12-21
 
 ### Changed

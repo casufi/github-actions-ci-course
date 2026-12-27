@@ -2,7 +2,7 @@
 
 **Goal:** know what a workflow is allowed to do, who can influence it, and how attacks on CI actually happen, so you can design workflows that stay safe even when strangers open pull requests.
 
-**You will learn:** the `GITHUB_TOKEN` and `permissions`, script injection, why `pull_request_target` is dangerous and what to use instead, artifacts as untrusted input, and protecting a branch with a ruleset.
+**You will learn:** the `GITHUB_TOKEN` and `permissions`, which actions a repository allows, script injection, why `pull_request_target` is dangerous and what to use instead, artifacts as untrusted input, and protecting a branch with a ruleset.
 
 **Tasks:** 03.1 ⭐ (10), 03.2 ⭐⭐⭐ (35), 03.3 ⭐⭐⭐ (35), 03.4 ⭐⭐ (20), then an optional quiz (up to 8 bonus points).
 
@@ -71,6 +71,39 @@ gh api -X PUT "repos/{owner}/{repo}/actions/permissions/workflow" \
 ```
 
 A `permissions:` block in YAML overrides this default, up or down. The setting is only about the token: it does not decide which secrets a workflow can read. In an organization the repository inherits the organization's setting, and an organization (or enterprise) set to read-only caps what repositories can choose.
+
+### Which actions may run: Actions permissions
+
+At the top of the same page (**Settings** → **Actions** → **General**) is **Actions permissions**. It is not about the token. It decides whose actions and reusable workflows a `uses:` line may name:
+
+| Option | What `uses:` may name |
+| --- | --- |
+| **Allow all actions and reusable workflows** | Any public action, by any author. The default. |
+| **Disable actions** | Nothing: no workflow runs at all. |
+| **Allow OWNER actions and reusable workflows** | Only what is in repositories of the same owner (you or your organization). This blocks `actions/checkout` too. |
+| **Allow OWNER, and select non-OWNER, actions and reusable workflows** | The owner's, plus what you allow: **actions created by GitHub** (the `actions` and `github` organizations), **Marketplace verified creators**, and a list of patterns such as `owner/repo@*`. |
+
+If a workflow names an action that is not allowed, its run fails with an error that names the action.
+
+**What it protects from.** Compromised or careless third-party actions (point 4 in section 1): nobody can add an unknown author's action to a workflow without an administrator allowing it first.
+
+**What it does not do.** "Allow all" does not mean that anyone may change your workflows, and a stricter option does not stop a hostile pull request. A PR can add or edit a workflow file, and on `pull_request` GitHub runs the PR's version of it. The setting checks only `uses:`, while a `run:` step can download and execute anything. Other things protect you there:
+
+- a PR from a fork gets a read-only token and no secrets ([module 01, `pull_request`](../01-workflow-basics/README.md#pull_request));
+- in a public repository, a first-time contributor's workflows wait until someone with write access approves the run. **Approval for running fork pull request workflows from contributors**, on the same page, can extend this to all external contributors. In a private repository, workflows from fork PRs run only if you turn on **Run workflows from fork pull requests**;
+- the changed file starts to work for everyone only after a merge, so review changes in `.github/` like code.
+
+**A good choice, also for your copy of the course (optional, course-check does not check this):** the last option with only **Allow actions created by GitHub** checked. Every external action in this course comes from `actions` or `github`. When you need another one, read its code and add it to the list (GitHub's REST reference says that the list applies only to public repositories). Through the REST API:
+
+```bash
+gh api -X PUT "repos/{owner}/{repo}/actions/permissions" -F enabled=true -f allowed_actions=selected
+gh api -X PUT "repos/{owner}/{repo}/actions/permissions/selected-actions" -F github_owned_allowed=true -F verified_allowed=false
+gh api "repos/{owner}/{repo}/actions/permissions"   # check: "selected"
+```
+
+Leave **Require actions to be pinned to a full-length commit SHA** off in your copy: the course's own workflows use tags such as `actions/checkout@v7`, so they would stop working. [Module 07, section 5](../07-organizing-ci/README.md#5-why-pin-actions-at-all) explains pinning.
+
+📖 [Managing GitHub Actions permissions for your repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#managing-github-actions-permissions-for-your-repository), [Allowing select actions and reusable workflows to run](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#allowing-select-actions-and-reusable-workflows-to-run), [Controlling changes from forks to workflows in public repositories](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#controlling-changes-from-forks-to-workflows-in-public-repositories), [REST: set allowed actions](https://docs.github.com/en/rest/actions/permissions#set-allowed-actions-and-reusable-workflows-for-a-repository)
 
 ### Don't leave the token on disk: `persist-credentials`
 
