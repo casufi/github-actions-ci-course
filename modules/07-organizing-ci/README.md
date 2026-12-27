@@ -187,6 +187,7 @@ git add .github/workflows/
 - Run it again whenever you add, change or **delete** a workflow, and whenever you change a `uses:`. When you delete one (module 08 replaces `m05-description.yml`), a run with file paths does not remove its entry: only a full-directory run prunes deleted workflows, and that would also rewrite the course workflows. So rebuild the lockfile from scratch, which counts as running the tool, not editing by hand: `rm .github/workflows/actions.lock && gh actions-lock .github/workflows/m*.yml`. Check the diff, and remove the file from the `--verify` file list in `m07-lock.yml`, or verify fails on a file that no longer exists.
 - CI should fail if you forget to run it: run `gh actions-lock --verify` (online: checks the commits upstream) on every PR. The `github/gh-actions-lock@verify/vX.Y.Z` action does that; pin a `verify/` tag.
 - `--verify-local` is an offline coverage check: good for a pre-commit hook, weaker than `--verify`.
+- The repository's **Actions permissions** ([module 03, section 2](../03-permissions-and-security/README.md#which-actions-may-run-actions-permissions)) check an onboarded workflow by its locked commits. So it satisfies **Require actions to be pinned to a full-length commit SHA** as it is, but an allowlist entry with a tag (`owner/repo@v1`) no longer matches: use `owner/repo@*`. Keep the SHA option off in this repository, because the `course-*.yml` workflows use tags and are not onboarded.
 - Onboarding is **per workflow**. In this repository, onboard only **your** workflows (`m*.yml`): the `course-*.yml` files belong to the course, a full-directory run would rewrite them, and a course update would then break your lockfile. A full-directory `--verify` would also fail on them, so pass your files explicitly.
 - `$/` actions are followed, and the actions inside them are locked as written in `action.yml` (action files are never rewritten). `./` actions that use other actions are an error.
 
@@ -317,7 +318,7 @@ The grader checks the lockfile like `--verify-local` does, asks GitHub for CODEO
 <details>
 <summary>Hint 1: a list of files as one input</summary>
 
-The verify action splits `args` on whitespace and newlines. A step can collect the files into a multiline output (`list<<EOF` ... `EOF` into `$GITHUB_OUTPUT`), and `args` can combine `--verify` with `${{ steps.<id>.outputs.list }}`. See [multiline strings](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#multiline-strings).
+The verify action splits `args` on whitespace and newlines. A step can collect the files into a multiline output (`list<<EOF` ... `EOF` into `$GITHUB_OUTPUT`), and `args` can combine `--verify` with `${{ steps.<id>.outputs.list }}`. See [module 02, several lines in one output](../02-contexts-and-expressions/README.md#several-lines-in-one-output).
 </details>
 
 <details>

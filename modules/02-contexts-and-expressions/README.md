@@ -134,9 +134,33 @@ Remember the model: steps of a job share a disk but not a shell; jobs share noth
 
 `$GITHUB_OUTPUT` creates named, explicit outputs; prefer it. `$GITHUB_ENV` is convenient but invisible: a later reader cannot see where a variable came from.
 
-Both reach **only the later steps of the same job**. Another job runs on another runner and never sees them. To hand a value to another job, publish a step output as a job output (next subsection). Also, an expression cannot read a shell variable: `${{ $VERSION }}` is an error, because `${{ }}` is evaluated by GitHub before any shell runs. Expressions read contexts, such as `steps.<id>.outputs.version`. Multiline values need the `name<<DELIMITER` syntax described in the docs.
+Both reach **only the later steps of the same job**. Another job runs on another runner and never sees them. To hand a value to another job, publish a step output as a job output (next subsection). Also, an expression cannot read a shell variable: `${{ $VERSION }}` is an error, because `${{ }}` is evaluated by GitHub before any shell runs. Expressions read contexts, such as `steps.<id>.outputs.version`.
 
-📖 [Setting an output parameter](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-output-parameter), [Setting an environment variable](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-environment-variable), [Multiline strings](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#multiline-strings)
+📖 [Setting an output parameter](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-output-parameter), [Setting an environment variable](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#setting-an-environment-variable)
+
+### Several lines in one output
+
+`name=value` ends at the end of the line. For a value of several lines, write `name<<MARKER`, then the lines, then the marker again on a line of its own. You choose the marker (the docs call it a *delimiter*); `EOF` is only a habit:
+
+```yaml
+- id: tools
+  run: |
+    {
+      echo "versions<<EOF"     # the value of "versions" starts on the next line...
+      node --version
+      npm --version
+      echo "EOF"               # ...and ends before the line that is exactly EOF
+    } >> "$GITHUB_OUTPUT"
+- env:
+    VERSIONS: ${{ steps.tools.outputs.versions }}   # two lines
+  run: echo "$VERSIONS"
+```
+
+`{ ...; } >> file` sends the output of all the commands between the braces to the file, so you do not repeat `>>` on every line. `$GITHUB_ENV` accepts the same format.
+
+A fixed marker is fine here, because you know what `node` and `npm` print. When the text comes from other people it is not: [module 03, section 3](../03-permissions-and-security/README.md#environment-files-are-an-injection-point-too) shows the attack and the fix.
+
+📖 [Multiline strings](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#multiline-strings)
 
 ### Reading a value from a file
 

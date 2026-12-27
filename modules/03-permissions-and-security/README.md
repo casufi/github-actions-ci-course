@@ -2,7 +2,7 @@
 
 **Goal:** know what a workflow is allowed to do, who can influence it, and how attacks on CI actually happen, so you can design workflows that stay safe even when strangers open pull requests.
 
-**You will learn:** the `GITHUB_TOKEN` and `permissions`, script injection, why `pull_request_target` is dangerous and what to use instead, artifacts as untrusted input, and protecting a branch with a ruleset.
+**You will learn:** the `GITHUB_TOKEN` and `permissions`, which actions a repository allows, script injection, why `pull_request_target` is dangerous and what to use instead, artifacts as untrusted input, and protecting a branch with a ruleset.
 
 **Tasks:** 03.1 ⭐ (10), 03.2 ⭐⭐⭐ (35), 03.3 ⭐⭐⭐ (35), 03.4 ⭐⭐ (20), then an optional quiz (up to 8 bonus points).
 
@@ -72,6 +72,39 @@ gh api -X PUT "repos/{owner}/{repo}/actions/permissions/workflow" \
 
 A `permissions:` block in YAML overrides this default, up or down. The setting is only about the token: it does not decide which secrets a workflow can read. In an organization the repository inherits the organization's setting, and an organization (or enterprise) set to read-only caps what repositories can choose.
 
+### Which actions may run: Actions permissions
+
+At the top of the same page (**Settings** → **Actions** → **General**) is **Actions permissions**. It is not about the token. It decides whose actions and reusable workflows a `uses:` line may name:
+
+| Option | What `uses:` may name |
+| --- | --- |
+| **Allow all actions and reusable workflows** | Any public action, by any author. The default. |
+| **Disable actions** | Nothing: no workflow runs at all. |
+| **Allow OWNER actions and reusable workflows** | Only what is in repositories of the same owner (you or your organization). This blocks `actions/checkout` too. |
+| **Allow OWNER, and select non-OWNER, actions and reusable workflows** | The owner's, plus what you allow: **actions created by GitHub** (the `actions` and `github` organizations), **Marketplace verified creators**, and a list of patterns such as `owner/repo@*`. |
+
+If a workflow names an action that is not allowed, its run fails with an error that names the action.
+
+**What it protects from.** Compromised or careless third-party actions (point 4 in section 1): nobody can add an unknown author's action to a workflow without an administrator allowing it first.
+
+**What it does not do.** "Allow all" does not mean that anyone may change your workflows, and a stricter option does not stop a hostile pull request. A PR can add or edit a workflow file, and on `pull_request` GitHub runs the PR's version of it. The setting checks only `uses:`, while a `run:` step can download and execute anything. Other things protect you there:
+
+- a PR from a fork gets a read-only token and no secrets ([module 01, `pull_request`](../01-workflow-basics/README.md#pull_request));
+- in a public repository, a first-time contributor's workflows wait until someone with write access approves the run. **Approval for running fork pull request workflows from contributors**, on the same page, can extend this to all external contributors. In a private repository, workflows from fork PRs run only if you turn on **Run workflows from fork pull requests**;
+- the changed file starts to work for everyone only after a merge, so review changes in `.github/` like code.
+
+**A good choice, also for your copy of the course (optional, course-check does not check this):** the last option with only **Allow actions created by GitHub** checked. Every external action in this course comes from `actions` or `github`. When you need another one, read its code and add it to the list (GitHub's REST reference says that the list applies only to public repositories). Through the REST API:
+
+```bash
+gh api -X PUT "repos/{owner}/{repo}/actions/permissions" -F enabled=true -f allowed_actions=selected
+gh api -X PUT "repos/{owner}/{repo}/actions/permissions/selected-actions" -F github_owned_allowed=true -F verified_allowed=false
+gh api "repos/{owner}/{repo}/actions/permissions"   # check: "selected"
+```
+
+Leave **Require actions to be pinned to a full-length commit SHA** off in your copy: the course's own workflows use tags such as `actions/checkout@v7`, so they would stop working. [Module 07, section 5](../07-organizing-ci/README.md#5-why-pin-actions-at-all) explains pinning.
+
+📖 [Managing GitHub Actions permissions for your repository](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#managing-github-actions-permissions-for-your-repository), [Allowing select actions and reusable workflows to run](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#allowing-select-actions-and-reusable-workflows-to-run), [Controlling changes from forks to workflows in public repositories](https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository#controlling-changes-from-forks-to-workflows-in-public-repositories), [REST: set allowed actions](https://docs.github.com/en/rest/actions/permissions#set-allowed-actions-and-reusable-workflows-for-a-repository)
+
 ### Don't leave the token on disk: `persist-credentials`
 
 `actions/checkout` saves the token on disk by default, so that a later `git push` works (module 06 uses that). Since `actions/checkout@v6` it is in a separate credentials file under `$RUNNER_TEMP`, and the clone's git config points to that file (older versions wrote it into `.git/config` itself). Either way, every later step in the job can read it, including npm install scripts and other third-party code. If the job does not push, turn it off:
@@ -124,15 +157,72 @@ actionlint already warns about the most common cases; the course's hygiene check
 
 ### Environment files are an injection point too
 
-`$GITHUB_ENV` and `$GITHUB_OUTPUT` are plain files of `NAME=value` lines. Writing untrusted text into them unchecked is injection one step later:
+`$GITHUB_ENV` and `$GITHUB_OUTPUT` are plain text files that GitHub reads line by line after the step ([module 02, section 3](../02-contexts-and-expressions/README.md#between-steps-github_output-and-github_env)). It cannot tell which lines your script meant to write and which came from inside somebody's text. So quoting the variable in the shell is not enough here.
 
-- Never write untrusted text to `$GITHUB_ENV`. A newline in it lets an attacker add a second line, say `NODE_OPTIONS=--require ./evil.js`, which every later step then runs with.
-- For multiline untrusted text in `$GITHUB_OUTPUT`, use a **random** delimiter, so the text cannot end the value early and add its own outputs:
+**`$GITHUB_ENV`: never write untrusted text to it.** A newline in the text starts a new line in the file, and that line sets a variable of the attacker's choice for every later step. For example, `BASH_ENV=./evil.sh` makes bash run `evil.sh`, a file from the checked-out PR, before each later `run:` script. (GitHub refuses `NODE_OPTIONS` in this file for the same reason, but not every dangerous name.)
+
+**`$GITHUB_OUTPUT`: use a random marker for untrusted text of several lines.** Take a job that puts the PR's commit messages into the job summary. The messages are not in the event payload, so one step asks the API for them and a later step prints them. The first version uses the fixed marker `EOF` from [module 02](../02-contexts-and-expressions/README.md#several-lines-in-one-output):
+
+```yaml
+# ❌ the marker is known in advance
+- id: commits
+  env:
+    GH_TOKEN: ${{ github.token }}
+    PR: ${{ github.event.pull_request.number }}
+  run: |
+    messages=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --jq '.[].commit.message')
+    {
+      echo "messages<<EOF"
+      printf '%s\n' "$messages"
+      echo "EOF"
+    } >> "$GITHUB_OUTPUT"
+- env:
+    MESSAGES: ${{ steps.commits.outputs.messages }}
+  run: printf '%s\n' "$MESSAGES" >> "$GITHUB_STEP_SUMMARY"
+```
+
+GitHub reads the value from the line after `messages<<EOF` up to the **first** line that is exactly `EOF`. That works as long as no message contains such a line.
+
+**The attack.** The PR's author writes the commit messages, and a message can have many lines. They read your workflow, see `EOF`, and commit with this message:
+
+```text
+Fix a typo
+EOF
+skip_tests=true
+rest<<EOF
+```
+
+After the step, `$GITHUB_OUTPUT` contains:
+
+```text
+messages<<EOF        ← your script
+Fix a typo           ← the attacker's text from here...
+EOF                  ← ends "messages" early
+skip_tests=true      ← a new output
+rest<<EOF            ← ...to here: opens another value, so that your last line fits
+EOF                  ← your script
+```
+
+GitHub now sees an output `skip_tests` that your script never wrote. If the same script writes `skip_tests=true` for PRs that change only documentation, and a later step has `if: steps.commits.outputs.skip_tests != 'true'`, the attacker has just switched your tests off.
+
+**The fix** is a marker that nobody can know when they write the commit message, because the step makes it up during the run. Only the script of the first step changes:
 
 ```bash
-delimiter="EOF_$(openssl rand -hex 8)"
-{ echo "body<<$delimiter"; printf '%s\n' "$BODY"; echo "$delimiter"; } >> "$GITHUB_OUTPUT"
+# ✅ a new marker in every run
+messages=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --jq '.[].commit.message')
+marker="EOF_$(openssl rand -hex 8)"        # for example EOF_ca43a8f7cfe08abf
+{
+  echo "messages<<$marker"
+  printf '%s\n' "$messages"
+  echo "$marker"
+} >> "$GITHUB_OUTPUT"
 ```
+
+The attacker's `EOF` is now an ordinary line of the text, and `skip_tests=true` stays inside `messages`.
+
+Often you can avoid the problem: do not put the text into an output at all. If it is in the event payload (a PR title or body), give it through `env` straight to the step that needs it. If a step had to fetch it, write it to a file in `$RUNNER_TEMP`, which later steps of the job can read.
+
+**Where you will meet this in the course:** no task requires a random marker. Hint 1 of task 07.3 uses a multiline output for a list of your own files, where a fixed marker is enough. Modules 05 and 08 work with PR descriptions, which are untrusted, and pass them through `env` and files instead of outputs.
 
 📖 [Multiline strings](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#multiline-strings), [Environment files](https://docs.github.com/en/actions/reference/workflows-and-actions/workflow-commands#environment-files)
 
@@ -218,7 +308,8 @@ Submit each task as a PR into `results` titled `[03.N] ...`, as in [module 01](.
 ### 03.1 ⭐ Least-privilege GITHUB_TOKEN (10 points)
 
 1. Add top-level `permissions` ([section 2](#permissions)) to **every** workflow from modules 01 and 02; from this module on, the hygiene check requires them ([section 6](#6-ci-hygiene-new-rules)). Most need only `contents: read`; `m01-manual.yml` does not even need that.
-2. Create `.github/workflows/m03-token.yml` on `pull_request` for `results`:
+2. While you edit those files, add `persist-credentials: false` under `with:` to every `actions/checkout` step in them ([section 2](#dont-leave-the-token-on-disk-persist-credentials)): none of these jobs pushes, so none needs the token on disk. This step is recommended, course-check does not check it. Leave the `course-*.yml` workflows alone.
+3. Create `.github/workflows/m03-token.yml` on `pull_request` for `results`:
    - top-level `permissions: {}`;
    - one job `comment` with `pull-requests: write` and nothing else that writes, and no checkout (it does not need the code);
    - it posts a "sticky" comment on the PR with `gh pr comment` and its flags `--edit-last` and `--create-if-none`: the first run creates the comment, later runs edit the same comment instead of adding new ones. `gh` reads its token from the `GH_TOKEN` environment variable, so map the job's token into `env` as `GH_TOKEN` (Hint 1);
@@ -276,7 +367,8 @@ The script receives a `context` object; `context.payload` is the event payload. 
 **`.github/workflows/m03-pr-tests.yml`** (give it a `name`, for example `PR tests`):
 
 - only `pull_request` for `results`, read-only permissions, with a `paths:` filter on `modules/03-permissions-and-security/playground/**` and `.github/workflows/m03-pr-*.yml` (so the tests, and the comment after them, run only for module 03);
-- checks out the code and runs only the playground tests: `node --test "modules/03-permissions-and-security/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
+- checks out the code, with `persist-credentials: false` (recommended, not checked): this job runs the PR's code, which could otherwise read the token from the disk ([section 2](#dont-leave-the-token-on-disk-persist-credentials));
+- runs only the playground tests: `node --test "modules/03-permissions-and-security/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
 - writes the PR number and `passed`/`failed` to a file (JSON is fine) and uploads it with `actions/upload-artifact@v7`. Failing tests must still produce the file, so the comment workflow can say "failed", and must still turn the run red. Run the tests in their own step with an `id`, then write the file and upload it in later steps with `if: ${{ !cancelled() }}`, reading the test step's result from `steps.<id>.outcome` (`success` or `failure`). Do not copy the `if`/`else` from `pr-preview.yml`: it records the result but exits with 0, so a PR with broken tests would get a green check.
 
 **`.github/workflows/m03-pr-comment.yml`**:
