@@ -32,6 +32,15 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 - Module 03, section 2: a subsection "Which actions may run: Actions permissions": what each option of the repository setting allows, that it checks only `uses:` and does not stop a hostile pull request (and what does), and a recommended, ungraded choice for your copy of the course.
 - Module 07, section 6: how that setting treats workflows in the lockfile (locked commits satisfy the SHA option; allowlist entries need `@*`, not a tag).
 - Tasks 03.1 and 03.3: a recommended, ungraded step, `persist-credentials: false` on `actions/checkout` in your workflows from modules 01 and 02 and in `m03-pr-tests.yml`.
+- Module 02, section 3: a subsection "Several lines in one output" introduces the `name<<MARKER` format, which module 03 and task 07.3 use.
+
+### Changed
+
+- Module 03, "Environment files are an injection point too": a complete example with the attacker's commit message, the resulting `$GITHUB_OUTPUT` file, the fix, simpler alternatives, and where the topic returns in the course.
+
+### Fixed
+
+- Module 03: the `$GITHUB_ENV` example used `NODE_OPTIONS`, which GitHub refuses there; it is now `BASH_ENV`. The explanation of quiz question `03-env-files` says so too.
 
 ## [1.6.6] - 2026-12-21
 
