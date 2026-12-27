@@ -12,13 +12,17 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
-## [1.6.8] - 2026-12-27
+## [1.7.0] - 2026-12-27
 
 ### Fixed
 
 - Module 02 (task 02.1) and module 03 (task 03.4): `gh secret set` and `gh variable set` now name your copy with `--repo`. Both ignore `gh repo set-default`: with an `upstream` remote, `gh variable set` addressed the original course, and `gh secret set` asked for the repository or stopped with an error. README, step 1, explains it.
 - Module 05, task 05.1: the optional experiment says to create the `ci` label first; `gh pr edit --add-label ci` fails when the label does not exist.
 - README, step 1: the exact GitHub CLI version (2.107.0) that can create a SHA-256 repository.
+
+### Changed
+
+- Quiz 03: question `03-env-files` is retired and replaced by `03-env-injection`. Its correct answer named `NODE_OPTIONS`, which GitHub refuses in `$GITHUB_ENV`; the new one names `BASH_ENV`. Answers already given keep their points.
 
 ### Added
 
