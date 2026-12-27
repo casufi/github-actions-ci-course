@@ -251,7 +251,8 @@ Submit each task as a PR into `results` titled `[03.N] ...`, as in [module 01](.
 ### 03.1 ⭐ Least-privilege GITHUB_TOKEN (10 points)
 
 1. Add top-level `permissions` ([section 2](#permissions)) to **every** workflow from modules 01 and 02; from this module on, the hygiene check requires them ([section 6](#6-ci-hygiene-new-rules)). Most need only `contents: read`; `m01-manual.yml` does not even need that.
-2. Create `.github/workflows/m03-token.yml` on `pull_request` for `results`:
+2. While you edit those files, add `persist-credentials: false` under `with:` to every `actions/checkout` step in them ([section 2](#dont-leave-the-token-on-disk-persist-credentials)): none of these jobs pushes, so none needs the token on disk. This step is recommended, course-check does not check it. Leave the `course-*.yml` workflows alone.
+3. Create `.github/workflows/m03-token.yml` on `pull_request` for `results`:
    - top-level `permissions: {}`;
    - one job `comment` with `pull-requests: write` and nothing else that writes, and no checkout (it does not need the code);
    - it posts a "sticky" comment on the PR with `gh pr comment` and its flags `--edit-last` and `--create-if-none`: the first run creates the comment, later runs edit the same comment instead of adding new ones. `gh` reads its token from the `GH_TOKEN` environment variable, so map the job's token into `env` as `GH_TOKEN` (Hint 1);
@@ -309,7 +310,8 @@ The script receives a `context` object; `context.payload` is the event payload. 
 **`.github/workflows/m03-pr-tests.yml`** (give it a `name`, for example `PR tests`):
 
 - only `pull_request` for `results`, read-only permissions, with a `paths:` filter on `modules/03-permissions-and-security/playground/**` and `.github/workflows/m03-pr-*.yml` (so the tests, and the comment after them, run only for module 03);
-- checks out the code and runs only the playground tests: `node --test "modules/03-permissions-and-security/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
+- checks out the code, with `persist-credentials: false` (recommended, not checked): this job runs the PR's code, which could otherwise read the token from the disk ([section 2](#dont-leave-the-token-on-disk-persist-credentials));
+- runs only the playground tests: `node --test "modules/03-permissions-and-security/playground/*.test.mjs"` (a bare `node --test` searches the whole repository and picks up the course's own checks);
 - writes the PR number and `passed`/`failed` to a file (JSON is fine) and uploads it with `actions/upload-artifact@v7`. Failing tests must still produce the file, so the comment workflow can say "failed", and must still turn the run red. Run the tests in their own step with an `id`, then write the file and upload it in later steps with `if: ${{ !cancelled() }}`, reading the test step's result from `steps.<id>.outcome` (`success` or `failure`). Do not copy the `if`/`else` from `pr-preview.yml`: it records the result but exits with 0, so a PR with broken tests would get a green check.
 
 **`.github/workflows/m03-pr-comment.yml`**:
