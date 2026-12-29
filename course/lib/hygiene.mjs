@@ -5,6 +5,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { parse } from 'yaml';
 import { loadCourse } from './course.mjs';
+import { extraActions } from './task-actions.mjs';
 import { isCourseWorkflow, jobs, readWorkflow, steps, triggers } from './workflows.mjs';
 
 export const LOCKFILE = '.github/workflows/actions.lock';
@@ -75,6 +76,19 @@ export const RULES = [
 				}
 			}
 			return problems;
+		},
+	},
+	{
+		id: 'no-extra-actions',
+		since: '01',
+		docs: 'https://github.com/casufi/github-actions-ci-course/blob/main/modules/01-workflow-basics/README.md#9-ci-hygiene-enforced-from-this-module-on',
+		description:
+			"In a task's workflow, every job uses only the actions the task names (plus `actions/setup-node` in a job that runs `node` or `npm`).",
+		check(doc, { file }) {
+			return extraActions(doc, path.basename(file)).map(({ job, uses, needed }) => {
+				const list = needed.length ? `only ${needed.map((n) => `\`${n}\``).join(', ')}` : 'no actions';
+				return `job "${job}" uses \`${uses}\`, which its task does not need: this job may use ${list}. Delete the step`;
+			});
 		},
 	},
 	{

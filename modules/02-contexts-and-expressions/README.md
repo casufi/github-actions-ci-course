@@ -64,6 +64,7 @@ An expression is not only for `if:`. You can write `${{ ... }}` as the **value**
 - uses: actions/setup-node@v7
   with:
     node-version: ${{ vars.NODE_VERSION || '24' }}   # a repository variable (section 4), or 24
+- run: node --version
 - run: echo "$PR_TITLE"
   env:
     PR_TITLE: ${{ github.event.pull_request.title }} # text from the event, for the script below it
@@ -275,7 +276,7 @@ No new rules in this module. The module 01 rules still apply to every workflow.
 
 ## Tasks
 
-Submit each task as a PR into `results` titled `[02.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[02.1, 02.2] ...`), or the whole module (`[02] ...`); see [How points are credited](../../README.md#how-points-are-credited).
+Submit each task as a PR into `results` titled `[02.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[02.1, 02.2] ...`), or the whole module (`[02] ...`); see [How points are credited](../../README.md#how-points-are-credited). In each job, use only the actions that the task names, plus `actions/setup-node` where the job runs `node` or `npm`: the hygiene rule `no-extra-actions` ([module 01, section 9](../01-workflow-basics/README.md#9-ci-hygiene-enforced-from-this-module-on)) checks it.
 
 ### 02.1 ⭐ Conditions with if (10 points)
 

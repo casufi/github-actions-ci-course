@@ -1,7 +1,7 @@
 // Checks for task 01.1 "Hello, CI".
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { jobs, runScripts, steps, triggers } from '../lib/workflows.mjs';
+import { jobs, runScripts, triggers } from '../lib/workflows.mjs';
 import { assertWorkflowSucceeded, includes, loadWorkflow, runtime } from './helpers.mjs';
 
 const FILE = '.github/workflows/m01-hello.yml';
@@ -26,12 +26,8 @@ test('has a "hello" job on an Ubuntu runner with a short timeout', () => {
 	assert.ok(Number.isInteger(t) && t >= 1 && t <= 10, '`timeout-minutes` should be between 1 and 10');
 });
 
-test('checks out the code, prints the Node.js version and writes a job summary', () => {
+test('prints the Node.js version and writes a job summary', () => {
 	const job = jobs(loadWorkflow(FILE)).find((j) => j.id === 'hello');
-	assert.ok(
-		steps(job).some((s) => typeof s.uses === 'string' && s.uses.startsWith('actions/checkout@')),
-		'add a step that uses `actions/checkout`',
-	);
 	const scripts = runScripts(job);
 	assert.match(scripts, /node (--version|-v)\b/, 'add a step that runs `node --version`');
 	assert.match(scripts, /GITHUB_STEP_SUMMARY/, 'add a step that appends Markdown to `$GITHUB_STEP_SUMMARY`');

@@ -12,6 +12,21 @@ Your copy shows the version it is on in `PROGRESS.md`. To see what changed since
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-27
+
+> **After the update:** the new rule checks the workflows of all tasks, so your next task or quiz PR may fail on a workflow that passed before. The message names the job and the action; delete that step. The likely one is the checkout in `m01-hello.yml`, which task 01.1 used to ask for. Points already earned stay.
+
+### Added
+
+- CI hygiene rule `no-extra-actions`, from module 01 on: in a task's workflow, each job uses only the actions the task names, plus `actions/setup-node` where the job runs `node` or `npm`. The list per workflow and job is in `course/lib/task-actions.mjs`. Module 01, section 9 explains the rule, and the tasks of every module link to it.
+
+### Changed
+
+- Task 01.1 no longer asks for a checkout: its job reads no file of the repository. Task 03.1 names the workflows that need no `contents: read`.
+- Tasks 08.3 and 08.4 name `actions/create-github-app-token@v3`, and 08.4 says when to install the dependencies.
+- Tasks 03.3 and 08.1 say that the comment may be posted with `gh` or with `actions/github-script`.
+- Examples in module 01, section 2 and module 02, section 1 use what they check out or install.
+
 ## [1.7.0] - 2026-12-27
 
 ### Fixed

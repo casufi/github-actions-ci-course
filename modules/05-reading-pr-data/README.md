@@ -107,7 +107,7 @@ No new rules. All earlier rules apply.
 
 The [`playground/`](playground/) has sample payloads and descriptions in `fixtures/`. Put your code in `playground/scripts/`, `playground/src/` and `playground/test/`. In the tasks, `playground/` means `modules/05-reading-pr-data/playground/`.
 
-Submit each task as a PR into `results` titled `[05.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[05.1, 05.2] ...`), or the whole module (`[05] ...`); see [How points are credited](../../README.md#how-points-are-credited).
+Submit each task as a PR into `results` titled `[05.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[05.1, 05.2] ...`), or the whole module (`[05] ...`); see [How points are credited](../../README.md#how-points-are-credited). In each job, use only the actions that the task names, plus `actions/setup-node` where the job runs `node` or `npm`: the hygiene rule `no-extra-actions` ([module 01, section 9](../01-workflow-basics/README.md#9-ci-hygiene-enforced-from-this-module-on)) checks it.
 
 ### 05.1 ⭐⭐ Read the event payload (20 points)
 

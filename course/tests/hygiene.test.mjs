@@ -1,9 +1,10 @@
 import assert from 'node:assert/strict';
-import { mkdirSync, mkdtempSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { activeRules, checkHygiene, moduleReached } from '../lib/hygiene.mjs';
+import { TASK_ACTIONS } from '../lib/task-actions.mjs';
 import { listWorkflowFiles } from '../lib/workflows.mjs';
 
 function repoWith(files) {
@@ -31,6 +32,53 @@ test('the course workflows follow the rules they enforce', () => {
 	const files = listWorkflowFiles().filter((f) => path.basename(f).startsWith('course-'));
 	assert.ok(files.length >= 3);
 	assert.deepEqual(checkHygiene(files, '99', { includeCourse: true }), []);
+});
+
+// The extra actions the rule finds in a workflow `name` with these jobs: { id: [uses, ...] }.
+function extraIn(name, jobs) {
+	const body = Object.entries(jobs).map(
+		([id, uses]) =>
+			`  ${id}:\n    runs-on: ubuntu-latest\n    timeout-minutes: 5\n    steps:\n      - run: echo\n${uses.map((u) => `      - uses: ${u}\n`).join('')}`,
+	);
+	const root = repoWith({ [name]: `name: A\non: push\njobs:\n${body.join('')}` });
+	const findings = checkHygiene(listWorkflowFiles(root), '01', { root });
+	assert.ok(findings.every((f) => f.rule === 'no-extra-actions'), JSON.stringify(findings));
+	return findings.map((f) => /^job "(.+?)" uses `(.+?)`/.exec(f.message).slice(1).join(' '));
+}
+
+test('module 01: an action the task does not need is flagged, job by job', () => {
+	const checkout = 'actions/checkout@v7';
+	assert.deepEqual(extraIn('m01-hello.yml', { hello: [checkout] }), [`hello ${checkout}`]);
+	assert.deepEqual(extraIn('m02-outputs.yml', { prepare: [checkout], report: [checkout] }), [`report ${checkout}`]);
+	assert.deepEqual(extraIn('m04-node.yml', { build: [checkout, 'actions/setup-node@v7', 'actions/cache@v5'] }), ['build actions/cache@v5']);
+	assert.deepEqual(extraIn('m01-pipeline.yml', { lint: ['some/action@v1'], extra: ['docker://alpine:3'] }), ['lint some/action@v1', 'extra docker://alpine:3']);
+	assert.deepEqual(extraIn('m07-lock.yml', { verify: [checkout, 'github/gh-actions-lock@verify/v1.2.3'] }), []);
+});
+
+test("module 01: the learner's own actions and workflows outside the tasks are not judged", () => {
+	assert.deepEqual(extraIn('m07-composite.yml', { test: ['actions/checkout@v7', '$/.github/actions/node-project', './.github/actions/x'] }), []);
+	assert.deepEqual(extraIn('my-own.yml', { a: ['some/action@v1'] }), []);
+});
+
+test('the list of task actions matches the module READMEs', () => {
+	const modules = new URL('../../modules/', import.meta.url);
+	const named = new Set();
+	for (const dir of readdirSync(modules)) {
+		const tasks = readFileSync(new URL(`${dir}/README.md`, modules), 'utf8').split('\n## Tasks')[1];
+		const nn = dir.slice(0, 2);
+		for (const [file] of tasks.matchAll(new RegExp(`\\bm${nn}-[a-z-]+\\.yml`, 'g'))) named.add(file);
+		assert.match(tasks, /#9-ci-hygiene-enforced-from-this-module-on/, `modules/${dir}: the tasks must state the rule and link to it`);
+		for (const [file, byJob] of Object.entries(TASK_ACTIONS)) {
+			if (!file.startsWith(`m${nn}-`)) continue;
+			for (const action of Object.values(byJob).flat()) {
+				// setup-node is allowed by the rule itself; a checkout may be called just that.
+				if (action === 'actions/setup-node') continue;
+				const pattern = action === 'actions/checkout' ? /checkout|checks? out/ : new RegExp(action);
+				assert.match(tasks, pattern, `modules/${dir}: no task names ${action}, which ${file} may use`);
+			}
+		}
+	}
+	assert.deepEqual([...named].sort(), Object.keys(TASK_ACTIONS).sort());
 });
 
 const tidy = (extra) =>

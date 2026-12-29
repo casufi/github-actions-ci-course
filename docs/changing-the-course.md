@@ -24,7 +24,8 @@ Raise the **patch** version (`1.0.0` → `1.0.1`) and add a line under it in [`C
 Raise the **minor** version (`1.0.0` → `1.1.0`) for:
 
 - a new task in a module that has fewer than 4 active tasks, or a new module, with ids never used before;
-- retiring a task or a module (below).
+- retiring a task or a module (below);
+- a new or stricter CI hygiene rule. Hygiene runs over all of a learner's workflows, so it can stop their next PR even though the old ones passed: the CHANGELOG entry says which workflows it may report and what to do. Make sure that no task asks for what the rule forbids.
 
 ## Writing a task and its check
 
@@ -33,6 +34,7 @@ A learner may start a task a day after reading the module, so a task must make s
 - **Every requirement the check enforces is in the task text.** If the check looks for a key, a flag, a file path, an expression or a job id, the task names it. A hint may explain how, but never be the only place a requirement appears.
 - **The check's messages use the task's words.** If the task says `$GITHUB_STEP_SUMMARY`, the message says `$GITHUB_STEP_SUMMARY` too, not only "the job summary".
 - **Name what comes from earlier and link back.** When a task relies on something taught before (the job summary, step outputs, `GH_TOKEN`, an App token), name it in the task and link to the section that explains it, for example `([module 01, section 8](../01-workflow-basics/README.md#8-reading-logs-and-debugging))`. Do not explain it again.
+- **List the actions.** `course/lib/task-actions.mjs` says which actions each job of a task's workflow may use (hygiene rule `no-extra-actions`). Name each of them in the task text, alternatives included, and add a new workflow to the list; `npm test` compares the two.
 - **Accept equivalent forms.** Where a value may sit in a step's or the job's `env:`, the check accepts both.
 
 ## Changing a task in substance: retire and replace

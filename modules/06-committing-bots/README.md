@@ -197,7 +197,7 @@ New rule from this module, applied to all your workflows:
 
 The [`playground/`](playground/) has `data/*.json`, a deterministic `generate.mjs` that writes `generated/contributors.md`, an empty `scripts/` folder and `MERGED.md`. In the tasks, `playground/` means `modules/06-committing-bots/playground/`.
 
-Submit each task as a PR into `results` titled `[06.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[06.3, 06.4] ...`); see [How points are credited](../../README.md#how-points-are-credited). **Exception: 06.1 and 06.2 need separate PRs, 06.1 first**, so a whole-module `[06]` PR cannot pass here. 06.2 rewrites the 06.1 workflow, and the 06.1 checks look for the first version (`GITHUB_TOKEN`, no App token).
+Submit each task as a PR into `results` titled `[06.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[06.3, 06.4] ...`); see [How points are credited](../../README.md#how-points-are-credited). **Exception: 06.1 and 06.2 need separate PRs, 06.1 first**, so a whole-module `[06]` PR cannot pass here. 06.2 rewrites the 06.1 workflow, and the 06.1 checks look for the first version (`GITHUB_TOKEN`, no App token). In each job, use only the actions that the task names, plus `actions/setup-node` where the job runs `node` or `npm`: the hygiene rule `no-extra-actions` ([module 01, section 9](../01-workflow-basics/README.md#9-ci-hygiene-enforced-from-this-module-on)) checks it.
 
 ### 06.1 ⭐⭐ Commit from a workflow (20 points)
 

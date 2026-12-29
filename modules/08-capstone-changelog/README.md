@@ -167,7 +167,7 @@ Reuse your earlier code instead of copying it:
 - the module 05 validator: from a file in `playground/src/` or `playground/scripts/`, import it as `../../../05-reading-pr-data/playground/src/pr-description.mjs`;
 - the module 06 push script: `node modules/06-committing-bots/playground/scripts/push-with-retry.mjs ...`.
 
-Submit each task as a PR into `results` titled `[08.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[08.1, 08.2] ...`), or the whole module (`[08] ...`); see [How points are credited](../../README.md#how-points-are-credited).
+Submit each task as a PR into `results` titled `[08.N] ...`, as in [module 01](../01-workflow-basics/README.md#how-to-submit-a-task). Several tasks of this module can go in one PR (`[08.1, 08.2] ...`), or the whole module (`[08] ...`); see [How points are credited](../../README.md#how-points-are-credited). In each job, use only the actions that the task names, plus `actions/setup-node` where the job runs `node` or `npm`: the hygiene rule `no-extra-actions` ([module 01, section 9](../01-workflow-basics/README.md#9-ci-hygiene-enforced-from-this-module-on)) checks it.
 
 ### 08.1 ⭐⭐ PR template and changelog preview (20 points)
 
@@ -181,7 +181,7 @@ Submit each task as a PR into `results` titled `[08.N] ...`, as in [module 01](.
 3. Create `.github/workflows/m08-description.yml` on `pull_request` (`opened`, `edited`, `synchronize`, `reopened`) to `results`:
    - a checkout (the script and your validator are files of the repository), then a step that runs the script, with an `id` and `continue-on-error: true`, and the body passed through `env`;
    - the job has `pull-requests: write` ([module 03, section 2](../03-permissions-and-security/README.md#permissions));
-   - a step that creates or updates one sticky comment from the file ([section 4](#4-sticky-comments));
+   - a step that creates or updates one sticky comment from the file, with `gh` or `actions/github-script` ([section 4](#4-sticky-comments));
    - a last step with `if: steps.<id>.outcome == 'failure'` that fails the job if the description was invalid (section 4 shows the pattern).
 4. Clean up:
    - **delete `m05-description.yml`**: the new workflow replaces it;
@@ -252,7 +252,7 @@ Split the file into three parts: lines before `## [Unreleased]`, the Unreleased 
 2. Create `.github/workflows/m08-changelog.yml`:
    - on `pull_request` `closed` to `results`, and the job runs only if the PR was merged;
    - one fixed concurrency group, `cancel-in-progress: false`;
-   - creates an App token, and checks out `results` with it, as your 06.4 bot does ([module 06, section 3](../06-committing-bots/README.md#3-github-app-installation-tokens));
+   - creates an App token (`actions/create-github-app-token@v3`), and checks out `results` with it, as your 06.4 bot does ([module 06, section 3](../06-committing-bots/README.md#3-github-app-installation-tokens));
    - installs the playground's dependencies;
    - runs the script in a step with an `id`, with the body passed through `env`;
    - commits **only if `changed` is `true`**, in a step with `if: steps.<id>.outputs.changed == 'true'` (an `if` inside the script does not count), with `[skip ci]` in the message, and pushes with `push-with-retry.mjs`;
@@ -296,7 +296,8 @@ Run it twice: the second run must write `changed=false`. After the merge, find t
    - exits `1` without writing anything on any library error, `2` on usage errors.
 2. Create `.github/workflows/m08-release.yml` on `workflow_dispatch`, with a required `string` input `version`, and a job `release` that:
    - is in a concurrency group with `cancel-in-progress: false`;
-   - creates an App token, and checks out `results` with it;
+   - creates an App token (`actions/create-github-app-token@v3`), and checks out `results` with it;
+   - installs the playground's dependencies if your library imports `semver`;
    - runs the script with `--notes`, passing the version through `env`;
    - commits `chore(release): v<version> [skip ci]` and pushes it with `push-with-retry.mjs`;
    - creates the tag `v<version>` and pushes it;
